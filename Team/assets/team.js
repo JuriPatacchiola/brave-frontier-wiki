@@ -1909,7 +1909,7 @@ function floatOnEnemy(e, text, cls) {
     d.style.top = `${(b.y - b.up * (0.2 + Math.random() * 0.3)).toFixed(1)}px`;
     $('sceneFx').appendChild(d);
     d.addEventListener('animationend', () => d.remove(), { once: true });
-    setTimeout(() => d.remove(), 2200);
+    later(() => d.remove(), 2200);
 }
 
 // sigla corta per i cartellini sopra la testa (come le icone del gioco)
@@ -2160,8 +2160,9 @@ function applyBurstEffects(i, a, kind) {
     const list = burstFx(a.u, kind);
     const base = slotBase(i);
     const rec = unitFinal(i).final.rec || base.rec;
-    const got = new Map();   // unità -> sigle (per la scritta che sale)
-    const note = (j, s) => { if (!s) return; if (!got.has(j)) got.set(j, []); if (!got.get(j).includes(s)) got.get(j).push(s); };
+    // come nel gioco: sulle unità non sale nessuna scritta degli aumenti (si vedono le icone sopra l'unità);
+    // con le cure sale solo il numero verde
+    const note = () => {};
     list.forEach(f => {
         if (f.k === 'attack' || f.k === 'attackmod' || ENEMY_KINDS.includes(f.k) && !f.onAtk) return;
         if (f.cond && !staticCondOk(f.cond)) return;
@@ -2199,7 +2200,6 @@ function applyBurstEffects(i, a, kind) {
             targets.forEach(j => { giveBuff(j, f, kind, i); note(j, fxShort(f)); });
         }
     });
-    got.forEach((list, j) => floatOnUnit(j, list.slice(0, 3).join(' '), 'is-buff'));
     renderEffectsSoon();
 }
 
@@ -2345,11 +2345,13 @@ function syncTeamHp() {
 function healUnit(i, amount) {
     const a = actors[i];
     if (!a || a.dead || amount <= 0) return;
-    const healed = Math.min(Math.round(amount), a.maxHp - a.hp);
+    const heal = Math.round(amount);
+    const healed = Math.min(heal, a.maxHp - a.hp);
     a.hp += healed;
     healFlash(i);
     updateCardHp(i);
-    if (healed > 0) floatOnUnit(i, '+' + healed, 'is-heal');
+    // come nel gioco: si vede sempre quanto cura, anche se la vita è già piena
+    if (heal > 0) floatOnUnit(i, '+' + heal, 'is-heal');
 }
 
 function floatOnUnit(i, text, cls, small) {
@@ -2367,7 +2369,7 @@ function floatOnUnit(i, text, cls, small) {
     d.style.top = `${(b.y - b.up * (0.1 + Math.random() * 0.3)).toFixed(1)}px`;
     $('sceneFx').appendChild(d);
     d.addEventListener('animationend', () => d.remove(), { once: true });
-    setTimeout(() => d.remove(), 2200);
+    later(() => d.remove(), 2200);
 }
 
 // "quando ..." (danni presi, Spark, CB raccolti, dopo la BB): l'effetto si accende per qualche turno
@@ -2385,7 +2387,6 @@ function fireTriggers(j, test) {
     });
     if (any) {
         refreshMaxHp(j);
-        floatOnUnit(j, L2('ATTIVATO!', 'ACTIVATED!'), 'is-buff');
         renderEffectsSoon();
     }
 }
@@ -2407,7 +2408,7 @@ function hurtUnit(i, dmg, opts) {
     opts = opts || {};
     if (a.hp - dmg <= 0 && !opts.noSave && koSave(i, activeFx(i))) {
         dmg = Math.max(0, a.hp - 1);
-        setTimeout(() => floatOnUnit(i, L2('RESISTE!', 'ENDURED!'), 'is-buff'), 250);
+        later(() => floatOnUnit(i, L2('RESISTE!', 'ENDURED!'), 'is-buff'), 250);
     }
     a.hp = Math.max(0, a.hp - dmg);
     a.turnDmg += dmg;
@@ -2429,7 +2430,7 @@ function hurtUnit(i, dmg, opts) {
         a.wrap.classList.add('is-dead');
         updateCardGauge(i);
         setCardState(i);
-        if (actors.every(x => !x || x.dead)) setTimeout(reviveTeam, TEAM_REVIVE);
+        if (actors.every(x => !x || x.dead)) later(reviveTeam, TEAM_REVIVE);
     } else {
         fireTriggers(i, (c, x) => c.dmgTaken && x.turnDmg >= c.dmgTaken);
     }
@@ -2450,7 +2451,7 @@ function reviveTeam() {
         setCardState(i);
     });
     renderEffectsSoon();
-    if (autoOn && phase === 'player') setTimeout(() => attackAll(true), 300);
+    if (autoOn && phase === 'player') later(() => attackAll(true), 300);
 }
 
 /* ---------- cristalli: più cristalli e più efficaci con le abilità ---------- */
@@ -2486,15 +2487,20 @@ function showDamage(e, value, tag, spark, extra) {
     const W = $('teamScene').clientWidth;
     const b = enemyBody(e);
     const d = document.createElement('div');
-    d.className = 'dmg notranslate' + (tag ? ' is-' + tag : '') + (spark ? ' is-spark' : '') + (extra && extra.crit ? ' is-crit' : '');
-    const top = [spark ? (extra && extra.sparkCrit ? 'SPARK CRITICAL!' : 'SPARK!') : '', extra && extra.crit ? 'CRITICAL!' : ''].filter(Boolean).join(' ');
-    if (top) { const s = document.createElement('small'); s.textContent = top; d.appendChild(s); }
-    d.appendChild(document.createTextNode(String(value)));
+    // numeri del gioco (img/Battle img/number/home_badge_number.png): più grandi se l'elemento è in vantaggio
+    d.className = 'dmg is-num notranslate' + (tag ? ' is-' + tag : '') + (spark ? ' is-spark' : '') + (extra && extra.crit ? ' is-crit' : '');
+    d.setAttribute('aria-label', String(value));
+    String(Math.max(0, Math.round(value))).split('').forEach(ch => {
+        const sp = document.createElement('span');
+        sp.className = 'dn';
+        sp.style.setProperty('--d', ch);
+        d.appendChild(sp);
+    });
     d.style.left = `${(e.spot.x * W + (Math.random() - 0.5) * W * 0.08).toFixed(1)}px`;
     d.style.top = `${(b.y + b.up * 0.5 - b.up * (0.3 + Math.random() * 0.5)).toFixed(1)}px`;
     $('sceneFx').appendChild(d);
     d.addEventListener('animationend', () => d.remove(), { once: true });
-    setTimeout(() => d.remove(), 2000);
+    later(() => d.remove(), 2000);
 }
 
 function addedEls(act) {
@@ -2521,7 +2527,7 @@ function hitEnemy(e, i, a, kind, seg, spark, plan) {
     if (el.tag === 'weak') em += fxSum(act, 'elem', f => !f.els || f.els.includes(el.el) || f.els.includes(elementKey(a.u))) / 100 + (e.vuln.elem ? e.vuln.elem.v / 100 : 0);
     dmg *= em;
     // critico
-    const crit = Math.random() * 100 < Math.min(CAP.crit, fxSum(act, 'crit') + (seg.selfCrit || 0));
+    const crit = Math.random() * 100 < Math.min(CAP.crit, CRIT_BASE + fxSum(act, 'crit') + (seg.selfCrit || 0));
     if (crit) dmg *= CRIT_MULT + fxSum(act, 'critdmg') / 100 + (e.vuln.crit ? e.vuln.crit.v / 100 : 0);
     // Spark (e Spark critico)
     let sparkCrit = false;
@@ -2539,7 +2545,10 @@ function hitEnemy(e, i, a, kind, seg, spark, plan) {
     e.hp = Math.max(0, e.hp - dmg);
     a.turnDealt += dmg;
     showDamage(e, dmg, el.tag, spark, { crit, sparkCrit });
-    addCombo(dmg, spark);
+    // animazioni del gioco: SPARK!! (a volte quello dell'elemento) e CRITICAL!!
+    if (spark) enemyHitText(e, sparkKind(a));
+    if (crit || sparkCrit) enemyHitText(e, 'crit');
+    addCombo(dmg, spark, crit || sparkCrit);
     enemyHitFlash(e);
     // dopo il colpo: HP assorbiti, barra BB, barra OD, cristalli
     act.forEach(({ f }) => {
@@ -2563,7 +2572,8 @@ function hitEnemy(e, i, a, kind, seg, spark, plan) {
             if (ENEMY_KINDS.includes(f.k) && (f.onAtk || src === 'ls' || src === 'fls' || src === 'es')) applyToEnemy(e, f);
         });
     }
-    showEnemyInfo(enemies.indexOf(e));
+    // la striscia col drago NON cambia nemico: si aggiorna solo se il colpito è quello mostrato
+    if (enemies.indexOf(e) === infoIdx) updateTargetInfo();
     if (e.hp <= 0) defeatEnemy(e);
 }
 
@@ -2577,7 +2587,7 @@ function landHit(i, a, kind, seg, plan) {
         targets = a.target ? [a.target] : [];
     }
     if (!targets.length) return;
-    const now = performance.now() / 1000;
+    const now = gameNow() / 1000;                // Spark: colpi vicini nel tempo della battaglia
     recentHits = recentHits.filter(h => now - h.t < 1);
     const spark = recentHits.some(h => h.slot !== i && now - h.t <= SPARK_WINDOW);
     recentHits.push({ slot: i, t: now });
@@ -2667,8 +2677,8 @@ function enemyHit(e, j, hits) {
         tags.push('BARRIER');
         if (a.shield.hp <= 0) a.shield = null;
     }
-    if (crit) tags.unshift('CRITICAL!');
     hurtUnit(j, dmg, { crit, small: tags.join(' ') });
+    if (crit) unitHitText(j, 'crit');          // animazione CRITICAL!! del gioco
     if (a.dead) return j;
     // dopo il colpo: barra BB, cure, contrattacchi
     act.forEach(({ f }) => {
@@ -2721,12 +2731,11 @@ async function enemyAttack(e) {
     let ti = pickUnit();
     if (ti < 0) return;
     e.busy = true;
-    const atk = await Promise.race([ensureAtk(e), wait(3000).then(() => null)]);
+    const atk = await Promise.race([ensureAtk(e), waitReal(3000).then(() => null)]);
     const scene = $('teamScene');
     const W = scene.clientWidth, H = scene.clientHeight;
-    const unit = TEAM_SLOTS[ti];
     const move = unitMoveType(e.u);
-    const spot = { x: unit.x - ATTACK_GAP, y: unit.y + (e.spot.y - unit.y) * ATTACK_SPREAD };
+    const spot = attackSpot(e, ti, actors[ti], -1);       // arriva davanti all'unità attaccata
     const away = `translate(${((spot.x - e.spot.x) * W).toFixed(1)}px, ${((spot.y - e.spot.y) * H).toFixed(1)}px)`;
     const still = 'translate(0px, 0px)';
     e.wrap.classList.add('is-busy');
@@ -2737,7 +2746,7 @@ async function enemyAttack(e) {
         e.wrap.style.transform = away;
         await animateTo(e.wrap, { opacity: 0 }, { opacity: 1 }, TELEPORT_FADE);
     }
-    let dur = UNKNOWN_ATK_TIME;
+    let dur = UNKNOWN_ATK_TIME / speed;            // dur = secondi veri dell'animazione d'attacco
     if (atk && !e.removed) {
         e.wrap.classList.add('is-attacking');
         dur = await playMedia(atk);
@@ -2748,7 +2757,7 @@ async function enemyAttack(e) {
         setTimeout(() => { if (!e.dead && !e.ko) ti = enemyHit(e, ti, info.hits); }, f * dur * 1000);
     }
     setTimeout(() => { if (!e.dead && !e.ko) enemyStatusAttack(e, ti); }, HIT_END * dur * 1000 + 50);
-    await wait(dur * 1000);
+    await waitReal(dur * 1000);
     e.wrap.classList.remove('is-attacking');
     if (atk && atk.video) atk.el.pause();
     if (move === 1) await animateTo(e.wrap, { transform: away }, { transform: still }, MOVE_BACK, 'ease-in-out');
@@ -2852,7 +2861,7 @@ function newTurn() {
     updateOd();
     team.slots.forEach((s, i) => setCardState(i));
     renderEffectsSoon();
-    if (autoOn) setTimeout(() => attackAll(true), 300);
+    if (autoOn) later(() => attackAll(true), 300);
 }
 
 /* ---------- pannello a destra: abilità ed effetti, con quello che è attivo adesso ---------- */
@@ -2966,12 +2975,13 @@ const GUARD_CUT = 50;              // in difesa i danni presi si dimezzano
 const LONG_PRESS = 380;            // millisecondi tenendo premuto per vedere le BB e la guida della difesa
 const SAM_STAGE = 320;             // centro della scena dei file .sam (640x640)
 const GUIDE_SCALE = 0.85;          // grandezza della guida sul riquadro (come nel video del gioco)
-// guida mostrata tenendo premuto il riquadro: il cerchio della guida va sotto il dito (anchor = centro del cerchio nella scena .sam)
+// guida mostrata tenendo premuto il riquadro: come nel gioco il cerchio della guida sta SEMPRE al centro del riquadro,
+// dovunque si prema (anchor = centro del cerchio nella scena .sam)
 const GUIDES = {
-    guard: { path: 'Guard/GuardSlideMotion', anchor: [320, 322] },                 // solo difesa (barra BB non piena)
-    bb: { path: 'BB/BraveBurstSlideMotion', anchor: [284, 464] },                  // su = BB, giù = difesa
-    sbb: { path: 'SBB/SuperBraveBurstSlideMotion', anchor: [284, 464] },           // su = BB, su a destra = SBB, giù = difesa
-    ubb: { path: 'UBB/UltimateBraveBurstSlideMotion', anchor: [284, 464] }         // su = UBB, giù = difesa
+    guard: { path: 'Guard/GuardSlideMotion', anchor: [319, 320] },                 // solo difesa (barra BB non piena)
+    bb: { path: 'BB/BraveBurstSlideMotion', anchor: [285, 463] },                  // su = BB, giù = difesa
+    sbb: { path: 'SBB/SuperBraveBurstSlideMotion', anchor: [285, 463] },           // su = BB, su a destra = SBB, giù = difesa
+    ubb: { path: 'UBB/UltimateBraveBurstSlideMotion', anchor: [285, 463] }         // su = UBB, giù = difesa
 };
 
 const samCache = new Map();
@@ -3007,7 +3017,9 @@ let samRaf = 0;
 function playSam(folders, x, y, opts) {
     const anchor = (opts && opts.anchor) || [SAM_STAGE, SAM_STAGE];   // punto della scena .sam che va in (x, y)
     const play = { anims: [], x, y, ax: anchor[0], ay: anchor[1], t0: 0, loop: !!(opts && opts.loop), scale: (opts && opts.scale) || 1, fps: (opts && opts.fps) || 0, stopped: false,
-        under: (opts && opts.under) || null, over: (opts && opts.over) || null };   // disegni in più (in pixel della scena .sam) sotto e sopra l'animazione
+        real: !!(opts && opts.loop),                  // le guide (in loop) vanno sempre a velocità normale; il resto segue la velocità della battaglia
+        under: (opts && opts.under) || null, over: (opts && opts.over) || null,   // disegni in più (in pixel della scena .sam) sotto e sopra l'animazione
+        custom: (opts && opts.custom) || null };                                     // disegno speciale al posto dell'animazione (guida OVER DRIVE)
     play.stop = () => { play.stopped = true; };
     Promise.all(folders.map(loadSam)).then(list => {
         if (play.stopped) return;
@@ -3016,7 +3028,7 @@ function playSam(folders, x, y, opts) {
         const main = play.anims.find(an => !an.add);
         if (play.loop && main) play.loopEnd = samLoopEnd(main);
         if (!play.anims.length) return;
-        play.t0 = (opts && opts.start) || performance.now();
+        play.t0 = (opts && opts.start) || (play.real ? performance.now() : gameNow());
         samPlays.push(play);
         if (!samRaf) samRaf = requestAnimationFrame(drawSamPlays);
     });
@@ -3051,6 +3063,7 @@ function samLoopEnd(anim) {
 
 function drawSamPlays(now) {
     samRaf = 0;
+    const gNow = gameNow();
     const screen = $('bfScreen');
     const cv = screen.querySelector('.ui-fx'), cvAdd = screen.querySelector('.ui-fx-add');
     if (!cv || !cvAdd) return;
@@ -3063,7 +3076,7 @@ function drawSamPlays(now) {
     const g = parseFloat(getComputedStyle(screen).getPropertyValue('--g')) || 1;
     for (let p = samPlays.length - 1; p >= 0; p--) {
         const play = samPlays[p];
-        const t = (now - play.t0) / 1000;
+        const t = ((play.real ? now : gNow) - play.t0) / 1000;
         let alive = false;
         const stage = () => {        // pixel della scena .sam -> pixel della tela
             const k = g * play.scale * dpr;
@@ -3072,7 +3085,9 @@ function drawSamPlays(now) {
             ctx.globalCompositeOperation = 'source-over';
         };
         if (play.under && !play.stopped) { stage(); play.under(ctx, t); }
-        play.anims.forEach(anim => {
+        if (play.custom) {
+            alive = !play.stopped && play.custom(play, ctx, ctxAdd, t, g * play.scale * dpr, (play.x - play.ax * g * play.scale) * dpr, (play.y - play.ay * g * play.scale) * dpr);
+        } else play.anims.forEach(anim => {
             if (play.stopped) return;
             const pos = samFrame(anim, play.fps ? t * play.fps / anim.fps : t, play.loop, play.loopEnd);   // fps: velocità scelta (il gioco va a 30)
             if (!pos) return;
@@ -3130,14 +3145,20 @@ function showHold(i, clientX, clientY) {
     if (holdPlay) holdPlay.stop();
     holdPlay = null;
     if (a && !a.dead && !acted.has(i) && phase === 'player') {
+        // centro del riquadro (non il punto in cui si preme)
         const r = $('bfScreen').getBoundingClientRect();
-        const gd = GUIDES[readyKind(a) || 'guard'];
-        // barra OVERDRIVE piena: la guida resta quella della BB / SBB e a sinistra compare OVER DRIVE
-        const odOpt = canOverDrive(a) ? odOption() : null;
-        holdPlay = playSam([gd.path, gd.path + 'Add'], clientX - r.left, clientY - r.top, {
-            loop: true, scale: GUIDE_SCALE, anchor: gd.anchor,
-            under: odOpt && odOpt.arm, over: odOpt && odOpt.text
-        });
+        const card = cardOf(i);
+        const cr = card ? card.getBoundingClientRect() : null;
+        const x = cr ? cr.left + cr.width / 2 - r.left : clientX - r.left;
+        const y = cr ? cr.top + cr.height / 2 - r.top : clientY - r.top;
+        if (canOverDrive(a)) {
+            // barra OVERDRIVE piena: guida a 4 strade (BRAVE BURST, OVER DRIVE, SUPER BRAVE BURST, GUARD)
+            loadOdGuide();
+            holdPlay = playSam([GUIDES.sbb.path, GUIDES.sbb.path + 'Add'], x, y, { loop: true, scale: GUIDE_SCALE, anchor: GUIDES.sbb.anchor, custom: drawOdGuide });
+        } else {
+            const gd = GUIDES[readyKind(a) || 'guard'];
+            holdPlay = playSam([gd.path, gd.path + 'Add'], x, y, { loop: true, scale: GUIDE_SCALE, anchor: gd.anchor });
+        }
     }
 }
 function hideHold() {
@@ -3239,8 +3260,8 @@ async function cutinNow(i, kind) {
     const img = fullartImage(u);
     const path = CUTINS[kind] || CUTINS.bb;
     // si aspetta (poco) che immagine e lama siano pronte
-    await Promise.race([Promise.all([imgReady(img), loadSam(path), loadSam(path + 'Add')]), wait(800)]);
-    const face = await Promise.race([findFace(u), wait(400).then(() => null)]);
+    await Promise.race([Promise.all([imgReady(img), loadSam(path), loadSam(path + 'Add')]), waitReal(800)]);
+    const face = await Promise.race([findFace(u), waitReal(400).then(() => null)]);
     const screen = $('bfScreen');
     const g = parseFloat(getComputedStyle(screen).getPropertyValue('--g')) || 1;
     const cardsTop = $('teamCards').offsetTop / g || 465;
@@ -3250,7 +3271,7 @@ async function cutinNow(i, kind) {
     name.style.left = `${(CUTIN_NAME_X * g).toFixed(1)}px`;
     name.style.opacity = '0';
     name.hidden = false;
-    const t0 = performance.now();
+    const t0 = gameNow();
     playSam([path, path + 'Add'], 320 * g, (cardsTop - CUTIN_WEDGE_UP) * g, { scale: CUTIN_STAGE, fps: CUTIN_FPS, start: t0 });
     return new Promise(resolve => {
         cutin.run = { t0, img: img.naturalWidth ? img : null, art: img.naturalWidth ? cutinArtBox(img, face) : null, cardsTop, kind, resolve };
@@ -3370,8 +3391,9 @@ function cutinArtX(f, art) {
     return P[1] + (gone - P[1]) * Math.pow(q, 1.5);                                // esce di corsa a sinistra
 }
 
-function drawCutin(now) {
+function drawCutin() {
     cutin.raf = 0;
+    const now = gameNow();          // orologio della battaglia (più veloce alle velocità 2 e 3)
     const box = $('cutin');
     const cv = box.querySelector('canvas');
     const screen = $('bfScreen');
@@ -3535,94 +3557,210 @@ function canOverDrive(a) {
     return !!a && od >= 100 && !a.dead && !a.ubbMode && phase === 'player' && hasUbb(a.u) && !(a.ails && a.ails.curse);
 }
 
-// braccio rosso di OVER DRIVE: preso dal braccio destro della guida SBB, colorato di rosso e specchiato
-let odArm = null, odArmLoad = null;
-function loadOdArm() {
-    if (odArmLoad) return odArmLoad;
-    odArmLoad = loadSam(GUIDES.sbb.path).then(anim => {
-        if (!anim) return;
-        const k = anim.images.findIndex(im => im.h > 500);
-        const pic = k >= 0 && anim.pics[k];
-        if (!pic) return;
-        const info = anim.images[k];
-        const W = pic.naturalWidth, H = pic.naturalHeight;
-        const cv = document.createElement('canvas');
-        cv.width = W;
-        cv.height = H;
-        const c = cv.getContext('2d');
-        c.drawImage(pic, 0, 0);
-        // si tiene solo il braccio destro (sotto il bordo della freccia grande)
-        c.globalCompositeOperation = 'destination-in';
-        c.beginPath();
-        c.moveTo(158 + (305 - 205) * 0.322, 205);
-        c.lineTo(W, 205);
-        c.lineTo(W, 390);
-        c.lineTo(172, 390);
-        c.lineTo(172, 305);
-        c.lineTo(158, 305);
-        c.closePath();
-        c.fill();
-        c.globalCompositeOperation = 'source-over';
-        // giallo e arancio -> rosso (il bordo dorato resta)
-        try {
-            const d = c.getImageData(0, 0, W, H);
-            const px = d.data;
-            for (let o = 0; o < px.length; o += 4) {
-                if (!px[o + 3]) continue;
-                const r = px[o], g = px[o + 1], b = px[o + 2];
-                const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-                if (!mx || (mx - mn) / mx < 0.7) continue;
-                let h = mx === r ? (g - b) / (mx - mn) : mx === g ? 2 + (b - r) / (mx - mn) : 4 + (r - g) / (mx - mn);
-                h = ((h * 60) + 360) % 360;
-                if (h < 14 || h > 72) continue;
-                const nh = h * 0.12, sv = (mx - mn) / mx, v = mx * 0.95;
-                const f = nh / 60;
-                px[o] = v;
-                px[o + 1] = v * (1 - sv * (1 - f));
-                px[o + 2] = v * (1 - sv);
-            }
-            c.putImageData(d, 0, 0);
-        } catch (err) { /* immagine non leggibile: il braccio resta del suo colore */ }
-        odArm = { cv, x: SAM_STAGE + info.tx / DUNGEON_TWIPS, y: SAM_STAGE + info.ty / DUNGEON_TWIPS };
-    });
-    return odArmLoad;
+// guida a 4 strade con la barra OVERDRIVE piena (come nel video): l'immagine della guida è
+// img/Battle img/UBB/UltimateBraveBustStructorpreuse/UltimateBraveBustStructor.png; la manina e le luci sono
+// quelle della guida SBB (SuperBraveBurstSlideMotion + Add). La manina fa, uno dopo l'altro:
+// SUPER BRAVE BURST (su a destra) -> BRAVE BURST (su) -> OVER DRIVE (a sinistra) -> GUARD (giù), e ricomincia.
+const OD_GUIDE_IMG = 'UBB/UltimateBraveBustStructorpreuse/UltimateBraveBustStructor.png';
+const OD_GUIDE_POS = { x: 36, y: 94, scale: 0.42 };     // immagine della guida nella scena .sam: il suo cerchio sta sul cerchio della guida SBB
+const OD_GUIDE_CIRCLE = [285, 463];                     // centro del cerchio (scena .sam)
+const OD_GUIDE_FPS = 24;
+// pezzi della guida SBB usati per ogni gesto: [primo fotogramma, quanti fotogrammi]
+const OD_GUIDE_DEMOS = [
+    { from: 0, len: 41 },               // SUPER BRAVE BURST
+    { from: 41, len: 41 },              // BRAVE BURST
+    { from: 0, len: 41, od: true },     // OVER DRIVE: il gesto della SBB girato verso il braccio di sinistra
+    { from: 82, len: 47 }               // GUARD
+];
+const OD_HAND_TIP = [-58, -60];         // punta del dito rispetto al centro della manina (pixel)
+let odGuideImg = null;
+function loadOdGuide() {
+    if (!odGuideImg) {
+        odGuideImg = new Image();
+        odGuideImg.onload = () => { try { odLabels = cutOdLabels(odGuideImg); } catch (err) { odLabels = {}; } };
+        odGuideImg.src = BATTLE_IMG_DIR + OD_GUIDE_IMG;
+    }
+    return odGuideImg;
 }
 
-function odOption() {
-    loadOdArm();
-    return {
-        // braccio rosso (sotto la guida)
-        arm(c) {
-            if (!odArm) return;
-            const [cx, cy] = OD_CIRCLE;
-            c.translate(cx, cy);
-            c.rotate(OD_ARM_TURN * Math.PI / 180);
-            c.scale(-1, 1);
-            c.translate(-cx, -cy);
-            c.drawImage(odArm.cv, odArm.x, odArm.y);
-        },
-        // scritta OVER DRIVE (sopra la guida)
-        text(c) {
-            c.font = 'italic 900 40px "Arial Black", "Arial", sans-serif';
-            c.textAlign = 'center';
-            c.textBaseline = 'middle';
-            c.lineJoin = 'round';
-            [['OVER', 152, 366], ['DRIVE', 160, 410]].forEach(([t, x, y]) => {
-                c.lineWidth = 12;
-                c.strokeStyle = '#fff';
-                c.strokeText(t, x, y);
-                c.lineWidth = 6;
-                c.strokeStyle = '#2a0000';
-                c.strokeText(t, x, y);
-                const grad = c.createLinearGradient(0, y - 18, 0, y + 18);
-                grad.addColorStop(0, '#ff6a4a');
-                grad.addColorStop(0.5, '#e0141c');
-                grad.addColorStop(1, '#8a0008');
-                c.fillStyle = grad;
-                c.fillText(t, x, y);
-            });
+// scritte della guida a 4 strade: quando la manina va su una scritta, la scritta si illumina e si ingrandisce un
+// attimo (come nel gioco). BRAVE BURST, OVER DRIVE e SUPER BRAVE BURST si ritagliano dall'immagine della guida
+// (riquadri in pixel dell'immagine); GUARD è l'immagine "luce" della guida SBB, messa sopra la scritta GUARD.
+const OD_LABEL_BOXES = { bb: [220, 300, 770, 600], od: [50, 560, 500, 850], sbb: [690, 710, 1130, 1070] };
+const OD_GUARD_LABEL = { x: 266.5, y: 546, scale: 1.12 };   // centro e grandezza della scritta GUARD nella scena .sam
+let odLabels = null;
+function cutOdLabels(img) {
+    const out = {};
+    Object.entries(OD_LABEL_BOXES).forEach(([k, [x0, y0, x1, y1]]) => {
+        const w = x1 - x0, h = y1 - y0;
+        const cv = document.createElement('canvas');
+        cv.width = w;
+        cv.height = h;
+        const c = cv.getContext('2d');
+        c.drawImage(img, -x0, -y0);
+        const d = c.getImageData(0, 0, w, h), px = d.data, n = w * h;
+        // bordo bianco della scritta (allargato di 2 pixel, così non ha buchi)
+        const white = new Uint8Array(n);
+        for (let i = 0, o = 0; i < n; i++, o += 4) white[i] = px[o + 3] > 200 && Math.min(px[o], px[o + 1], px[o + 2]) > 205 ? 1 : 0;
+        const wall = new Uint8Array(n), tmp = new Uint8Array(n);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            let v = 0;
+            for (let k2 = -2; k2 <= 2 && !v; k2++) { const xx = x + k2; if (xx >= 0 && xx < w && white[y * w + xx]) v = 1; }
+            tmp[y * w + x] = v;
         }
-    };
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            let v = 0;
+            for (let k2 = -2; k2 <= 2 && !v; k2++) { const yy = y + k2; if (yy >= 0 && yy < h && tmp[yy * w + x]) v = 1; }
+            wall[y * w + x] = v;
+        }
+        // tutto quello che si raggiunge dal bordo senza passare il contorno bianco è "fuori"
+        const outside = new Uint8Array(n), stack = [];
+        const push = i => { if (!wall[i] && !outside[i]) { outside[i] = 1; stack.push(i); } };
+        for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+        for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+        while (stack.length) {
+            const i = stack.pop(), x = i % w;
+            if (x > 0) push(i - 1);
+            if (x < w - 1) push(i + 1);
+            if (i >= w) push(i - w);
+            if (i < n - w) push(i + w);
+        }
+        // si tiene solo il pezzo più grande (la scritta), non i pezzetti delle altre scritte vicine
+        const comp = new Int32Array(n);
+        let best = 0, bestSize = 0, id = 0;
+        for (let i = 0; i < n; i++) {
+            if (outside[i] || comp[i]) continue;
+            id++;
+            let size = 0;
+            stack.push(i);
+            comp[i] = id;
+            while (stack.length) {
+                const j = stack.pop(), x = j % w;
+                size++;
+                const near = [x > 0 ? j - 1 : -1, x < w - 1 ? j + 1 : -1, j >= w ? j - w : -1, j < n - w ? j + w : -1];
+                near.forEach(q => { if (q >= 0 && !outside[q] && !comp[q]) { comp[q] = id; stack.push(q); } });
+            }
+            if (size > bestSize) { bestSize = size; best = id; }
+        }
+        let bx0 = w, by0 = h, bx1 = 0, by1 = 0;
+        for (let i = 0, o = 0; i < n; i++, o += 4) {
+            if (comp[i] !== best) { px[o + 3] = 0; continue; }
+            const x = i % w, y = (i - x) / w;
+            if (x < bx0) bx0 = x;
+            if (x > bx1) bx1 = x;
+            if (y < by0) by0 = y;
+            if (y > by1) by1 = y;
+        }
+        if (!best) return;
+        c.putImageData(d, 0, 0);
+        const lw = bx1 - bx0 + 1, lh = by1 - by0 + 1;
+        const lab = document.createElement('canvas');
+        lab.width = lw;
+        lab.height = lh;
+        lab.getContext('2d').drawImage(cv, -bx0, -by0);
+        // centro e grandezza nella scena .sam
+        const S = OD_GUIDE_POS.scale;
+        out[k] = { cv: lab, x: OD_GUIDE_POS.x + (x0 + bx0 + lw / 2) * S, y: OD_GUIDE_POS.y + (y0 + by0 + lh / 2) * S, w: lw * S, h: lh * S };
+    });
+    return out;
+}
+// gesto della SBB (su a destra) -> verso il braccio OVER DRIVE (a sinistra): specchiato e girato intorno al cerchio
+const OD_TURN = (() => {
+    const sbb = Math.atan2(-107, -169);          // direzione del gesto SBB, specchiato
+    const od = Math.atan2(6, -242);               // direzione del braccio OVER DRIVE nell'immagine
+    return od - sbb;
+})();
+function odGuidePoint(x, y) {
+    const [cx, cy] = OD_GUIDE_CIRCLE;
+    const mx = cx - (x - cx), my = y - cy;        // specchio
+    const c = Math.cos(OD_TURN), s = Math.sin(OD_TURN);
+    return [cx + (mx - cx) * c - my * s, cy + (mx - cx) * s + my * c];
+}
+
+function drawOdGuide(play, ctx, ctxAdd, t, kS, ox, oy) {
+    const img = loadOdGuide();
+    const [main, add] = [play.anims.find(an => !an.add), play.anims.find(an => an.add)];
+    // immagine della guida (ferma)
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.setTransform(kS, 0, 0, kS, ox, oy);
+    if (img.complete && img.naturalWidth) {
+        ctx.drawImage(img, OD_GUIDE_POS.x, OD_GUIDE_POS.y, img.naturalWidth * OD_GUIDE_POS.scale, img.naturalHeight * OD_GUIDE_POS.scale);
+    }
+    // quale gesto e quale fotogramma
+    const total = OD_GUIDE_DEMOS.reduce((n, d) => n + d.len, 0);
+    let pos = (t * OD_GUIDE_FPS) % total;
+    let demo = OD_GUIDE_DEMOS[0];
+    for (const d of OD_GUIDE_DEMOS) { if (pos < d.len) { demo = d; break; } pos -= d.len; }
+    const f = Math.floor(pos), frac = pos - f;
+    const src = demo.from + f;
+    const kT = kS / DUNGEON_TWIPS;
+    [add, main].forEach(anim => {
+        if (!anim || !anim.frames[src]) return;
+        const c = anim.add ? ctxAdd : ctx;
+        const cur = anim.frames[src];
+        let next = null;
+        if (frac > 0 && f + 1 < demo.len && anim.frames[src + 1]) { next = new Map(); anim.frames[src + 1].forEach(o => next.set(o[0], o)); }
+        cur.forEach(o => {
+            const im = o[1];
+            const pic = anim.pics[im];
+            const info = anim.images[im];
+            if (!pic || !info) return;
+            const hand = /164x164/.test(info.name);
+            if (!anim.add && !hand) return;        // della guida SBB si prende solo la manina: il resto è nell'immagine
+            // scritta che si illumina: quella giusta, sopra la scritta dell'immagine (nel gesto OVER DRIVE: OVER DRIVE)
+            const label = anim.add && (/177x153/.test(info.name) ? (demo.od ? 'od' : 'sbb') : /219x124/.test(info.name) ? 'bb' : /183x86/.test(info.name) ? 'guard' : '');
+            let [, , a, b, cc, d, x, y, alpha] = o;
+            const n2 = next && next.get(o[0]);
+            if (n2 && n2[1] === im) {
+                const q = frac, r = 1 - frac;
+                a = a * r + n2[2] * q; b = b * r + n2[3] * q; cc = cc * r + n2[4] * q; d = d * r + n2[5] * q;
+                x = x * r + n2[6] * q; y = y * r + n2[7] * q; alpha = alpha * r + n2[8] * q;
+            }
+            if (alpha <= 0.004) return;
+            c.globalCompositeOperation = anim.add ? 'lighter' : 'source-over';
+            c.globalAlpha = Math.min(1, alpha);
+            if (label) {
+                c.setTransform(kS, 0, 0, kS, ox, oy);
+                if (label === 'guard') {
+                    const G = OD_GUARD_LABEL;
+                    c.translate(G.x, G.y);
+                    c.scale(a * G.scale, d * G.scale);
+                    c.drawImage(pic, -pic.naturalWidth / 2, -pic.naturalHeight / 2);
+                } else {
+                    const L = odLabels && odLabels[label];
+                    if (!L) return;
+                    c.translate(L.x, L.y);
+                    c.scale(a, d);
+                    c.drawImage(L.cv, -L.w / 2, -L.h / 2, L.w, L.h);
+                }
+                return;
+            }
+            if (demo.od && hand) {
+                // la manina resta dritta: si sposta solo la punta del dito lungo il braccio di sinistra
+                const tipX = x / DUNGEON_TWIPS + OD_HAND_TIP[0] * a, tipY = y / DUNGEON_TWIPS + OD_HAND_TIP[1] * d;
+                const [nx, ny] = odGuidePoint(tipX, tipY);
+                x = (nx - OD_HAND_TIP[0] * a) * DUNGEON_TWIPS;
+                y = (ny - OD_HAND_TIP[1] * d) * DUNGEON_TWIPS;
+                c.setTransform(kT, 0, 0, kT, ox, oy);
+            } else if (demo.od) {
+                // luci: specchiate e girate verso il braccio OVER DRIVE
+                const [cx, cy] = OD_GUIDE_CIRCLE;
+                c.setTransform(kS, 0, 0, kS, ox, oy);
+                c.translate(cx, cy);
+                c.rotate(OD_TURN);
+                c.scale(-1, 1);
+                c.translate(-cx, -cy);
+                c.scale(1 / DUNGEON_TWIPS, 1 / DUNGEON_TWIPS);
+            } else c.setTransform(kT, 0, 0, kT, ox, oy);
+            c.transform(a, b, cc, d, x, y);
+            c.transform(info.a, info.b, info.c, info.d, info.tx, info.ty);
+            c.drawImage(pic, 0, 0);
+        });
+    });
+    ctx.globalAlpha = 1;
+    ctxAdd.globalAlpha = 1;
+    return true;
 }
 
 // trascinare a sinistra con la barra OVERDRIVE piena
@@ -3676,10 +3814,11 @@ function playOverDrive(i) {
         flash.style.top = `${body.y.toFixed(1)}px`;
         flash.style.setProperty('--s', `${(body.up * 2.4).toFixed(1)}px`);
         screen.appendChild(flash);
-        const t0 = performance.now();
+        const t0 = gameNow();
         let last = t0;
-        const step = now => {
-            const ms = now - t0, t = ms / OD_ANIM_MS, dt = Math.min(60, now - last);
+        const step = () => {
+            const now = gameNow();       // orologio della battaglia
+            const ms = now - t0, t = ms / OD_ANIM_MS, dt = Math.min(60 * speed, now - last);
             last = now;
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.clearRect(0, 0, Wc, Hc);
@@ -3746,6 +3885,55 @@ function playOverDrive(i) {
     return p;
 }
 
+
+/* ==========================================================================
+   SPARK e CRITICAL con le animazioni del gioco (img/Battle img/Spark e img/Battle img/Critical)
+   - SPARK!!: lo Spark classico (Spark + SparkAdd)
+   - X SPARK!!: lo Spark dell'elemento di chi colpisce (XSparkFire, XSparkWater, XSparkGreen = terra,
+     XSparkThunder, XSparkLight, XSparkDark), più raro
+   - CRITICAL!!: il colpo critico (Critical + CriticalAdd), più frequente (c'è anche una probabilità di base)
+   ========================================================================== */
+const CRIT_BASE = 10;                   // % di critico di base per ogni colpo delle unità (più i potenziamenti)
+const XSPARK_CHANCE = 12;               // % degli Spark che diventano lo Spark dell'elemento
+const XSPARK_FOLDERS = { fire: 'XSparkFire', water: 'XSparkWater', earth: 'XSparkGreen', thunder: 'XSparkThunder', light: 'XSparkLight', dark: 'XSparkDark' };
+const HIT_TEXT_SCALE = 0.55;            // grandezza delle scritte (scena .sam 640x640)
+const HIT_TEXT_GAP = 240;               // millisecondi (della battaglia) tra due scritte uguali sullo stesso bersaglio
+const HIT_TEXT_MAX = 14;                // scritte insieme al massimo (con le combo molto lunghe)
+const hitTextLast = new Map();
+function sparkKind(a) {
+    const folder = XSPARK_FOLDERS[elementKey(a.u)];
+    return folder && Math.random() * 100 < XSPARK_CHANCE ? folder : 'spark';
+}
+function hitTextPaths(kind) {
+    if (kind === 'crit') return ['Critical/Critical', 'Critical/CriticalAdd'];
+    if (kind === 'spark') return ['Spark/Spark', 'Spark/SparkAdd'];
+    return ['Spark/' + kind, 'Spark/' + kind + 'Add'];
+}
+function preloadHitTexts() {
+    ['crit', 'spark'].concat(Object.values(XSPARK_FOLDERS)).forEach(k => hitTextPaths(k).forEach(loadSam));
+}
+function playHitText(kind, owner, x, y) {
+    const now = gameNow();
+    const key = owner + '|' + (kind === 'crit' ? 'crit' : 'spark');
+    if (now - (hitTextLast.get(key) || -1e9) < HIT_TEXT_GAP) return;
+    if (samPlays.filter(p => p.hitText).length >= HIT_TEXT_MAX) return;
+    hitTextLast.set(key, now);
+    const play = playSam(hitTextPaths(kind), x, y, { scale: HIT_TEXT_SCALE });
+    play.hitText = true;
+}
+// sopra il nemico colpito (lo Spark un po' più su del critico, così si vedono tutti e due)
+function enemyHitText(e, kind) {
+    const b = enemyBody(e);
+    const g = parseFloat(getComputedStyle($('bfScreen')).getPropertyValue('--g')) || 1;
+    const dx = (Math.random() - 0.5) * 30 * g;
+    playHitText(kind, 'e' + enemies.indexOf(e), b.x + dx, b.y - b.up * 0.15 + (kind === 'crit' ? 22 * g : -10 * g));
+}
+function unitHitText(j, kind) {
+    const b = unitBody(j);
+    const g = parseFloat(getComputedStyle($('bfScreen')).getPropertyValue('--g')) || 1;
+    playHitText(kind, 'u' + j, b.x, b.y - b.up * 0.15 + 18 * g);
+}
+
 /* ==========================================================================
    PAGINA SQUADRA
    ========================================================================== */
@@ -3759,10 +3947,11 @@ const DEFAULT_TYPE = 'lord';
    x, y = dove l'unità tocca terra, da 0 a 1 sullo sfondo (0,0 = in alto a sinistra).
    L'ordine è quello dei riquadri sotto: 1 2 / 3 4 / 5 6 */
 const TEAM_SLOTS = [
-    { x: 0.55, y: 0.56 }, { x: 0.79, y: 0.53 },   // fila dietro
-    { x: 0.66, y: 0.71 }, { x: 0.89, y: 0.74 },   // fila in mezzo
-    { x: 0.58, y: 0.88 }, { x: 0.81, y: 0.86 }    // fila davanti
-];
+    { x: 0.61, y: 0.58 }, { x: 0.80, y: 0.56 },   // fila dietro
+    { x: 0.69, y: 0.72 }, { x: 0.88, y: 0.72 },   // fila in mezzo (il posto 4 è sempre l'AMICO)
+    { x: 0.62, y: 0.87 }, { x: 0.81, y: 0.86 }    // fila davanti
+];   // come nel gioco: unità vicine tra loro, non distanziate
+const FRIEND_SLOT = 3;         // l'unità amica sta sempre nella fila in mezzo, seconda colonna (posto 4)
 const TEAM_UNIT_SCALE = 0.55;  // grandezza dei personaggi (più grande = personaggi più grandi)
 // animazioni prese da library.bravefrontier.jp (tela 640x400): i pixel non si possono leggere,
 // i piedi stanno sempre più o meno qui. In basso a sinistra hanno il logo del gioco: si nasconde (CSS .is-outside)
@@ -3840,7 +4029,7 @@ const TT = {
 const AT = {
     count: { it: 'La squadra ha {n} unità su 6: nel gioco conviene riempire tutti i posti.', en: 'The team has {n} of 6 units: in the game it is best to fill every slot.' },
     noLeader: { it: "Nessun leader: scegli un'unità con il tasto L. La sua abilità leader vale per tutta la squadra.", en: 'No leader: pick a unit with the L button. Its leader skill works for the whole team.' },
-    noFriend: { it: "Nessun amico: scegli un'unità con il tasto F. Anche l'abilità leader dell'amico vale per tutta la squadra.", en: "No friend: pick a unit with the F button. The friend's leader skill also works for the whole team." },
+    noFriend: { it: "Nessun amico: l'unità amica è sempre quella del posto 4 (fila in mezzo, a destra). Anche l'abilità leader dell'amico vale per tutta la squadra.", en: "No friend: the friend unit is always the one in slot 4 (middle row, right). The friend's leader skill also works for the whole team." },
     leaderSkill: { it: 'Abilità leader di {name}:', en: '{name} leader skill:', es: 'Habilidad de líder de {name}:', fr: 'Compétence de chef de {name} :', 'zh-CN': '{name} 的队长技能：', ja: '{name}のリーダースキル：' },
     friendSkill: { it: "Abilità leader dell'amico {name}:", en: 'Friend {name} leader skill:', es: 'Habilidad de líder del amigo {name}:', fr: "Compétence de chef de l'ami {name} :", 'zh-CN': '好友 {name} 的队长技能：', ja: 'フレンド{name}のリーダースキル：' },
     elements: { it: 'Elementi: {list}.', en: 'Elements: {list}.' },
@@ -4031,6 +4220,12 @@ function teamToUrl() {
     return location.pathname + (parts.length ? '?' + parts.join('&') : '');
 }
 
+// l'amico è sempre l'unità del posto 4 (fila in mezzo, a destra), come nel gioco
+function fixFriend() {
+    team.friend = team.slots[FRIEND_SLOT] ? FRIEND_SLOT : -1;
+    if (team.leader === FRIEND_SLOT) team.leader = -1;
+}
+
 function teamFromUrl() {
     const p = new URLSearchParams(location.search);
     const u = (p.get('u') || '').split(',');
@@ -4041,7 +4236,8 @@ function teamFromUrl() {
     }
     const l = parseInt(p.get('l'), 10), f = parseInt(p.get('f'), 10);
     team.leader = l >= 1 && l <= 6 && team.slots[l - 1] ? l - 1 : -1;
-    team.friend = f >= 1 && f <= 6 && team.slots[f - 1] && f - 1 !== team.leader ? f - 1 : -1;
+    if (team.leader === FRIEND_SLOT) team.leader = -1;
+    fixFriend();
     team.imp = p.get('imp') === '1';
     const bg = p.get('bg');
     team.bg = (bg && arenaBackgrounds.find(src => dungeonIdFromBackground(src) === bg)) || '';
@@ -4184,9 +4380,14 @@ const ENEMY_SLOTS = [
 ];
 const ENEMY_SINGLE = { x: 0.27, y: 0.74 };
 const ENEMY_SCALE = 1;                    // grandezza dei nemici rispetto alle unità
-const ATTACK_GAP = 0.17;                  // chi si muove si ferma così a destra del nemico (frazione della larghezza)
-const ATTACK_SPREAD = 0.6;                // ...e un po' più su o più giù a seconda della sua fila (0 = tutti nello stesso punto)
-const ATTACK_COL = 0.06;                  // la colonna di destra si ferma un po' più indietro
+// chi attacca arriva DAVANTI al bersaglio, quasi attaccato (come nel gioco): la distanza dipende da quanto sono larghi
+const ATTACK_TOUCH = 0.8;                 // 1 = i corpi si toccano appena, meno di 1 = un po' sovrapposti
+const ATTACK_GAP_MIN = 0.05, ATTACK_GAP_MAX = 0.14;   // distanza minima e massima (frazione della larghezza del campo)
+const ATTACK_ROW_STEP = 0.025;            // più unità sullo stesso nemico: un pelo più su o più giù a seconda della fila
+const ATTACK_COL_STEP = 0.03;             // ...e la colonna di destra un pelo più indietro
+// attacchi su TUTTI i nemici (BB / SBB / UBB "on all foes"): l'unità va al centro del campo, non verso un nemico
+const AOE_SPOT = { x: 0.47, y: 0.65 };
+const AOE_ROW_STEP = 0.035, AOE_COL_STEP = 0.04;   // più unità insieme al centro: vicine, un pelo spostate
 const MOVE_GO = 320;                      // millisecondi per andare verso il nemico
 const MOVE_BACK = 300;                    // millisecondi per tornare al proprio posto
 const TELEPORT_FADE = 130;                // millisecondi per sparire / ricomparire (teletrasporto)
@@ -4197,8 +4398,9 @@ const SPARK_WINDOW = 0.06;                // secondi: colpi di unità diverse co
 const DMG = { weak: 1.5, resist: 0.75, spark: 1.5, bb: 2.5, sbb: 4, ubb: 6, variance: 0.08 };
 const BC_DROP_CHANCE = 0.35;              // ogni DC del colpo ha questa probabilità di far cadere un cristallo di battaglia (1 CB)
 const HC_DROP_CHANCE = 0.12;              // probabilità che un colpo faccia cadere anche un cristallo di cura
-const CRYSTAL_SIZE = 22;                  // grandezza dei cristalli (pixel del gioco)
-const CRYSTAL_TIME = 1400;                // millisecondi: escono dal nemico, cadono, poi volano all'unità
+// cristalli: animazioni del gioco in img/Battle img/Crystal (Crystal Battle = 32x64, Crystal Heart = 32x32, 3 fotogrammi);
+// grandezza nel campo: il cristallo di battaglia è grande la metà (come nel gioco); il cuore un po' più piccolo del cristallo
+const CRYSTAL_SPRITES = { bc: { w: 32, h: 64, scale: 0.5 }, hc: { w: 32, h: 32, scale: 0.8 } };
 const BATTLE_IMG_DIR = '../img/Battle img/';
 const OD_PER_HIT = 0.4;                   // % della barra OVERDRIVE per ogni colpo
 const ENEMY_HP_MULT = 10;                 // HP del nemico = HP (Lord) dell'unità x questo numero
@@ -4235,14 +4437,51 @@ let od = 0;
 let autoOn = false;
 const acted = new Set();
 let phase = 'player';   // 'player' = tocca alla squadra, 'enemy' = attaccano i nemici
-const combo = { hits: 0, dmg: 0, sparks: 0, timer: 0 };
+const combo = { hits: 0, dmg: 0, sparks: 0, crits: 0, timer: 0 };
 
-const wait = ms => new Promise(r => setTimeout(r, ms));
+/* ---------- VELOCITÀ DELLA BATTAGLIA (bottone con le frecce accanto ad AUTO: x1, x2, x3) ----------
+   wait / later = tempi della battaglia (più corti alle velocità 2 e 3); waitReal = tempi veri (caricamenti).
+   gameNow = orologio della battaglia: corre 2 o 3 volte più veloce (animazioni .sam, scena della BB, Spark...). */
+const SPEEDS = [1, 2, 3];
+const SPEED_KEY = 'bf_team_speed';
+let speed = 1;
+try { const v = +localStorage.getItem(SPEED_KEY); if (SPEEDS.includes(v)) speed = v; } catch (err) { /* niente */ }
+const gClock = { real: performance.now(), game: performance.now() };
+function gameNow() {
+    const r = performance.now();
+    gClock.game += (r - gClock.real) * speed;
+    gClock.real = r;
+    return gClock.game;
+}
+const wait = ms => new Promise(r => setTimeout(r, ms / speed));
+const waitReal = ms => new Promise(r => setTimeout(r, ms));
+const later = (fn, ms) => setTimeout(fn, ms / speed);
+// i video (webm) vanno alla velocità scelta; le immagini animate (.webp, iPhone) non si possono accelerare
+function applySpeedTo(el) {
+    if (!el || el.tagName !== 'VIDEO') return;
+    try { el.defaultPlaybackRate = speed; el.playbackRate = speed; } catch (err) { /* niente */ }
+}
+function setSpeed(v) {
+    gameNow();                      // il tempo passato finora conta alla velocità di prima
+    speed = SPEEDS.includes(v) ? v : 1;
+    try { localStorage.setItem(SPEED_KEY, String(speed)); } catch (err) { /* niente */ }
+    const screen = $('bfScreen');
+    if (screen) {
+        screen.style.setProperty('--spd', String(speed));
+        screen.querySelectorAll('video').forEach(applySpeedTo);
+    }
+    const btn = $('speedBtn');
+    if (btn) {
+        btn.dataset.speed = String(speed);
+        btn.setAttribute('aria-label', 'x' + speed);
+        btn.title = L2('Velocità', 'Speed') + ' x' + speed;
+    }
+}
 
 // sposta / fa sparire un elemento in modo fluido; alla fine lo lascia dove è arrivato
 function animateTo(el, from, to, ms, easing) {
     if (!el.animate) { Object.assign(el.style, to); return Promise.resolve(); }
-    const anim = el.animate([from, to], { duration: ms, easing: easing || 'ease-in-out', fill: 'forwards' });
+    const anim = el.animate([from, to], { duration: ms / speed, easing: easing || 'ease-in-out', fill: 'forwards' });
     return anim.finished.catch(() => { }).then(() => { Object.assign(el.style, to); anim.cancel(); });
 }
 
@@ -4289,6 +4528,8 @@ function createMedia(src, opts) {
         el.loop = !!opts.loop;
         el.autoplay = !!opts.loop;
         media.video = true;
+        applySpeedTo(el);
+        el.addEventListener('loadedmetadata', () => applySpeedTo(el));
     } else {
         el = document.createElement('img');
         el.alt = '';
@@ -4593,6 +4834,31 @@ function updateTargetInfo() {
     $('targetHpText').textContent = `HP: ${e.hp > 0 ? Math.max(1, Math.ceil(p * 100)) : 0}%`;
 }
 
+// mezza larghezza del corpo (pixel dello schermo), per far arrivare chi attacca proprio davanti al bersaglio
+function bodyHalf(x) {
+    const W = $('teamScene').clientWidth;
+    const m = x && x.idle && x.idle.m;
+    if (!m) return W * 0.045;
+    if (x.idle.icon) return W * 0.05;
+    return Math.max(W * 0.025, Math.min(W * 0.09, m.side * actorScale(x) * x.idle.scale));
+}
+// dove si ferma chi attacca: side = 1 per la squadra (si ferma a destra del nemico), -1 per i nemici (a sinistra dell'unità)
+// slot = posto nella formazione di chi attacca (la squadra) o di chi viene attaccato (i nemici non si spostano di fila)
+function attackSpot(attacker, slot, target, side) {
+    const W = $('teamScene').clientWidth || 1;
+    const home = side > 0 ? target.spot : TEAM_SLOTS[slot];
+    const gap = Math.max(ATTACK_GAP_MIN, Math.min(ATTACK_GAP_MAX, (bodyHalf(attacker) + bodyHalf(target)) * ATTACK_TOUCH / W));
+    if (side < 0) return { x: home.x - gap, y: home.y };
+    const row = Math.floor(slot / 2) - 1, col = slot % 2;
+    return { x: home.x + gap + col * ATTACK_COL_STEP, y: Math.max(0.45, Math.min(0.95, home.y + row * ATTACK_ROW_STEP)) };
+}
+
+// dove si ferma chi attacca tutti i nemici: al centro del campo
+function aoeSpot(slot) {
+    const row = Math.floor(slot / 2) - 1, col = slot % 2;
+    return { x: AOE_SPOT.x + col * AOE_COL_STEP, y: AOE_SPOT.y + row * AOE_ROW_STEP };
+}
+
 // centro del corpo di un nemico (dove escono i numeri e i cristalli)
 function enemyBody(e) {
     const scene = $('teamScene');
@@ -4639,8 +4905,11 @@ async function resolveDeaths() {
     placeTargetMark();
     await wait(ENEMY_DEATH_TIME);
     if (!enemies.every(x => x.dead)) {
-        const k = enemies.findIndex(x => !x.dead);
-        if (k >= 0) showEnemyInfo(k);
+        // la striscia col drago cambia nemico solo se quello mostrato è stato sconfitto
+        if (!enemies[infoIdx] || enemies[infoIdx].dead) {
+            const k = enemies.findIndex(x => !x.dead);
+            if (k >= 0) showEnemyInfo(k);
+        }
         return false;
     }
     const n = Math.max(1, enemies.length);
@@ -4654,7 +4923,7 @@ function enemyEnter(e, k) {
     if (!e.wrap.animate) return;
     // si aspetta che l'animazione del nemico sia caricata, così l'entrata si vede tutta
     e.wrap.style.opacity = '0';
-    Promise.race([e.idle.ready, wait(1500)]).then(() => {
+    Promise.race([e.idle.ready, waitReal(1500)]).then(() => {
         if (e.removed) return;
         e.wrap.style.opacity = '';
         enemyEnterNow(e, k);
@@ -4665,13 +4934,13 @@ function enemyEnterNow(e, k) {
     const delay = k * ENTER_GAP;
     if (unitMoveType(e.u) === 1) {
         const from = `translate(${(-(e.spot.x + 0.35) * W).toFixed(1)}px, 0px)`;
-        e.wrap.animate([{ transform: from }, { transform: 'translate(0px, 0px)' }], { duration: ENTER_DASH, delay, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)', fill: 'backwards' });
+        e.wrap.animate([{ transform: from }, { transform: 'translate(0px, 0px)' }], { duration: ENTER_DASH / speed, delay: delay / speed, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)', fill: 'backwards' });
     } else {
         e.wrap.animate([
             { opacity: 0, filter: 'brightness(4) saturate(0)', transform: 'scale(1, 0.1)' },
             { opacity: 1, filter: 'brightness(2.5) saturate(0.4)', transform: 'scale(1, 1.15)', offset: 0.45 },
             { opacity: 1, filter: 'brightness(1) saturate(1)', transform: 'scale(1, 1)' }
-        ], { duration: ENTER_TELEPORT, delay, easing: 'ease-out', fill: 'backwards' });
+        ], { duration: ENTER_TELEPORT / speed, delay: delay / speed, easing: 'ease-out', fill: 'backwards' });
     }
 }
 
@@ -4708,10 +4977,11 @@ function unitBody(i) {
 
 
 
-function addCombo(dmg, spark) {
+function addCombo(dmg, spark, crit) {
     combo.hits += 1;
     combo.dmg += dmg;
     if (spark) combo.sparks += 1;
+    if (crit) combo.crits = (combo.crits || 0) + 1;
     const box = $('comboBox');
     box.hidden = false;
     box.querySelector('.cb-hits b').textContent = String(combo.hits);
@@ -4719,51 +4989,81 @@ function addCombo(dmg, spark) {
     const sp = box.querySelector('.cb-spark');
     sp.hidden = !combo.sparks;
     sp.querySelector('b').textContent = String(combo.sparks);
+    const cr = box.querySelector('.cb-crit');
+    if (cr) {
+        cr.hidden = !combo.crits;
+        cr.querySelector('b').textContent = String(combo.crits || 0);
+    }
     box.classList.remove('is-bump');
     void box.offsetWidth;
     box.classList.add('is-bump');
     clearTimeout(combo.timer);
-    combo.timer = setTimeout(() => {
+    combo.timer = later(() => {
         box.hidden = true;
-        combo.hits = combo.dmg = combo.sparks = 0;
+        combo.hits = combo.dmg = combo.sparks = combo.crits = 0;
     }, 1800);
 }
 
-/* ---------- cristalli: escono dal nemico colpito, cadono a terra e volano all'unità ----------
+/* ---------- cristalli: escono dal nemico colpito e cadono a terra; RESTANO sul campo finché tutte le unità
+   hanno finito l'azione del turno, poi volano tutti insieme alle unità (come nel gioco) ----------
    cristallo di battaglia = 1 CB per la barra BB di chi ha colpito; cristallo di cura = cura un'unità */
+const CRYSTAL_DROP = 700;      // millisecondi: escono dal nemico, cadono e rimbalzano
+const CRYSTAL_FLY = 480;       // millisecondi: volano all'unità (a fine azioni)
+const CRYSTAL_JITTER = 70;     // partono tutti INSIEME: al massimo pochi millisecondi di differenza, a caso
+const groundCrystals = [];     // cristalli fermi a terra in attesa della fine delle azioni
+// (x, y) = punto a terra sotto il cristallo
+const crystalPos = (x, y, c, sc) => `translate(${(x - c.w / 2).toFixed(1)}px, ${(y - c.h * 0.85).toFixed(1)}px) scale(${sc || 1})`;
 function spawnCrystal(kind, e, toSlot, onArrive) {
     const scene = $('teamScene');
     const W = scene.clientWidth, H = scene.clientHeight;
-    const size = CRYSTAL_SIZE * H / 440;
+    const sp = CRYSTAL_SPRITES[kind === 'hc' ? 'hc' : 'bc'];
+    const g = H / 440;                         // 1 pixel del gioco
+    const size = { w: sp.w * sp.scale * g, h: sp.h * sp.scale * g };
     const from = enemyBody(e);
     const land = { x: from.x + (Math.random() - 0.5) * W * 0.22, y: e.spot.y * H + (Math.random() * 0.07 - 0.02) * H };
     const peakY = Math.min(from.y, land.y) - (0.06 + Math.random() * 0.08) * H;
-    const home = TEAM_SLOTS[toSlot] || { x: 0.7, y: 0.7 };
-    const to = { x: home.x * W, y: home.y * H - 0.07 * H };
-    const t = (x, y, sc) => `translate(${(x - size / 2).toFixed(1)}px, ${(y - size / 2).toFixed(1)}px) scale(${sc || 1})`;
-    const img = document.createElement('img');
-    img.className = 'crystal';
-    img.alt = '';
-    img.draggable = false;
-    img.src = BATTLE_IMG_DIR + (kind === 'hc' ? 'battle_heart_icon.png' : 'battle_crystal_icon.png');
-    img.style.width = img.style.height = `${size.toFixed(1)}px`;
-    $('sceneFx').appendChild(img);
+    const img = document.createElement('div');
+    img.className = 'crystal ' + (kind === 'hc' ? 'is-hc' : 'is-bc');
+    img.style.width = `${size.w.toFixed(1)}px`;
+    img.style.height = `${size.h.toFixed(1)}px`;
+    img.style.animationDelay = `-${(Math.random() * 2).toFixed(2)}s`;   // non brillano tutti insieme
+    img.style.transform = crystalPos(land.x, land.y, size);
+    ($('sceneDrops') || $('sceneFx')).appendChild(img);     // dietro alla striscia col drago
+    const c = { img, toSlot, onArrive, land, size, drop: null };
+    groundCrystals.push(c);
+    if (!img.animate) return;
     const midX = (from.x + land.x) / 2;
-    const frames = [
-        { transform: t(from.x, from.y, 0.4), opacity: 0, offset: 0 },
-        { transform: t(midX, peakY, 1), opacity: 1, offset: 0.16 },
-        { transform: t(land.x, land.y, 1), opacity: 1, offset: 0.34, easing: 'ease-out' },
-        { transform: t(land.x, land.y - 0.025 * H, 1), opacity: 1, offset: 0.42, easing: 'ease-in' },
-        { transform: t(land.x, land.y, 1), opacity: 1, offset: 0.5 },
-        { transform: t(land.x, land.y, 1), opacity: 1, offset: 0.68, easing: 'ease-in' },
-        { transform: t(to.x, to.y, 0.5), opacity: 0.25, offset: 1 }
-    ];
-    const done = () => { img.remove(); if (onArrive) onArrive(); };
-    if (!img.animate) { setTimeout(done, CRYSTAL_TIME); return; }
-    const anim = img.animate(frames, { duration: CRYSTAL_TIME * (0.9 + Math.random() * 0.25), fill: 'forwards' });
-    anim.finished.then(done, done);
+    c.drop = img.animate([
+        { transform: crystalPos(from.x, from.y, size, 0.4), opacity: 0, offset: 0 },
+        { transform: crystalPos(midX, peakY, size), opacity: 1, offset: 0.32 },
+        { transform: crystalPos(land.x, land.y, size), opacity: 1, offset: 0.68, easing: 'ease-out' },
+        { transform: crystalPos(land.x, land.y - 0.025 * H, size), opacity: 1, offset: 0.84, easing: 'ease-in' },
+        { transform: crystalPos(land.x, land.y, size), opacity: 1, offset: 1 }
+    ], { duration: CRYSTAL_DROP * (0.9 + Math.random() * 0.25) / speed, fill: 'forwards' });
 }
 
+// fine delle azioni di tutte le unità: i cristalli a terra volano alle unità (la barra BB e le cure arrivano adesso)
+function collectCrystals() {
+    const list = groundCrystals.splice(0);
+    if (!list.length) return Promise.resolve();
+    const scene = $('teamScene');
+    const W = scene.clientWidth, H = scene.clientHeight;
+    return Promise.all(list.map((c, k) => new Promise(resolve => {
+        const done = () => { c.img.remove(); if (c.onArrive) c.onArrive(); resolve(); };
+        const fly = () => {
+            const home = TEAM_SLOTS[c.toSlot] || { x: 0.7, y: 0.7 };
+            const to = { x: home.x * W, y: home.y * H - 0.07 * H };
+            if (!c.img.animate) { done(); return; }
+            if (c.drop) { try { c.drop.cancel(); } catch (err) { /* niente */ } }
+            const anim = c.img.animate([
+                { transform: crystalPos(c.land.x, c.land.y, c.size), opacity: 1 },
+                { transform: crystalPos(to.x, to.y, c.size, 0.5), opacity: 0.25 }
+            ], { duration: CRYSTAL_FLY * (0.92 + Math.random() * 0.16) / speed, delay: Math.random() * CRYSTAL_JITTER / speed, easing: 'ease-in', fill: 'forwards' });
+            anim.finished.then(done, done);
+        };
+        fly();      // tutti insieme, anche se qualcuno sta ancora rimbalzando
+    })));
+}
 
 // cristallo di cura arrivato: la vita dell'unità brilla un attimo
 function healFlash(i) {
@@ -4819,9 +5119,10 @@ async function playMedia(media) {
     const el = media.el;
     if (media.video) {
         try { el.currentTime = 0; } catch (err) { /* niente */ }
+        applySpeedTo(el);
         try { await el.play(); } catch (err) { /* niente */ }
         const d = isFinite(el.duration) && el.duration > 0 ? el.duration : media.dur;
-        return d || UNKNOWN_ATK_TIME;
+        return (d || UNKNOWN_ATK_TIME) / speed;
     }
     // immagine animata: cambiando l'indirizzo (solo dopo il #) ricomincia dal primo fotogramma
     el.src = `${String(media.src).split('#')[0]}#a${++restartCount}`;
@@ -4861,9 +5162,8 @@ async function attack(i, burst, again) {
     const atkLoad = ensureAtk(a);
     if (kind !== 'atk') {
         if (!again) {
-            // BB con la barra dorata (SBB) già in parte piena: si consuma solo il costo della BB
-            const cost = burstCostsCut(a);
-            a.gauge = kind === 'bb' ? Math.max(0, a.gauge - cost.bb) : 0;
+            // BB, SBB e UBB consumano TUTTA la barra (come nel gioco)
+            a.gauge = 0;
             if (kind === 'ubb') a.ubbMode = false;     // dopo la UBB l'unità torna normale (BB / SBB)
             updateOd();
         }
@@ -4872,12 +5172,12 @@ async function attack(i, burst, again) {
         // scena della BB / SBB / UBB (come nel gioco), poi l'unità attacca
         if (!again) await playCutin(i, kind);
     }
-    const atk = await Promise.race([atkLoad, wait(4000).then(() => null)]);
+    const atk = await Promise.race([atkLoad, waitReal(4000).then(() => null)]);
     const scene = $('teamScene');
     const W = scene.clientWidth, H = scene.clientHeight;
     const home = TEAM_SLOTS[i];
     const move = hits ? unitMoveType(u) : 3;
-    const spot = { x: target.spot.x + ATTACK_GAP + (i % 2) * ATTACK_COL, y: target.spot.y + (home.y - target.spot.y) * ATTACK_SPREAD };
+    const spot = plan.segs.some(sg => sg.mode === 'all') ? aoeSpot(i) : attackSpot(a, i, target, 1);
     const away = `translate(${((spot.x - home.x) * W).toFixed(1)}px, ${((spot.y - home.y) * H).toFixed(1)}px)`;
     const still = 'translate(0px, 0px)';
     layoutScene();
@@ -4887,7 +5187,7 @@ async function attack(i, burst, again) {
         a.wrap.style.transform = away;
         await animateTo(a.wrap, { opacity: 0 }, { opacity: 1 }, TELEPORT_FADE);
     }
-    let dur = UNKNOWN_ATK_TIME;
+    let dur = UNKNOWN_ATK_TIME / speed;            // dur = secondi veri dell'animazione d'attacco
     if (atk && !a.removed) {
         a.wrap.classList.add('is-attacking');
         dur = await playMedia(atk);
@@ -4905,7 +5205,7 @@ async function attack(i, burst, again) {
         const f = hits === 1 ? (HIT_START + HIT_END) / 2 : HIT_START + (HIT_END - HIT_START) * k / (hits - 1);
         setTimeout(() => landHit(i, a, kind, seg, plan), f * dur * 1000);
     }
-    await wait(dur * 1000);
+    await waitReal(dur * 1000);
     a.wrap.classList.remove('is-attacking');
     if (atk && atk.video) atk.el.pause();
     if (move === 1) await animateTo(a.wrap, { transform: away }, { transform: still }, MOVE_BACK, 'ease-in-out');
@@ -4943,7 +5243,7 @@ function attackAll(useBurst) {
     if (phase !== 'player') return;
     let n = 0;
     actors.forEach((a, i) => {
-        if (a && !a.dead && !a.busy && !acted.has(i)) setTimeout(() => attack(i, useBurst === true && !!readyKind(a)), (n++) * 140);
+        if (a && !a.dead && !a.busy && !acted.has(i)) later(() => attack(i, useBurst === true && !!readyKind(a)), (n++) * 140);
     });
 }
 
@@ -4954,9 +5254,10 @@ function checkTurnEnd() {
     const present = actors.map((a, i) => (a && !a.dead ? i : -1)).filter(i => i >= 0);
     if (!present.length || present.some(i => !acted.has(i) || actors[i].busy)) return;
     clearTimeout(checkTurnEnd.timer);
-    checkTurnEnd.timer = setTimeout(async () => {
+    checkTurnEnd.timer = later(async () => {
         if (phase !== 'player' || actors.some(a => a && a.busy)) return;
         phase = 'end';
+        await collectCrystals();          // tutte le unità hanno finito: i cristalli volano alle unità
         await endOfPlayerTurn();
         const newWave = await resolveDeaths();
         phase = 'player';
@@ -5151,8 +5452,8 @@ function renderEditor() {
             </span>
             <span class="te-tools">
                 <select class="te-type notranslate" data-act="type" aria-label="${esc(tx(TT.type))}">${types}</select>
-                <button type="button" class="tbtn${i === team.leader ? ' active' : ''}" data-act="leader" title="${esc(tx(TT.leader))}">L</button>
-                <button type="button" class="tbtn${i === team.friend ? ' active' : ''}" data-act="friend" title="${esc(tx(TT.friend))}">F</button>
+                <button type="button" class="tbtn${i === team.leader ? ' active' : ''}" data-act="leader" title="${esc(tx(TT.leader))}"${i === FRIEND_SLOT ? ' disabled' : ''}>L</button>
+                <button type="button" class="tbtn${i === team.friend ? ' active' : ''}" data-act="friend" title="${esc(tx(TT.friend))}" disabled>F</button>
                 <button type="button" class="tbtn notranslate" data-act="pick" title="${esc(tx(TT.change))}" aria-label="${esc(tx(TT.change))}">&#8644;</button>
                 <button type="button" class="tbtn notranslate" data-act="remove" title="${esc(tx(TT.remove))}" aria-label="${esc(tx(TT.remove))}">&#10005;</button>
             </span>
@@ -5286,9 +5587,11 @@ function renderTexts() {
 }
 
 function renderAll() {
+    fixFriend();
     renderSceneUnits();
     preloadCutins();
-    loadOdArm();
+    loadOdGuide();
+    preloadHitTexts();
     syncTeamHp();
     renderCards();
     renderEditor();
@@ -5454,11 +5757,10 @@ function initEvents() {
             if (team.leader === i) team.leader = -1;
             if (team.friend === i) team.friend = -1;
         } else if (act === 'leader') {
+            if (i === FRIEND_SLOT) return;          // il posto 4 è dell'amico
             team.leader = team.leader === i ? -1 : i;
-            if (team.friend === i) team.friend = -1;
         } else if (act === 'friend') {
-            team.friend = team.friend === i ? -1 : i;
-            if (team.leader === i) team.leader = -1;
+            return;                                 // l'amico è sempre il posto 4
         }
         renderAll();
     });
@@ -5505,6 +5807,9 @@ function initEvents() {
         setEnemies(ids);
     });
     $('autoBtn').addEventListener('click', () => setAuto(!autoOn));
+    // velocità della battaglia: x1 -> x2 -> x3 -> x1 (resta salvata su questo dispositivo)
+    $('speedBtn').addEventListener('click', () => setSpeed(speed % SPEEDS.length + 1));
+    setSpeed(speed);
     $('attackAllBtn').addEventListener('click', () => attackAll(false));
     $('impToggle').addEventListener('change', e => { team.imp = e.target.checked; renderAll(); });
     $('bgBtn').addEventListener('click', () => setBackground(''));

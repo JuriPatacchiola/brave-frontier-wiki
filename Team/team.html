@@ -46,13 +46,16 @@
                         <canvas class="scene-fx scene-fx-front"></canvas>
                         <canvas class="scene-fx scene-fx-front-add"></canvas>
                         <div id="sceneSlots" class="scene-slots"></div>
+                        <!-- cristalli caduti a terra: dietro alla striscia col drago -->
+                        <div id="sceneDrops" class="scene-drops"></div>
                         <!-- mirino sul nemico scelto come bersaglio (gira su se stesso) -->
                         <div id="targetMark" class="target-mark" hidden><img src="../img/Battle img/battle_target_mark.png" alt="" draggable="false"></div>
                         <!-- colpi e danni totali della combo -->
                         <div id="comboBox" class="combo-box notranslate" hidden>
                             <div class="cb-hits"><b>0</b> HITS</div>
                             <div class="cb-dmg">0</div>
-                            <div class="cb-spark" hidden>SPARK <b>0</b></div>
+                            <div class="cb-row cb-spark" hidden><span>SPARK</span><b>0</b></div>
+                            <div class="cb-row cb-crit" hidden><span>CRITICAL</span><b>0</b></div>
                         </div>
                         <!-- nome della BB quando parte -->
                         <div id="bbBanner" class="bb-banner" hidden><span class="bb-text notranslate"></span></div>
@@ -66,6 +69,7 @@
                         <span id="targetElem" class="bf-elem spr"></span>
                         <span id="targetName" class="bf-name notranslate"></span>
                         <button type="button" id="autoBtn" class="bf-auto" aria-label="AUTO" aria-pressed="false"></button>
+                        <button type="button" id="speedBtn" class="bf-speed" data-speed="1" aria-label="x1"></button>
                         <span class="bf-hp"><span id="targetHpFill" class="bf-hpfill spr"></span></span>
                         <span id="targetHpText" class="bf-hptext notranslate">HP: 100%</span>
                     </div>
