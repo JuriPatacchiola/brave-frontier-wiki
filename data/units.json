@@ -480293,9 +480293,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/730115/730115_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/730115/730115_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/730115/730115_atk.png"
+      "default": "../video/EU/Valkirie Sister/Eir/Goddess Eir/Goddess-Eir-default.webm",
+      "idle": "../video/EU/Valkirie Sister/Eir/Goddess Eir/Goddess-Eir-idle.webm",
+      "atk": "../video/EU/Valkirie Sister/Eir/Goddess Eir/Goddess-Eir-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -480478,9 +480478,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/740113/740113_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/740113/740113_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/740113/740113_atk.png"
+      "default": "../video/EU/Valkirie Sister/Thrud/Thrud/Thrud-default.webm",
+      "idle": "../video/EU/Valkirie Sister/Thrud/Thrud/Thrud-idle.webm",
+      "atk": "../video/EU/Valkirie Sister/Thrud/Thrud/Thrud-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -480662,9 +480662,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/740114/740114_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/740114/740114_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/740114/740114_atk.png"
+      "default": "../video/EU/Valkirie Sister/Thrud/Holy Thrud/Holy-Thrud-default.webm",
+      "idle": "../video/EU/Valkirie Sister/Thrud/Holy Thrud/Holy-Thrud-idle.webm",
+      "atk": "../video/EU/Valkirie Sister/Thrud/Holy Thrud/Holy-Thrud-atk.webm"
     },
     "effects": {
       "atk": "",

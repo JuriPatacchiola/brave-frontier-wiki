@@ -73,11 +73,23 @@
                     <!-- i 6 riquadri delle unità: clic = attacco -->
                     <div id="teamCards" class="bf-cards"></div>
 
+                    <!-- tenendo premuto un riquadro: BB / SBB / UBB dell'unità (come nel gioco) -->
+                    <div id="skillInfo" class="skill-info" hidden></div>
+
                     <!-- barra OVERDRIVE -->
                     <div class="bf-od">
                         <span class="bf-odframe spr"><span id="odFill" class="bf-odfill spr"></span></span>
                         <span class="bf-odlabel spr"></span>
                     </div>
+
+                    <!-- scena della BB / SBB / UBB: campo scuro, strisce bianche e immagine grande dell'unità -->
+                    <div id="cutin" class="cutin" hidden><canvas></canvas></div>
+
+                    <!-- animazioni della difesa (GUARD) e della BB: guida sul riquadro, scritta GUARD, lama col nome -->
+                    <canvas class="ui-fx"></canvas>
+                    <canvas class="ui-fx-add"></canvas>
+                    <!-- nome della BB sulla lama -->
+                    <div id="cutinName" class="cutin-name notranslate" hidden></div>
                 </div>
             </div>
 

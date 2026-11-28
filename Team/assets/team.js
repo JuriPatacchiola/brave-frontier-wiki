@@ -1726,7 +1726,7 @@ function condLabel(c, f) {
 }
 
 // effetti che nella demo non cambiano la battaglia (oggetti, Zel, Arena...): si mostrano lo stesso
-const FX_SHOW_ONLY = ['itemdrop', 'zel', 'karma', 'exp', 'arena', 'bbrate', 'limit', 'other', 'guard', 'enemybb'];
+const FX_SHOW_ONLY = ['itemdrop', 'zel', 'karma', 'exp', 'arena', 'bbrate', 'limit', 'other', 'enemybb'];
 
 /* ---------- abilità lette (una volta sola per unità) ---------- */
 const fxCache = new Map();
@@ -1794,7 +1794,6 @@ function staticCondOk(c) {
     if (c.mono && els.length !== 1) return false;
     if (c.elsIn && !c.elsIn.every(e => els.includes(e))) return false;
     if (c.elsCount && els.length < c.elsCount) return false;
-    if (c.guard) return false;      // nella demo non si para
     return true;
 }
 
@@ -1802,7 +1801,7 @@ function staticCondOk(c) {
 const trigKey = f => JSON.stringify([f.k, f.stats, f.v, f.cond]);
 function isTrigger(c) { return !!c && !!(c.sparks || c.dmgTaken || c.dmgDealt || c.bcOver || c.hcOver || c.afterBurst); }
 
-function condOk(f, j, src) {
+function condOk(f, j, src, skipTrig) {
     const c = f.cond;
     if (!c) return true;
     if (!staticCondOk(c)) return false;
@@ -1817,7 +1816,8 @@ function condOk(f, j, src) {
     if (c.bbOver && (!gm || a.gauge / gm * 100 < c.bbOver)) return false;
     if (c.allyKo && !actors.some(x => x && x.dead)) return false;
     if (c.ailed && !Object.keys(a.ails || {}).length) return false;
-    if (isTrigger(c) && !((a.trig || {})[trigKey(f)] > 0)) return false;
+    if (c.guard && !a.guarding) return false;
+    if (!skipTrig && isTrigger(c) && !((a.trig || {})[trigKey(f)] > 0)) return false;
     return true;
 }
 
@@ -1846,7 +1846,7 @@ function activeFx(j) {
     const a = actors[j];
     if (!a || a.dead) return [];
     const out = passiveSources(j).filter(x => condOk(x.f, j, x.src));
-    (a.buffs || []).forEach(b => { if (b.turns > 0) out.push({ f: b.f, src: b.src, from: b.from, turns: b.turns }); });
+    (a.buffs || []).forEach(b => { if (b.turns > 0 && (!b.f.cond || condOk(b.f, j, b.src, true))) out.push({ f: b.f, src: b.src, from: b.from, turns: b.turns }); });
     return out;
 }
 
@@ -2278,17 +2278,24 @@ function bbCostCut(a) {
 function burstCostsCut(a) {
     const c = burstCosts(a.u);
     const k = 1 - bbCostCut(a) / 100;
-    return { bb: c.bb ? Math.max(1, Math.round(c.bb * k)) : 0, sbb: c.sbb ? Math.max(1, Math.round(c.sbb * k)) : 0 };
+    const cut = v => (v ? Math.max(1, Math.round(v * k)) : 0);
+    return { bb: cut(c.bb), sbb: cut(c.sbb), ubb: cut(c.ubb || c.bb + c.sbb) };
 }
+// barra BB: normale = BB + SBB; dopo l'OVER DRIVE = la barra rossa della UBB
 function gaugeMax(a) {
     const c = burstCostsCut(a);
+    if (a.ubbMode) return c.ubb;
     return c.bb ? c.bb + c.sbb : 0;
 }
 const hasUbb = u => realDesc(skillDesc(u, 'ubb').en);
+// la barra OVERDRIVE piena NON cambia la BB / SBB: la UBB si usa solo dopo aver attivato l'OVER DRIVE
+// sull'unità (trascinando a sinistra) e dopo aver ricaricato la sua barra rossa
 function readyKind(a) {
     const c = burstCostsCut(a);
-    if (!c.bb || (a.ails && a.ails.curse)) return '';
-    if (c.sbb && a.gauge >= c.bb + c.sbb) return od >= 100 && hasUbb(a.u) ? 'ubb' : 'sbb';
+    if (a.ails && a.ails.curse) return '';
+    if (a.ubbMode) return c.ubb && a.gauge >= c.ubb ? 'ubb' : '';
+    if (!c.bb) return '';
+    if (c.sbb && a.gauge >= c.bb + c.sbb) return 'sbb';
     if (a.gauge >= c.bb) return 'bb';
     return '';
 }
@@ -2300,19 +2307,22 @@ function updateCardGauge(i) {
     if (!a || !card || card.classList.contains('is-empty')) return;
     const c = burstCostsCut(a);
     const ready = readyKind(a);
-    const p1 = c.bb ? Math.min(1, a.gauge / c.bb) : 0;
-    const p2 = c.sbb ? Math.min(1, Math.max(0, a.gauge - c.bb) / c.sbb) : 0;
+    const ubbMode = !!a.ubbMode;
+    // dopo l'OVER DRIVE: una sola barra rossa (UBB) che si ricarica
+    const p1 = ubbMode ? (c.ubb ? Math.min(1, a.gauge / c.ubb) : 0) : (c.bb ? Math.min(1, a.gauge / c.bb) : 0);
+    const p2 = ubbMode ? 0 : (c.sbb ? Math.min(1, Math.max(0, a.gauge - c.bb) / c.sbb) : 0);
     card.querySelector('.bc-fill-wrap.is-bb').style.setProperty('--p', p1.toFixed(3));
     card.querySelector('.bc-fill-wrap.is-sbb').style.setProperty('--p', p2.toFixed(3));
     card.classList.toggle('is-ready', !!ready);
     card.classList.toggle('is-cursed', !!(a.ails && a.ails.curse));
-    card.classList.toggle('is-ubb', ready === 'ubb');
+    card.classList.toggle('is-ubb', ubbMode);
+    card.classList.toggle('is-ubbmode', ubbMode);
     card.dataset.bolt = ready || '';
     if (ready) startBolts();
     const label = card.querySelector('.bc-bblabel');
-    label.classList.toggle('lv-ubb', ready === 'ubb');
+    label.classList.toggle('lv-ubb', ubbMode);
     label.classList.toggle('lv-sbb', ready === 'sbb');
-    label.classList.toggle('lv-bb', ready !== 'sbb' && ready !== 'ubb');
+    label.classList.toggle('lv-bb', !ubbMode && ready !== 'sbb');
     label.classList.toggle('is-full', !!ready);
 }
 
@@ -2411,6 +2421,7 @@ function hurtUnit(i, dmg, opts) {
     if (a.hp <= 0) {
         a.dead = true;
         a.gauge = 0;
+        a.ubbMode = false;
         a.buffs = [];
         a.ails = {};
         a.debuffs = [];
@@ -2642,6 +2653,7 @@ function enemyHit(e, j, hits) {
     if (crit && fxAny(act, 'nocrit')) { crit = false; tags.push('CRITICAL ✕'); }
     if (crit) dmg *= CRIT_MULT * Math.max(0, 1 - fxSum(act, 'critred') / 100);
     let dr = fxSum(act, 'dr') + fxSum(act, 'dr2') + fxSum(act, 'drel', f => (f.weakOnly ? el.tag === 'weak' : (f.els || []).includes(e.el)));
+    if (a.guarding) { dr += GUARD_CUT + fxSum(act, 'guard'); tags.push('GUARD'); }
     act.forEach(({ f }) => { if (f.k === 'drchance' && Math.random() * 100 < (f.chance == null ? FX_BASE.chance : f.chance)) dr += f.v; });
     dmg *= Math.max(0, 1 - Math.min(CAP.dr, dr) / 100);
     dmg /= Math.max(1, hits);
@@ -2813,6 +2825,7 @@ function newTurn() {
         a.debuffs = a.debuffs.filter(d => d.turns > 0);
         Object.keys(a.trig).forEach(k => { a.trig[k] -= 1; if (a.trig[k] <= 0) delete a.trig[k]; });
         a.stack += 1;
+        a.guarding = false;
         a.turnDmg = 0;
         a.turnDealt = 0;
         if (a.dead) return;
@@ -2942,6 +2955,798 @@ function renderEffects() {
 }
 
 /* ==========================================================================
+   DIFESA (GUARD), come nel gioco:
+   - tenendo premuto un riquadro compaiono in alto BB / SBB / UBB dell'unità e sul riquadro la guida
+     della difesa (animazione GuardSlideMotion: cerchio, scritta GUARD e mano che scorre verso il basso)
+   - trascinando il riquadro verso il BASSO l'unità si mette in difesa: per questo turno prende metà danni
+     e sopra di lei compare la scritta GUARD (animazioni Guard + GuardAdd)
+   Le animazioni sono i file .sam della cartella img/Battle img/Guard.
+   ========================================================================== */
+const GUARD_CUT = 50;              // in difesa i danni presi si dimezzano
+const LONG_PRESS = 380;            // millisecondi tenendo premuto per vedere le BB e la guida della difesa
+const SAM_STAGE = 320;             // centro della scena dei file .sam (640x640)
+const GUIDE_SCALE = 0.85;          // grandezza della guida sul riquadro (come nel video del gioco)
+// guida mostrata tenendo premuto il riquadro: il cerchio della guida va sotto il dito (anchor = centro del cerchio nella scena .sam)
+const GUIDES = {
+    guard: { path: 'Guard/GuardSlideMotion', anchor: [320, 322] },                 // solo difesa (barra BB non piena)
+    bb: { path: 'BB/BraveBurstSlideMotion', anchor: [284, 464] },                  // su = BB, giù = difesa
+    sbb: { path: 'SBB/SuperBraveBurstSlideMotion', anchor: [284, 464] },           // su = BB, su a destra = SBB, giù = difesa
+    ubb: { path: 'UBB/UltimateBraveBurstSlideMotion', anchor: [284, 464] }         // su = UBB, giù = difesa
+};
+
+const samCache = new Map();
+// path = cartella dentro img/Battle img, per esempio 'Guard/GuardSlideMotion' o 'BB/BraveBurstCutin'
+function loadSam(path) {
+    if (!samCache.has(path)) {
+        const folder = path.split('/').pop();
+        const base = BATTLE_IMG_DIR + path + '/';
+        const isAdd = /add$/i.test(folder);
+        samCache.set(path, fetch(base + folder + '.sam')
+            .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+            .then(buffer => {
+                const anim = parseDungeonSam(buffer);
+                return Promise.all(anim.images.map(im => new Promise(resolve => {
+                    const img = new Image();
+                    img.onload = () => resolve(img);
+                    img.onerror = () => resolve(null);
+                    img.src = base + im.name;
+                }))).then(pics => {
+                    anim.pics = pics;
+                    anim.add = isAdd;          // le cartelle "Add" sono luci: si sommano a quello che c'è sotto
+                    return anim;
+                });
+            })
+            .catch(() => null));
+    }
+    return samCache.get(path);
+}
+
+const samPlays = [];
+let samRaf = 0;
+// fa partire un'animazione .sam centrata nel punto (x, y) della schermata di battaglia
+function playSam(folders, x, y, opts) {
+    const anchor = (opts && opts.anchor) || [SAM_STAGE, SAM_STAGE];   // punto della scena .sam che va in (x, y)
+    const play = { anims: [], x, y, ax: anchor[0], ay: anchor[1], t0: 0, loop: !!(opts && opts.loop), scale: (opts && opts.scale) || 1, fps: (opts && opts.fps) || 0, stopped: false,
+        under: (opts && opts.under) || null, over: (opts && opts.over) || null };   // disegni in più (in pixel della scena .sam) sotto e sopra l'animazione
+    play.stop = () => { play.stopped = true; };
+    Promise.all(folders.map(loadSam)).then(list => {
+        if (play.stopped) return;
+        play.anims = list.filter(Boolean);
+        // in loop (guide tenendo premuto): il giro finisce prima della dissolvenza finale, così la guida non sparisce mai
+        const main = play.anims.find(an => !an.add);
+        if (play.loop && main) play.loopEnd = samLoopEnd(main);
+        if (!play.anims.length) return;
+        play.t0 = (opts && opts.start) || performance.now();
+        samPlays.push(play);
+        if (!samRaf) samRaf = requestAnimationFrame(drawSamPlays);
+    });
+    return play;
+}
+
+// end = dove ricomincia il giro (per le guide: prima che svaniscano, così restano sempre visibili)
+function samFrame(anim, t, loop, end) {
+    const n = Math.min(anim.frames.length, end || anim.frames.length);
+    let pos = Math.max(0, t * anim.fps);
+    if (pos >= n) {
+        if (!loop) return null;
+        const start = anim.loopFrame < n - 1 ? anim.loopFrame : 0;
+        const loopLen = Math.max(1, n - start);
+        pos = start + (pos - n) % loopLen;
+    }
+    const f = Math.min(n - 1, Math.floor(pos));
+    return { f, frac: f >= n - 1 ? 0 : pos - f };
+}
+
+// ultimo fotogramma prima che l'animazione svanisca del tutto (alla fine dei file delle guide)
+function samLoopEnd(anim) {
+    if (anim.loopEnd) return anim.loopEnd;
+    const sums = anim.frames.map(fr => fr.reduce((sum, o) => sum + o[8], 0));
+    let e = sums.length - 1;
+    while (e > 0 && sums[e] <= 0.004) e--;                       // fotogrammi vuoti in fondo
+    let k = e;
+    while (k > 0 && sums[k - 1] > sums[k] + 0.004) k--;           // dissolvenza finale
+    anim.loopEnd = k + 1 > anim.loopFrame + 2 ? k + 1 : anim.frames.length;
+    return anim.loopEnd;
+}
+
+function drawSamPlays(now) {
+    samRaf = 0;
+    const screen = $('bfScreen');
+    const cv = screen.querySelector('.ui-fx'), cvAdd = screen.querySelector('.ui-fx-add');
+    if (!cv || !cvAdd) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = screen.clientWidth, H = screen.clientHeight;
+    const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+    [cv, cvAdd].forEach(c => { if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; } });
+    const ctx = cv.getContext('2d'), ctxAdd = cvAdd.getContext('2d');
+    [ctx, ctxAdd].forEach(c => { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, cw, ch); });
+    const g = parseFloat(getComputedStyle(screen).getPropertyValue('--g')) || 1;
+    for (let p = samPlays.length - 1; p >= 0; p--) {
+        const play = samPlays[p];
+        const t = (now - play.t0) / 1000;
+        let alive = false;
+        const stage = () => {        // pixel della scena .sam -> pixel della tela
+            const k = g * play.scale * dpr;
+            ctx.setTransform(k, 0, 0, k, (play.x - play.ax * g * play.scale) * dpr, (play.y - play.ay * g * play.scale) * dpr);
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'source-over';
+        };
+        if (play.under && !play.stopped) { stage(); play.under(ctx, t); }
+        play.anims.forEach(anim => {
+            if (play.stopped) return;
+            const pos = samFrame(anim, play.fps ? t * play.fps / anim.fps : t, play.loop, play.loopEnd);   // fps: velocità scelta (il gioco va a 30)
+            if (!pos) return;
+            alive = true;
+            const cur = anim.frames[pos.f];
+            let next = null;
+            if (pos.frac > 0) { next = new Map(); anim.frames[pos.f + 1].forEach(o => next.set(o[0], o)); }
+            const c = anim.add ? ctxAdd : ctx;
+            const k = g * play.scale * dpr / DUNGEON_TWIPS;
+            const ox = (play.x - play.ax * g * play.scale) * dpr, oy = (play.y - play.ay * g * play.scale) * dpr;
+            cur.forEach(o => {
+                const im = o[1];
+                const pic = anim.pics[im];
+                if (!pic) return;
+                let [, , a, b, cc, d, x, y, alpha] = o;
+                const n2 = next && next.get(o[0]);
+                if (n2 && n2[1] === im) {
+                    const q = pos.frac, r = 1 - pos.frac;
+                    a = a * r + n2[2] * q; b = b * r + n2[3] * q; cc = cc * r + n2[4] * q; d = d * r + n2[5] * q;
+                    x = x * r + n2[6] * q; y = y * r + n2[7] * q; alpha = alpha * r + n2[8] * q;
+                }
+                if (alpha <= 0.004) return;
+                const info = anim.images[im];
+                c.globalCompositeOperation = anim.add ? 'lighter' : 'source-over';
+                c.globalAlpha = Math.min(1, alpha);
+                c.setTransform(k, 0, 0, k, ox, oy);
+                c.transform(a, b, cc, d, x, y);
+                c.transform(info.a, info.b, info.c, info.d, info.tx, info.ty);
+                c.drawImage(pic, 0, 0);
+            });
+        });
+        if (play.over && alive) { stage(); play.over(ctx, t); }
+        if (!alive) samPlays.splice(p, 1);
+    }
+    if (samPlays.length) samRaf = requestAnimationFrame(drawSamPlays);
+    else [ctx, ctxAdd].forEach(c => { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cw, ch); });
+}
+
+/* ---------- tenere premuto: BB / SBB / UBB in alto e guida della difesa sul riquadro ---------- */
+let holdPlay = null;
+function showHold(i, clientX, clientY) {
+    const a = actors[i];
+    const u = a ? a.u : (team.slots[i] && unitById.get(team.slots[i].id));
+    if (!u) return;
+    const box = $('skillInfo');
+    const kinds = [['bb', 'BRAVE BURST'], ['sbb', 'SUPER BRAVE BURST'], ['ubb', 'ULTIMATE BRAVE BURST']]
+        .filter(([k]) => realDesc(skillDesc(u, k).en) || realDesc(skillDesc(u, k).text));
+    box.innerHTML = kinds.map(([k], n) => {
+        const d = skillDesc(u, k);
+        return `<div class="si-box is-${k}" style="--n:${n}"><span class="si-label spr"></span>
+            <div class="si-head"><span class="si-name notranslate">${esc(skillName(u, k))}</span><span class="si-lv notranslate">Lv.10</span></div>
+            <p class="si-desc ${d.localized ? 'notranslate' : ''}">${esc(d.text)}</p></div>`;
+    }).join('');
+    box.hidden = !kinds.length;
+    if (holdPlay) holdPlay.stop();
+    holdPlay = null;
+    if (a && !a.dead && !acted.has(i) && phase === 'player') {
+        const r = $('bfScreen').getBoundingClientRect();
+        const gd = GUIDES[readyKind(a) || 'guard'];
+        // barra OVERDRIVE piena: la guida resta quella della BB / SBB e a sinistra compare OVER DRIVE
+        const odOpt = canOverDrive(a) ? odOption() : null;
+        holdPlay = playSam([gd.path, gd.path + 'Add'], clientX - r.left, clientY - r.top, {
+            loop: true, scale: GUIDE_SCALE, anchor: gd.anchor,
+            under: odOpt && odOpt.arm, over: odOpt && odOpt.text
+        });
+    }
+}
+function hideHold() {
+    $('skillInfo').hidden = true;
+    if (holdPlay) holdPlay.stop();
+    holdPlay = null;
+}
+
+/* ---------- trascinare verso il basso: difesa ---------- */
+function guardUnit(i) {
+    const a = actors[i];
+    if (!a || a.busy || a.dead || acted.has(i) || phase !== 'player') return;
+    acted.add(i);
+    a.guarding = true;
+    setCardState(i);
+    const b = unitBody(i);
+    const g = parseFloat(getComputedStyle($('bfScreen')).getPropertyValue('--g')) || 1;
+    // la scritta GUARD resta dentro lo schermo anche per le unità vicino al bordo
+    playSam(['Guard/Guard', 'Guard/GuardAdd'], Math.max(95 * g, Math.min(545 * g, b.x)), b.y);
+    // effetti "quando si difende" (abilità leader, extra skill e BB attive): barra BB e cure
+    activeFx(i).forEach(({ f }) => {
+        if (!f.cond || !f.cond.guard) return;
+        if (f.k === 'bc' || f.k === 'bbturn') fillGauge(i, f.v);
+        else if (f.k === 'heal' || f.k === 'regen' || f.k === 'hpturn') {
+            const rec = unitFinal(i).final.rec;
+            healUnit(i, f.full ? a.maxHp : f.pctv ? a.maxHp * f.pctv / 100 : rec * f.v);
+        }
+    });
+    renderEffectsSoon();
+    checkTurnEnd();
+}
+
+
+/* ==========================================================================
+   SCENA DELLA BB / SBB / UBB (come nel gioco, misurata sui video):
+   il campo si scurisce, passano strisce bianche, dal lato destro entra l'immagine grande
+   dell'unità (molto ingrandita) che scorre piano verso sinistra e poi esce di corsa a sinistra;
+   in basso la lama (file .sam: grigia per la BB, dorata per la SBB, rossa per la UBB) con il nome.
+   Le scene di più unità vengono una dopo l'altra. Dopo la UBB: raggi rossi e bianchi sul campo.
+   ========================================================================== */
+const CUTIN_FPS = 30;                 // il gioco va a 30 fotogrammi al secondo
+const CUTIN_END = 42;                 // fotogramma in cui il campo torna normale (1,4 secondi)
+const CUTIN_STAGE = 0.6;              // grandezza della lama (file .sam)
+const CUTIN_WEDGE_UP = 67;            // centro della lama: pixel del gioco sopra i riquadri
+// immagine grande: il VISO di ogni unità va sempre nello stesso punto e con la stessa grandezza,
+// così tutte le illustrazioni (anche quelle larghe e basse) sono alla stessa altezza e centrate.
+// Il viso si trova cercando nell'illustrazione l'immagine del riquadro (Battle Img), che è proprio il viso.
+const CUTIN_FACE_SIZE = 280;          // lato del viso (pixel del gioco)
+const CUTIN_FACE_UP = 190;            // centro del viso: pixel sopra i riquadri
+const CUTIN_FACE_X = [404, 339];      // centro del viso mentre scorre piano (inizio, fine)
+// senza immagine del riquadro: come nel video (immagine ingrandita 4/3 e centrata)
+const CUTIN_ART_SCALE = 4 / 3;
+const CUTIN_ART_UP = 127;
+const CUTIN_ART_X = [435, 370];
+const CUTIN_NAME_X = 15;              // il nome della BB parte da qui (pixel del gioco)
+const CUTIN_VEIL = 0.75;              // quanto si scurisce il campo
+const CUTIN_TAIL = 330;               // dopo la scena le strisce restano ancora un attimo sul campo
+const UBB_RAYS_MS = 650;              // UBB: raggi dopo la scena
+const FULLART_DIR = '../img/Unit/Full Art/unit_ills_full_';
+const CUTINS = {
+    bb: 'BB/BraveBurstCutin',
+    sbb: 'SBB/SuperBraveBurstCutin',
+    ubb: 'UBB/UltimateBraveBurstCutin'
+};
+
+const fullartCache = new Map();
+function fullartImage(u) {
+    if (!fullartCache.has(u.id)) {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = FULLART_DIR + u.id + '.png';
+        fullartCache.set(u.id, img);
+    }
+    return fullartCache.get(u.id);
+}
+// si preparano prima le immagini grandi della squadra e le animazioni (così la scena non aspetta)
+function preloadCutins() {
+    team.slots.forEach(s => { const u = s && unitById.get(s.id); if (u) { fullartImage(u); findFace(u); } });
+    Object.values(CUTINS).forEach(p => { loadSam(p); loadSam(p + 'Add'); });
+    Object.values(GUIDES).forEach(gd => { loadSam(gd.path); loadSam(gd.path + 'Add'); });
+}
+
+let cutinChain = Promise.resolve();
+// la scena di una unità (aspetta che finisca quella di prima); finisce quando il campo torna normale
+function playCutin(i, kind) {
+    const run = () => cutinNow(i, kind);
+    const p = cutinChain.then(run, run);
+    cutinChain = p.catch(() => {});
+    return p;
+}
+
+const cutin = { run: null, tailUntil: 0, streaks: [], rays: null, raf: 0, last: 0 };
+const imgReady = img => (img.complete && img.naturalWidth ? Promise.resolve() : new Promise(r => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true }); }));
+
+async function cutinNow(i, kind) {
+    const a = actors[i];
+    if (!a) return;
+    const u = a.u;
+    const img = fullartImage(u);
+    const path = CUTINS[kind] || CUTINS.bb;
+    // si aspetta (poco) che immagine e lama siano pronte
+    await Promise.race([Promise.all([imgReady(img), loadSam(path), loadSam(path + 'Add')]), wait(800)]);
+    const face = await Promise.race([findFace(u), wait(400).then(() => null)]);
+    const screen = $('bfScreen');
+    const g = parseFloat(getComputedStyle(screen).getPropertyValue('--g')) || 1;
+    const cardsTop = $('teamCards').offsetTop / g || 465;
+    const name = $('cutinName');
+    name.textContent = skillName(u, kind) || (kind === 'ubb' ? 'ULTIMATE BRAVE BURST' : kind === 'sbb' ? 'SUPER BRAVE BURST' : 'BRAVE BURST');
+    name.style.top = `${((cardsTop - CUTIN_WEDGE_UP) * g).toFixed(1)}px`;
+    name.style.left = `${(CUTIN_NAME_X * g).toFixed(1)}px`;
+    name.style.opacity = '0';
+    name.hidden = false;
+    const t0 = performance.now();
+    playSam([path, path + 'Add'], 320 * g, (cardsTop - CUTIN_WEDGE_UP) * g, { scale: CUTIN_STAGE, fps: CUTIN_FPS, start: t0 });
+    return new Promise(resolve => {
+        cutin.run = { t0, img: img.naturalWidth ? img : null, art: img.naturalWidth ? cutinArtBox(img, face) : null, cardsTop, kind, resolve };
+        startCutinLoop();
+    });
+}
+
+function startCutinLoop() {
+    const box = $('cutin');
+    box.hidden = false;
+    if (!cutin.raf) cutin.raf = requestAnimationFrame(drawCutin);
+}
+
+// grandezza e punto di riferimento dell'immagine grande: cx, cy = punto (in frazioni dell'immagine) che
+// va in path (orizzontale) e a "up" pixel sopra i riquadri
+function cutinArtBox(img, face) {
+    const W = img.naturalWidth, H = img.naturalHeight;
+    if (face) {
+        const s = Math.max(0.9, Math.min(2.6, CUTIN_FACE_SIZE / face.size));
+        return { aw: W * s, ah: H * s, cx: face.x, cy: face.y, up: CUTIN_FACE_UP, path: CUTIN_FACE_X };
+    }
+    return { aw: W * CUTIN_ART_SCALE, ah: H * CUTIN_ART_SCALE, cx: 0.5, cy: 0.5, up: CUTIN_ART_UP, path: CUTIN_ART_X };
+}
+
+// dove sta il viso nell'illustrazione: si cerca l'immagine del riquadro (Battle Img) dentro l'illustrazione
+// rimpicciolita (confronto delle forme in scala di grigi, a varie grandezze). Si fa una volta per unità.
+const faceCache = new Map();
+const FACE_W = 90;                     // larghezza dell'illustrazione rimpicciolita per la ricerca
+function findFace(u) {
+    if (faceCache.has(u.id)) return faceCache.get(u.id);
+    const p = new Promise(resolve => {
+        const art = fullartImage(u);
+        const bat = new Image();
+        bat.src = BATTLE_IMG(u.id);
+        Promise.all([imgReady(art), imgReady(bat)]).then(() => {
+            if (!art.naturalWidth || !bat.naturalWidth) { resolve(null); return; }
+            // un po' più tardi, per non rallentare la pagina mentre si carica
+            setTimeout(() => {
+                try { resolve(matchFace(art, bat)); } catch (err) { resolve(null); }
+            }, 30 + faceCache.size * 40);
+        });
+    });
+    faceCache.set(u.id, p);
+    return p;
+}
+function grayOf(img, w, h) {
+    const cv = document.createElement('canvas');
+    cv.width = w;
+    cv.height = h;
+    const c = cv.getContext('2d');
+    c.fillStyle = 'rgb(40,40,40)';
+    c.fillRect(0, 0, w, h);
+    c.drawImage(img, 0, 0, w, h);
+    const d = c.getImageData(0, 0, w, h).data;
+    const g = new Float32Array(w * h);
+    for (let k = 0, o = 0; k < g.length; k++, o += 4) g[k] = d[o] * 0.299 + d[o + 1] * 0.587 + d[o + 2] * 0.114;
+    return g;
+}
+function matchFace(art, bat) {
+    const W = art.naturalWidth, H = art.naturalHeight;
+    const w = FACE_W, h = Math.round(H * FACE_W / W);
+    const A = grayOf(art, w, h);
+    // somme per finestre veloci
+    const S = new Float64Array((w + 1) * (h + 1)), S2 = new Float64Array((w + 1) * (h + 1));
+    for (let y = 0; y < h; y++) {
+        let r = 0, r2 = 0;
+        for (let x = 0; x < w; x++) {
+            const v = A[y * w + x];
+            r += v;
+            r2 += v * v;
+            S[(y + 1) * (w + 1) + x + 1] = S[y * (w + 1) + x + 1] + r;
+            S2[(y + 1) * (w + 1) + x + 1] = S2[y * (w + 1) + x + 1] + r2;
+        }
+    }
+    let best = null;
+    for (let sc = 1.4; sc <= 2.81; sc += 0.1) {
+        const T = Math.round(bat.naturalWidth * sc * w / W);
+        if (T < 8 || T >= Math.min(w, h)) continue;
+        const t = grayOf(bat, T, T);
+        let mean = 0;
+        for (let k = 0; k < t.length; k++) mean += t[k];
+        mean /= t.length;
+        let tn = 0;
+        for (let k = 0; k < t.length; k++) { t[k] -= mean; tn += t[k] * t[k]; }
+        tn = Math.sqrt(tn);
+        if (tn < 1e-3) continue;
+        const n = T * T;
+        for (let y = 0; y + T <= h; y++) {
+            for (let x = 0; x + T <= w; x++) {
+                const i1 = y * (w + 1) + x, i2 = (y + T) * (w + 1) + x;
+                const sum = S[i2 + T] - S[i1 + T] - S[i2] + S[i1];
+                const sq = S2[i2 + T] - S2[i1 + T] - S2[i2] + S2[i1];
+                const vr = sq - sum * sum / n;
+                if (vr <= 1e-3) continue;
+                let acc = 0;
+                for (let ty = 0; ty < T; ty++) {
+                    const ro = (y + ty) * w + x, to = ty * T;
+                    for (let tx = 0; tx < T; tx++) acc += A[ro + tx] * t[to + tx];
+                }
+                const v = acc / (Math.sqrt(vr) * tn);
+                if (!best || v > best.v) best = { v, x, y, T };
+            }
+        }
+    }
+    if (!best || best.v < 0.6) return null;
+    return { x: (best.x + best.T / 2) / w, y: (best.y + best.T / 2) / h, size: best.T * W / w };
+}
+
+// posizione orizzontale del punto di riferimento (viso) in pixel del gioco al fotogramma f
+function cutinArtX(f, art) {
+    const W = 640, P = art.path;
+    const enter = W + 72 + art.cx * art.aw, gone = -4 - (1 - art.cx) * art.aw;   // entra dal bordo destro, esce dal sinistro
+    if (f <= 0) return enter;
+    if (f < 5) return enter + (P[0] - enter) * f / 5;                              // entra veloce da destra
+    if (f < 35) return P[0] + (P[1] - P[0]) * (f - 5) / 30;                        // scorre piano
+    const q = Math.min(1, (f - 35) / 6);
+    return P[1] + (gone - P[1]) * Math.pow(q, 1.5);                                // esce di corsa a sinistra
+}
+
+function drawCutin(now) {
+    cutin.raf = 0;
+    const box = $('cutin');
+    const cv = box.querySelector('canvas');
+    const screen = $('bfScreen');
+    const g = parseFloat(getComputedStyle(screen).getPropertyValue('--g')) || 1;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const Wc = cv.clientWidth, Hc = cv.clientHeight;
+    const cw = Math.round(Wc * dpr), ch = Math.round(Hc * dpr);
+    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cw, ch);
+    const k = g * dpr;                      // pixel del gioco -> pixel della tela
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    const W = 640, H = Hc / g;
+    const dt = cutin.last ? Math.min(100, now - cutin.last) : 16;
+    cutin.last = now;
+    const run = cutin.run;
+    let streakAlpha = 0;
+    if (run) {
+        const f = (now - run.t0) / (1000 / CUTIN_FPS);
+        if (f >= CUTIN_END) {
+            cutin.run = null;
+            $('cutinName').hidden = true;
+            cutin.tailUntil = now + CUTIN_TAIL;
+            if (run.kind === 'ubb') cutin.rays = { t0: now, list: makeUbbRays() };
+            run.resolve();
+        } else {
+            // campo scuro
+            const veil = Math.min(1, (f + 1) / 2) * (f > CUTIN_END - 2 ? (CUTIN_END - f) / 2 : 1);
+            ctx.fillStyle = `rgba(6, 6, 12, ${(CUTIN_VEIL * veil).toFixed(3)})`;
+            ctx.fillRect(0, 0, W, H);
+            streakAlpha = 1;
+            drawStreaks(ctx, dt, W, run.cardsTop, 1);
+            // immagine grande dell'unità
+            if (run.img && run.art && f < 41.5) {
+                const art = run.art;
+                const x = cutinArtX(f, art) - art.cx * art.aw, y = run.cardsTop - art.up - art.cy * art.ah;
+                ctx.drawImage(run.img, x, y, art.aw, art.ah);
+            }
+            // nome della BB: entra da sinistra, poi svanisce
+            const name = $('cutinName');
+            const slide = Math.max(0, Math.min(1, (f - 1) / 4));
+            const fade = f < 36 ? 1 : Math.max(0, 1 - (f - 36) / 3);
+            name.style.opacity = f < 1 ? '0' : fade.toFixed(3);
+            name.style.transform = `translate(${((1 - slide) * -110).toFixed(1)}%, -50%)`;
+        }
+    }
+    if (!cutin.run && now < cutin.tailUntil) {
+        streakAlpha = Math.min(1, (cutin.tailUntil - now) / 120);
+        drawStreaks(ctx, dt, W, H, streakAlpha);
+    }
+    if (cutin.rays) {
+        const t = (now - cutin.rays.t0) / UBB_RAYS_MS;
+        if (t >= 1) cutin.rays = null;
+        else drawUbbRays(ctx, t, W, H);
+    }
+    if (cutin.run || now < cutin.tailUntil || cutin.rays) cutin.raf = requestAnimationFrame(drawCutin);
+    else {
+        cutin.streaks.length = 0;
+        cutin.last = 0;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, cw, ch);
+        box.hidden = true;
+    }
+}
+
+// strisce bianche velocissime (nascono e spariscono di continuo, come nel gioco)
+function drawStreaks(ctx, dt, W, H, alpha) {
+    const list = cutin.streaks;
+    // ne nascono sempre di nuove, fino a circa 22 sullo schermo
+    let born = Math.max(1, Math.round(dt / 16 * 5));
+    while (born-- > 0 && list.length < 22) {
+        const len = 110 + Math.random() * 400;
+        list.push({
+            x: Math.random() * (W + len) - len * 0.3, y: 8 + Math.random() * (H - 24), len,
+            th: 6 + Math.random() * 14, v: 2600 + Math.random() * 2600, life: 70 + Math.random() * 130, age: 0,
+            a: 0.7 + Math.random() * 0.3
+        });
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let n = list.length - 1; n >= 0; n--) {
+        const s = list[n];
+        s.age += dt;
+        s.x -= s.v * dt / 1000;
+        if (s.age > s.life || s.x + s.len < 0) { list.splice(n, 1); continue; }
+        const life = Math.sin(Math.min(1, s.age / s.life) * Math.PI);
+        const al = s.a * Math.min(1, life * 1.6) * alpha;
+        const grad = ctx.createLinearGradient(s.x, 0, s.x + s.len, 0);
+        grad.addColorStop(0, 'rgba(255,255,255,0)');
+        grad.addColorStop(0.2, `rgba(255,255,255,${(al * 0.9).toFixed(3)})`);
+        grad.addColorStop(0.75, `rgba(255,255,255,${al.toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = grad;
+        // alone morbido e centro più chiaro
+        ctx.globalAlpha = 0.35;
+        ctx.beginPath();
+        ctx.ellipse(s.x + s.len / 2, s.y, s.len / 2, s.th, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.ellipse(s.x + s.len / 2, s.y, s.len / 2, s.th / 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.restore();
+}
+
+// UBB: raggi bianchi, arancioni e rossi che dai bordi corrono verso il centro del campo (come un'esplosione di velocità)
+function makeUbbRays() {
+    const cols = ['255,255,255', '255,255,255', '255,150,50', '255,80,40', '255,215,110'];
+    return Array.from({ length: 200 }, () => ({
+        an: Math.random() * Math.PI * 2, w: 0.012 + Math.random() * 0.045,
+        r0: 0.08 + Math.random() * 0.3, c: cols[Math.floor(Math.random() * cols.length)], a: 0.75 + Math.random() * 0.25
+    }));
+}
+function drawUbbRays(ctx, t, W, H) {
+    const cx = W * 0.56, cy = H * 0.5, R = Math.hypot(W, H) * 0.75;
+    const al = t < 0.12 ? t / 0.12 : Math.pow(1 - (t - 0.12) / 0.88, 1.3);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    // bagliore arancione e bianco ai bordi
+    const glow = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R);
+    glow.addColorStop(0, 'rgba(255,140,50,0)');
+    glow.addColorStop(0.5, `rgba(255,120,40,${(0.6 * al).toFixed(3)})`);
+    glow.addColorStop(1, `rgba(255,240,215,${al.toFixed(3)})`);
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+    cutin.rays.list.forEach(r => {
+        const r0 = R * r.r0 * (1 - 0.35 * t);
+        const x0 = cx + Math.cos(r.an) * r0, y0 = cy + Math.sin(r.an) * r0;
+        const x1 = cx + Math.cos(r.an) * R, y1 = cy + Math.sin(r.an) * R;
+        const grad = ctx.createLinearGradient(x0, y0, x1, y1);
+        grad.addColorStop(0, `rgba(${r.c},0)`);
+        grad.addColorStop(0.35, `rgba(${r.c},${(r.a * al * 0.85).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${r.c},${(r.a * al).toFixed(3)})`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(cx + Math.cos(r.an - r.w) * R, cy + Math.sin(r.an - r.w) * R);
+        ctx.lineTo(cx + Math.cos(r.an + r.w) * R, cy + Math.sin(r.an + r.w) * R);
+        ctx.closePath();
+        ctx.fill();
+    });
+    ctx.restore();
+}
+
+
+/* ==========================================================================
+   OVER DRIVE (come nei video): la barra OVERDRIVE piena NON sostituisce la BB o la SBB.
+   Tenendo premuto un'unità che ha la UBB, nella guida compare anche OVER DRIVE (a sinistra):
+   trascinando a sinistra l'unità attiva l'Over Drive. La barra OVERDRIVE si svuota, il campo
+   diventa nero e l'unità si illumina; poi il suo riquadro diventa rosso (ULTIMATE BRAVE BURST)
+   con la barra vuota, che va ricaricata come una BB. Quando la barra rossa è piena:
+   verso l'alto = UBB. Dopo la UBB l'unità torna normale (BB / SBB).
+   ========================================================================== */
+const OD_ANIM_MS = 2400;              // durata della scena dell'Over Drive
+const OD_CIRCLE = [282, 455];         // centro del cerchio della guida (pixel della scena .sam)
+const OD_ARM_TURN = -24;              // il braccio della SBB, specchiato e girato verso sinistra
+
+function canOverDrive(a) {
+    return !!a && od >= 100 && !a.dead && !a.ubbMode && phase === 'player' && hasUbb(a.u) && !(a.ails && a.ails.curse);
+}
+
+// braccio rosso di OVER DRIVE: preso dal braccio destro della guida SBB, colorato di rosso e specchiato
+let odArm = null, odArmLoad = null;
+function loadOdArm() {
+    if (odArmLoad) return odArmLoad;
+    odArmLoad = loadSam(GUIDES.sbb.path).then(anim => {
+        if (!anim) return;
+        const k = anim.images.findIndex(im => im.h > 500);
+        const pic = k >= 0 && anim.pics[k];
+        if (!pic) return;
+        const info = anim.images[k];
+        const W = pic.naturalWidth, H = pic.naturalHeight;
+        const cv = document.createElement('canvas');
+        cv.width = W;
+        cv.height = H;
+        const c = cv.getContext('2d');
+        c.drawImage(pic, 0, 0);
+        // si tiene solo il braccio destro (sotto il bordo della freccia grande)
+        c.globalCompositeOperation = 'destination-in';
+        c.beginPath();
+        c.moveTo(158 + (305 - 205) * 0.322, 205);
+        c.lineTo(W, 205);
+        c.lineTo(W, 390);
+        c.lineTo(172, 390);
+        c.lineTo(172, 305);
+        c.lineTo(158, 305);
+        c.closePath();
+        c.fill();
+        c.globalCompositeOperation = 'source-over';
+        // giallo e arancio -> rosso (il bordo dorato resta)
+        try {
+            const d = c.getImageData(0, 0, W, H);
+            const px = d.data;
+            for (let o = 0; o < px.length; o += 4) {
+                if (!px[o + 3]) continue;
+                const r = px[o], g = px[o + 1], b = px[o + 2];
+                const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+                if (!mx || (mx - mn) / mx < 0.7) continue;
+                let h = mx === r ? (g - b) / (mx - mn) : mx === g ? 2 + (b - r) / (mx - mn) : 4 + (r - g) / (mx - mn);
+                h = ((h * 60) + 360) % 360;
+                if (h < 14 || h > 72) continue;
+                const nh = h * 0.12, sv = (mx - mn) / mx, v = mx * 0.95;
+                const f = nh / 60;
+                px[o] = v;
+                px[o + 1] = v * (1 - sv * (1 - f));
+                px[o + 2] = v * (1 - sv);
+            }
+            c.putImageData(d, 0, 0);
+        } catch (err) { /* immagine non leggibile: il braccio resta del suo colore */ }
+        odArm = { cv, x: SAM_STAGE + info.tx / DUNGEON_TWIPS, y: SAM_STAGE + info.ty / DUNGEON_TWIPS };
+    });
+    return odArmLoad;
+}
+
+function odOption() {
+    loadOdArm();
+    return {
+        // braccio rosso (sotto la guida)
+        arm(c) {
+            if (!odArm) return;
+            const [cx, cy] = OD_CIRCLE;
+            c.translate(cx, cy);
+            c.rotate(OD_ARM_TURN * Math.PI / 180);
+            c.scale(-1, 1);
+            c.translate(-cx, -cy);
+            c.drawImage(odArm.cv, odArm.x, odArm.y);
+        },
+        // scritta OVER DRIVE (sopra la guida)
+        text(c) {
+            c.font = 'italic 900 40px "Arial Black", "Arial", sans-serif';
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            c.lineJoin = 'round';
+            [['OVER', 152, 366], ['DRIVE', 160, 410]].forEach(([t, x, y]) => {
+                c.lineWidth = 12;
+                c.strokeStyle = '#fff';
+                c.strokeText(t, x, y);
+                c.lineWidth = 6;
+                c.strokeStyle = '#2a0000';
+                c.strokeText(t, x, y);
+                const grad = c.createLinearGradient(0, y - 18, 0, y + 18);
+                grad.addColorStop(0, '#ff6a4a');
+                grad.addColorStop(0.5, '#e0141c');
+                grad.addColorStop(1, '#8a0008');
+                c.fillStyle = grad;
+                c.fillText(t, x, y);
+            });
+        }
+    };
+}
+
+// trascinare a sinistra con la barra OVERDRIVE piena
+async function overDrive(i) {
+    const a = actors[i];
+    if (!canOverDrive(a) || a.busy) return;
+    a.busy = true;
+    setCardState(i);
+    od = 0;
+    updateOd();
+    await playOverDrive(i);
+    if (actors[i] === a && !a.dead) {
+        a.ubbMode = true;     // da adesso la barra BB è quella rossa della UBB, vuota: va ricaricata
+        a.gauge = 0;
+    }
+    a.busy = false;
+    updateCardGauge(i);
+    setCardState(i);
+    layoutScene();
+    renderEffectsSoon();
+    checkTurnEnd();
+}
+
+// scena dell'Over Drive: campo nero, l'unità resta illuminata con scintille dorate, un cerchio di fuoco
+// ai piedi e una grande fiammata; poi il campo torna normale
+function playOverDrive(i) {
+    const run = () => new Promise(resolve => {
+        const a = actors[i];
+        if (!a) { resolve(); return; }
+        const box = $('cutin');
+        const cv = box.querySelector('canvas');
+        const screen = $('bfScreen');
+        const g = parseFloat(getComputedStyle(screen).getPropertyValue('--g')) || 1;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        box.hidden = false;
+        const Wc = cv.clientWidth, Hc = cv.clientHeight;
+        cv.width = Math.round(Wc * dpr);
+        cv.height = Math.round(Hc * dpr);
+        const ctx = cv.getContext('2d');
+        // l'unità sta sopra il nero; le altre (squadra e nemici) spariscono nel nero
+        const units = $('sceneUnits');
+        const oldZ = units.style.zIndex;
+        units.style.zIndex = '595';
+        const others = [...units.children].filter(el => el !== a.wrap).map(el => ({ el, op: el.style.opacity }));
+        const body = unitBody(i);
+        const feet = { x: body.x, y: body.y + body.up * 0.5 };
+        const sparks = [];
+        const flash = document.createElement('div');
+        flash.className = 'od-flash';
+        flash.style.left = `${body.x.toFixed(1)}px`;
+        flash.style.top = `${body.y.toFixed(1)}px`;
+        flash.style.setProperty('--s', `${(body.up * 2.4).toFixed(1)}px`);
+        screen.appendChild(flash);
+        const t0 = performance.now();
+        let last = t0;
+        const step = now => {
+            const ms = now - t0, t = ms / OD_ANIM_MS, dt = Math.min(60, now - last);
+            last = now;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, Wc, Hc);
+            if (t >= 1) {
+                units.style.zIndex = oldZ;
+                others.forEach(o => { o.el.style.opacity = o.op; });
+                flash.remove();
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.clearRect(0, 0, cv.width, cv.height);
+                box.hidden = true;
+                resolve();
+                return;
+            }
+            // nero (entra in 0,35 s, esce negli ultimi 0,4 s)
+            const dark = Math.min(1, ms / 350) * Math.min(1, (OD_ANIM_MS - ms) / 400);
+            others.forEach(o => { o.el.style.opacity = ((o.op === '' ? 1 : +o.op) * (1 - 0.97 * dark)).toFixed(3); });
+            ctx.fillStyle = `rgba(0, 0, 0, ${(0.94 * dark).toFixed(3)})`;
+            ctx.fillRect(0, 0, Wc, Hc);
+            // luce calda dietro l'unità
+            const glowR = body.up * (1.1 + 0.4 * Math.sin(Math.min(1, t * 1.4) * Math.PI));
+            const rg = ctx.createRadialGradient(body.x, body.y, 0, body.x, body.y, glowR);
+            rg.addColorStop(0, `rgba(255, 190, 80, ${(0.55 * dark).toFixed(3)})`);
+            rg.addColorStop(1, 'rgba(255, 120, 20, 0)');
+            ctx.fillStyle = rg;
+            ctx.fillRect(body.x - glowR, body.y - glowR, glowR * 2, glowR * 2);
+            // cerchio di fuoco ai piedi (si allarga)
+            if (t > 0.2 && t < 0.75) {
+                const q = (t - 0.2) / 0.55;
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.strokeStyle = `rgba(255, 130, 30, ${(0.9 * Math.sin(q * Math.PI)).toFixed(3)})`;
+                ctx.lineWidth = 6 * g;
+                ctx.shadowColor = '#ff7a1a';
+                ctx.shadowBlur = 14 * g;
+                ctx.beginPath();
+                ctx.ellipse(feet.x, feet.y, body.up * (0.4 + q * 1.1), body.up * (0.12 + q * 0.3), 0, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+            // scintille dorate che salgono intorno all'unità
+            if (t < 0.85) for (let n = 0; n < Math.round(dt / 16 * 3); n++) {
+                sparks.push({ x: body.x + (Math.random() - 0.5) * body.up * 1.2, y: feet.y - Math.random() * body.up * 0.6, v: (60 + Math.random() * 140) * g, life: 500 + Math.random() * 600, age: 0, r: (1.5 + Math.random() * 2.5) * g });
+            }
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            for (let n = sparks.length - 1; n >= 0; n--) {
+                const sp = sparks[n];
+                sp.age += dt;
+                sp.y -= sp.v * dt / 1000;
+                if (sp.age > sp.life) { sparks.splice(n, 1); continue; }
+                const al = Math.sin(sp.age / sp.life * Math.PI) * dark;
+                ctx.fillStyle = `rgba(255, 220, 110, ${al.toFixed(3)})`;
+                ctx.beginPath();
+                ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+            requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+    });
+    const p = cutinChain.then(run, run);
+    cutinChain = p.catch(() => {});
+    return p;
+}
+
+/* ==========================================================================
    PAGINA SQUADRA
    ========================================================================== */
 const UNITS_URL = '../data/units.json';
@@ -3020,7 +3825,7 @@ const TT = {
     auto: { it: 'Attacco automatico a ogni turno', en: 'Automatic attack every turn' },
     attackAll: { it: 'Attaccano tutti', en: 'All attack', es: 'Atacan todos', fr: 'Tous attaquent', 'zh-CN': '全员攻击', ja: '全員で攻撃' },
     attackHint: { it: "Clic = attacco. Con la barra BB piena: trascina verso l'alto per la BB", en: 'Click = attack. With a full BB gauge: drag up for the BB' },
-    battleHint: { it: "Clicca su un riquadro: l'unità va verso un nemico a caso e lo attacca. Se clicchi un nemico compare il mirino e tutti attaccano quello; clicca di nuovo sullo stesso nemico (o in un punto vuoto del campo) per togliere il mirino. Ogni unità attacca una volta per turno; quando tutte hanno attaccato comincia il turno dopo. I colpi riempiono la barra BB: quando è piena il riquadro si illumina e trascinandolo verso l'alto l'unità fa la BB. Se aspetti, la barra si riempie una seconda volta (dorata) per la SBB. Dal nemico colpito escono i cristalli di battaglia (riempiono la barra BB di chi ha colpito) e a volte quelli di cura. Più unità che colpiscono insieme fanno Spark. Quando la barra OVERDRIVE in basso è piena, le unità che hanno la UBB (con la barra dorata piena) fanno la UBB. AUTO: attaccano da sole e usano anche le BB.", en: 'Click a card: the unit goes to a random enemy and attacks it. Click an enemy to show the target mark and everyone attacks that one; click the same enemy again (or an empty spot on the field) to remove the mark. Each unit attacks once per turn; when all have attacked the next turn begins. Hits fill the BB gauge: when it is full the card lights up and dragging it up makes the unit use its BB. If you wait, the gauge fills a second time (gold) for the SBB. The hit enemy drops battle crystals (they fill the BB gauge of the attacker) and sometimes heart crystals. Several units hitting together make Sparks. When the OVERDRIVE gauge at the bottom is full, units with a UBB (and a full gold gauge) use their UBB. AUTO: they attack by themselves and also use their BBs.' },
+    battleHint: { it: "Clicca su un riquadro: l'unità va verso un nemico a caso e lo attacca. Se clicchi un nemico compare il mirino e tutti attaccano quello; clicca di nuovo sullo stesso nemico (o in un punto vuoto del campo) per togliere il mirino. Ogni unità attacca una volta per turno; quando tutte hanno attaccato comincia il turno dopo. I colpi riempiono la barra BB: quando è piena il riquadro si illumina e trascinandolo verso l'alto l'unità fa la BB. Se aspetti, la barra si riempie una seconda volta (dorata) per la SBB. Dal nemico colpito escono i cristalli di battaglia (riempiono la barra BB di chi ha colpito) e a volte quelli di cura. Più unità che colpiscono insieme fanno Spark. Tenendo premuto un riquadro vedi in alto le sue BB, SBB e UBB; trascinandolo verso il BASSO l'unità si mette in difesa (GUARD): per quel turno prende metà danni. Quando la barra OVERDRIVE in basso è piena, le unità che hanno la UBB (con la barra dorata piena) fanno la UBB. AUTO: attaccano da sole e usano anche le BB.", en: 'Click a card: the unit goes to a random enemy and attacks it. Click an enemy to show the target mark and everyone attacks that one; click the same enemy again (or an empty spot on the field) to remove the mark. Each unit attacks once per turn; when all have attacked the next turn begins. Hits fill the BB gauge: when it is full the card lights up and dragging it up makes the unit use its BB. If you wait, the gauge fills a second time (gold) for the SBB. The hit enemy drops battle crystals (they fill the BB gauge of the attacker) and sometimes heart crystals. Several units hitting together make Sparks. Holding a card shows its BB, SBB and UBB at the top; dragging it DOWN makes the unit guard (GUARD): it takes half damage that turn. When the OVERDRIVE gauge at the bottom is full, units with a UBB (and a full gold gauge) use their UBB. AUTO: they attack by themselves and also use their BBs.' },
     dmgNote: { it: 'Danni indicativi con tutti gli effetti delle abilità: ATK attuale − DEF del nemico ÷ 3, × elemento (×1,5 se il nemico è debole, + i danni elementali in più; ×0,75 se lo resiste), × critico (×1,5 + i danni critici in più), × Spark (×1,5 + i danni Spark in più), × BB (+ l\'ATK della BB). I nemici fanno colpi critici (10%) e a volte danno stati alterati o abbassano ATK/DEF/REC: le abilità che li annullano funzionano davvero.', en: "Indicative damage with every skill effect: current ATK − enemy DEF ÷ 3, × element (×1.5 if the enemy is weak, + extra elemental damage; ×0.75 if it resists), × critical (×1.5 + extra critical damage), × Spark (×1.5 + extra Spark damage), × BB (+ BB ATK). Enemies land critical hits (10%) and sometimes inflict status ailments or lower ATK/DEF/REC: skills that negate them really work." },
     type: { it: 'Tipo', en: 'Type', es: 'Tipo', fr: 'Type', 'zh-CN': '类型', ja: 'タイプ' },
     fxTitle: { it: 'Abilità ed effetti in battaglia', en: 'Skills and effects in battle', es: 'Habilidades y efectos en batalla', fr: 'Compétences et effets en combat', 'zh-CN': '战斗中的技能与效果', ja: 'バトル中のスキルと効果' },
@@ -3993,7 +4798,7 @@ function burstInfo(u, kind) {
 /* ---------- barra BB (si riempie con i CB dei colpi, in due giri per la SBB) ---------- */
 function burstCosts(u) {
     const b = battle[u.id] || {};
-    return { bb: num(b.bb && b.bb.cost), sbb: num(b.sbb && b.sbb.cost) };
+    return { bb: num(b.bb && b.bb.cost), sbb: num(b.sbb && b.sbb.cost), ubb: num(b.ubb && b.ubb.cost) };
 }
 
 
@@ -4036,29 +4841,38 @@ async function attack(i, burst, again) {
         checkTurnEnd();
         return;
     }
-    if (burst && !again && !readyKind(a)) return;          // BB non ancora pronta
+    // burst: true = la BB più forte pronta; 'bb' / 'sbb' / 'ubb' = quella scelta col dito (come nella guida del gioco)
+    const ready = readyKind(a);
+    if (burst && !again && !ready) return;          // BB non ancora pronta
+    let wanted = typeof burst === 'string' ? burst : ready;
+    if (wanted === 'sbb' && ready !== 'sbb') wanted = ready;      // SBB solo con la barra dorata piena (con la UBB pronta: UBB)
+    if (wanted === 'ubb' && ready !== 'ubb') wanted = ready;
     const target = pickTarget();
     if (!target) return;
     a.target = target;
     const u = a.u;
-    const kind = again || (burst ? readyKind(a) : 'atk');
+    const kind = again || (burst ? wanted : 'atk');
     const plan = attackPlan(i, a, kind);
     const hits = plan.hits;
     a.busy = true;
     acted.add(i);
     a.wrap.classList.add('is-busy');
     setCardState(i);
+    const atkLoad = ensureAtk(a);
     if (kind !== 'atk') {
         if (!again) {
-            a.gauge = 0;
-            if (kind === 'ubb') od = 0;
+            // BB con la barra dorata (SBB) già in parte piena: si consuma solo il costo della BB
+            const cost = burstCostsCut(a);
+            a.gauge = kind === 'bb' ? Math.max(0, a.gauge - cost.bb) : 0;
+            if (kind === 'ubb') a.ubbMode = false;     // dopo la UBB l'unità torna normale (BB / SBB)
             updateOd();
         }
         updateCardGauge(i);
-        showBanner(skillName(u, kind) || (kind === 'ubb' ? 'ULTIMATE BRAVE BURST' : kind === 'sbb' ? 'SUPER BRAVE BURST' : 'BRAVE BURST'));
         fireTriggers(i, c => c.afterBurst);
+        // scena della BB / SBB / UBB (come nel gioco), poi l'unità attacca
+        if (!again) await playCutin(i, kind);
     }
-    const atk = await Promise.race([ensureAtk(a), wait(4000).then(() => null)]);
+    const atk = await Promise.race([atkLoad, wait(4000).then(() => null)]);
     const scene = $('teamScene');
     const W = scene.clientWidth, H = scene.clientHeight;
     const home = TEAM_SLOTS[i];
@@ -4473,6 +5287,8 @@ function renderTexts() {
 
 function renderAll() {
     renderSceneUnits();
+    preloadCutins();
+    loadOdArm();
     syncTeamHp();
     renderCards();
     renderEditor();
@@ -4571,19 +5387,51 @@ async function start() {
 function initEvents() {
     // riquadri della battaglia: clic = attacco (sul posto vuoto: scegli un'unità)
     // riquadri: clic = attacco; trascinare verso l'alto = BB (come nel gioco)
-    let swipe = null;
+    // trascinare verso l'alto = BB; verso il basso = difesa; tenere premuto = BB/SBB/UBB in alto e guida della difesa
+    let swipe = null, holdTimer = 0;
     $('teamCards').addEventListener('pointerdown', e => {
         const card = e.target.closest('.bcard[data-act="attack"]');
-        swipe = card ? { i: +card.dataset.slot, y: e.clientY, used: false } : null;
+        clearTimeout(holdTimer);
+        swipe = card ? { i: +card.dataset.slot, y: e.clientY, x: e.clientX, used: false, held: false } : null;
+        if (!swipe) return;
+        const s = swipe;
+        holdTimer = setTimeout(() => {
+            if (swipe !== s || s.used) return;
+            s.held = true;
+            showHold(s.i, s.x, s.y);
+        }, LONG_PRESS);
+    });
+    window.addEventListener('pointermove', e => {
+        if (!swipe || swipe.held) return;
+        if (Math.abs(e.clientY - swipe.y) > 12 || Math.abs(e.clientX - swipe.x) > 12) clearTimeout(holdTimer);
     });
     window.addEventListener('pointerup', e => {
-        if (!swipe || swipe.used) return;
+        clearTimeout(holdTimer);
+        if (!swipe || swipe.used) { hideHold(); return; }
         const h = $('teamCards').querySelector('.bcard').offsetHeight || 60;
-        if (swipe.y - e.clientY > h * 0.3) {
+        const dy = e.clientY - swipe.y;
+        if (swipe.held) hideHold();
+        const dx = e.clientX - swipe.x;
+        if (-dx > h * 0.3 && -dx > Math.abs(dy)) {
+            // a sinistra = OVER DRIVE (solo con la barra OVERDRIVE piena e se l'unità ha la UBB)
             swipe.used = true;
-            attack(swipe.i, true);
+            overDrive(swipe.i);
+        } else if (-dy > h * 0.3 || (dx > h * 0.3 && -dy > h * 0.15)) {
+            swipe.used = true;
+            // come nella guida del gioco: con la SBB pronta su = BB e su a destra = SBB; con la UBB pronta su = UBB
+            const a = actors[swipe.i];
+            const ready = a ? readyKind(a) : '';
+            const diag = dx > Math.max(h * 0.25, -dy * 0.55);
+            attack(swipe.i, ready === 'sbb' ? (diag ? 'sbb' : 'bb') : true);
+        } else if (dy > h * 0.3) {
+            swipe.used = true;
+            guardUnit(swipe.i);
+        } else if (swipe.held) {
+            swipe.used = true;      // tenuto premuto senza trascinare: non attacca
         }
     });
+    window.addEventListener('pointercancel', () => { clearTimeout(holdTimer); hideHold(); });
+    $('teamCards').addEventListener('contextmenu', e => e.preventDefault());
     $('teamCards').addEventListener('click', e => {
         const card = e.target.closest('[data-slot]');
         if (!card) return;

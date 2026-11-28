@@ -925,7 +925,13 @@ body {
     text-align: left;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    touch-action: none;   /* trascinare verso l'alto = BB, non scorrere la pagina */
+    touch-action: none;   /* trascinare verso l'alto = BB, verso il basso = difesa: non scorrere la pagina */
+    -webkit-touch-callout: none;
+}
+
+.bcard img {
+    -webkit-touch-callout: none;
+    pointer-events: none;
 }
 
 .bcard.is-empty {
@@ -1304,6 +1310,16 @@ body {
     --sx: 297;
     --sy: 944;
     width: calc(187 * var(--u));
+}
+
+/* OVER DRIVE attivato: riquadro rosso scuro, scritta ULTIMATE BRAVE BURST e barra rossa da ricaricare */
+.bcard.is-ubbmode .bc-glow {
+    --glow: 255, 40, 30;
+    opacity: 1;
+    background:
+        radial-gradient(ellipse 60% 90% at 30% 50%, rgba(210, 20, 20, 0.55), transparent 80%),
+        radial-gradient(ellipse 45% 70% at 78% 40%, rgba(210, 20, 20, 0.3), transparent 85%),
+        #2a0507;
 }
 
 /* Maledizione: la barra BB non si riempie */
@@ -1709,6 +1725,191 @@ body {
     padding: 0 12px 12px;
     line-height: 1.55;
     color: #ddd;
+}
+
+/* --- 6c. TENERE PREMUTO UN RIQUADRO: BB / SBB / UBB IN ALTO (come nel gioco) --- */
+.skill-info {
+    --u: var(--g);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: calc(640 * var(--g));
+    height: calc(440 * var(--g));
+    z-index: 480;
+    pointer-events: none;
+}
+
+.skill-info[hidden] {
+    display: none;
+}
+
+.si-box {
+    position: absolute;
+    left: calc(15 * var(--g));
+    right: calc(14 * var(--g));
+    top: calc((46 + var(--n) * 123) * var(--g));
+    height: calc(110 * var(--g));
+    box-sizing: border-box;
+    padding: calc(16 * var(--g)) calc(30 * var(--g)) 0 calc(30 * var(--g));
+    background: rgba(8, 8, 18, 0.8);
+    border: calc(2 * var(--g)) solid #b8933c;
+    box-shadow: inset 0 0 0 calc(1.5 * var(--g)) rgba(0, 0, 0, 0.7), 0 0 calc(4 * var(--g)) rgba(0, 0, 0, 0.6);
+    color: #fff;
+}
+
+.si-label {
+    left: calc(28 * var(--g));
+    top: calc(-7 * var(--g));
+    height: calc(11 * var(--g));
+}
+
+.si-box.is-bb .si-label {
+    --sx: 300;
+    --sy: 861;
+    width: calc(110 * var(--g));
+}
+
+.si-box.is-sbb .si-label {
+    --sx: 300;
+    --sy: 878;
+    width: calc(165 * var(--g));
+}
+
+.si-box.is-ubb .si-label {
+    --sx: 299;
+    --sy: 929;
+    width: calc(183 * var(--g));
+}
+
+.si-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: calc(10 * var(--g));
+    font-family: 'Arial', 'Helvetica Neue', sans-serif;
+    font-weight: bold;
+    line-height: 1;
+    text-shadow: 0 calc(1.5 * var(--g)) 0 #000, 0 0 calc(3 * var(--g)) #000;
+}
+
+.si-name {
+    font-size: calc(26 * var(--g));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: clip;
+}
+
+.si-lv {
+    flex-shrink: 0;
+    font-size: calc(24 * var(--g));
+    color: #f2a531;
+}
+
+.si-desc {
+    margin: calc(3 * var(--g)) 0 0;
+    max-height: calc(70 * var(--g));
+    overflow: hidden;
+    font-family: 'Arial', 'Helvetica Neue', sans-serif;
+    font-size: calc(13.5 * var(--g));
+    line-height: 1.22;
+    text-shadow: 0 calc(1 * var(--g)) 0 #000;
+}
+
+/* animazioni della difesa (file .sam di img/Battle img/Guard): sopra a tutto */
+.ui-fx,
+.ui-fx-add {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 600;
+}
+
+.ui-fx-add {
+    z-index: 601;
+    mix-blend-mode: screen;
+}
+
+/* scena della BB / SBB / UBB: copre il campo e la striscia col drago (fino ai riquadri) */
+.cutin {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: calc(640 * var(--g));
+    height: calc(465 * var(--g));
+    z-index: 590;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.cutin[hidden],
+.cutin-name[hidden] {
+    display: none;
+}
+
+.cutin canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* OVER DRIVE: grande fiammata sull'unità (sopra il campo nero) */
+.od-flash {
+    position: absolute;
+    z-index: 596;
+    width: var(--s);
+    height: var(--s);
+    margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 235, 0.95) 0%, rgba(255, 200, 90, 0.85) 22%, rgba(255, 110, 20, 0.55) 45%, rgba(255, 60, 0, 0) 70%);
+    mix-blend-mode: screen;
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.2);
+    animation: odFlash 2.4s ease-out forwards;
+}
+
+@keyframes odFlash {
+    0%, 38% {
+        opacity: 0;
+        transform: scale(0.2);
+    }
+
+    48% {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    62% {
+        opacity: 0.85;
+        transform: scale(1.15);
+    }
+
+    80%, 100% {
+        opacity: 0;
+        transform: scale(1.3);
+    }
+}
+
+/* nome della BB sulla lama (sopra la lama, che è disegnata nella tela .ui-fx) */
+.cutin-name {
+    position: absolute;
+    z-index: 602;
+    left: calc(15 * var(--g));
+    top: calc(398 * var(--g));
+    transform: translate(-110%, -50%);
+    color: #fff;
+    font-family: 'Arial', 'Helvetica Neue', sans-serif;
+    font-weight: 700;
+    font-size: calc(34 * var(--g));
+    line-height: 1;
+    letter-spacing: calc(0.5 * var(--g));
+    white-space: nowrap;
+    pointer-events: none;
+    text-shadow: 0 0 calc(3 * var(--g)) #000, calc(1.5 * var(--g)) calc(1.5 * var(--g)) calc(2 * var(--g)) rgba(0, 0, 0, 0.9),
+        calc(-1 * var(--g)) calc(-1 * var(--g)) calc(2 * var(--g)) rgba(0, 0, 0, 0.6);
 }
 
 /* --- 7b. ABILITÀ ED EFFETTI IN BATTAGLIA --- */
