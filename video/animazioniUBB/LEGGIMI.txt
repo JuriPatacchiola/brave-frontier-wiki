@@ -1,0 +1,12 @@
+Animazioni delle UBB (Ultimate Brave Burst) delle unita' originali di Brave Frontier.
+
+ubb_index.json   una voce per ogni unita' con la UBB (938):
+                 unit_id, unit_name, ubb_id, ubb_name, ubb_description (testi inglesi originali),
+                 raw_effects  = campo effetti della mossa (fotogramma:effetto o gruppo:tipo),
+                 hit_frames   = fotogrammi dei colpi,
+                 timeline     = gruppi d'effetto in ordine: fotogramma d'inizio, nome, suoni
+                                (fotogramma:file.mp3) ed effetti col fotogramma, il nome, i file e la scala.
+sam/<nome>/      animazioni degli effetti (.sam + fogli .png), una cartella per ogni file .sam della timeline.
+plist/           effetti a particelle (.plist con la texture dentro).
+
+I suoni (bfXXX_se_*.mp3) non ci sono: sono quelli generici del gioco.

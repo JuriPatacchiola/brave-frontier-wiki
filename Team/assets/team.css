@@ -361,6 +361,38 @@ body {
     }
 }
 
+/* effetti della UBB del gioco: dietro alle unità (sfondo scuro...) e davanti (raggi, scintille...) */
+.ubb-fx {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.ubb-fx-back,
+.ubb-fx-back-add {
+    z-index: 1;
+}
+
+.ubb-fx-front,
+.ubb-fx-front-add {
+    z-index: 3;
+}
+
+.ubb-fx-back-add,
+.ubb-fx-front-add {
+    mix-blend-mode: screen;
+}
+
+@supports (mix-blend-mode: plus-lighter) {
+
+    .ubb-fx-back-add,
+    .ubb-fx-front-add {
+        mix-blend-mode: plus-lighter;
+    }
+}
+
 /* posti vuoti: numero da cliccare per aggiungere un'unità */
 .scene-slots {
     position: absolute;
@@ -668,11 +700,12 @@ body {
     top: 4%;
     z-index: 420;
     pointer-events: none;
-    /* tutto allineato: colpi e danni su tutta la riga, SPARK e CRITICAL con i numeri in colonna */
+    /* prima riga: HITS, poi (con un po' di spazio) SPARK e CRITICAL; seconda riga: danni totali */
     display: grid;
-    grid-template-columns: auto auto;
+    grid-auto-columns: auto;
     justify-content: start;
-    column-gap: 0.35em;
+    align-items: center;
+    column-gap: calc(var(--g) * 16);
     font-family: 'Arial Black', 'Segoe UI Black', Impact, sans-serif;
     font-style: italic;
     line-height: 1.05;
@@ -685,9 +718,19 @@ body {
     display: none;
 }
 
-.cb-hits,
+.cb-hits {
+    grid-column: 1;
+    grid-row: 1;
+}
+
 .cb-dmg {
-    grid-column: 1 / -1;
+    grid-column: 1;
+    grid-row: 2;
+}
+
+.cb-spark,
+.cb-crit {
+    grid-row: 1;
 }
 
 .cb-hits {
@@ -718,25 +761,40 @@ body {
     font-size: calc(var(--scene-h, 400px) * 0.031);
 }
 
-/* righe SPARK e CRITICAL: scritta e numero sono due colonne della griglia */
+/* SPARK e CRITICAL: sulla stessa riga, uno accanto all'altro; la scritta è quella del gioco (immagini di
+   img/Battle img/Spark e img/Battle img/Critical) e il numero usa le cifre di img/Battle img/number */
 .cb-row {
-    display: contents;
+    display: flex;
+    align-items: center;
+    gap: calc(var(--g) * 3);
+    padding-top: calc(var(--g) * 3);     /* in linea con la scritta HITS */
 }
 
-.cb-row span,
-.cb-row b {
-    font-size: calc(var(--scene-h, 400px) * 0.027);
-    font-weight: 900;
+.cb-label {
+    display: block;
+    height: calc(var(--g) * 15);
+    width: auto;
+    visibility: hidden;
 }
 
-.cb-spark span,
-.cb-spark b {
-    color: #9ff3ff;
+.cb-label.is-ready {
+    visibility: visible;
 }
 
-.cb-crit span,
-.cb-crit b {
-    color: #ffb347;
+.cb-count {
+    --ns: 0.8;
+    display: flex;
+}
+
+.cb-count .dn {
+    display: block;
+    flex: none;
+    width: calc(15 * var(--g) * var(--ns));
+    height: calc(19 * var(--g) * var(--ns));
+    margin-right: calc(-1.5 * var(--g) * var(--ns));
+    background: url("../../img/Battle img/number/home_badge_number.png") no-repeat;
+    background-size: calc(150 * var(--g) * var(--ns)) 100%;
+    background-position: calc(var(--d) * -15 * var(--g) * var(--ns)) 0;
 }
 
 /* nome della BB: striscia in alto nel campo */

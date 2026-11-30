@@ -2989,7 +2989,8 @@ const samCache = new Map();
 function loadSam(path) {
     if (!samCache.has(path)) {
         const folder = path.split('/').pop();
-        const base = BATTLE_IMG_DIR + path + '/';
+        // path dentro img/Battle img, oppure un percorso completo che comincia con ../ (es. le animazioni delle UBB)
+        const base = (path.startsWith('../') ? path : BATTLE_IMG_DIR + path) + '/';
         const isAdd = /add$/i.test(folder);
         samCache.set(path, fetch(base + folder + '.sam')
             .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
@@ -3274,7 +3275,7 @@ async function cutinNow(i, kind) {
     const t0 = gameNow();
     playSam([path, path + 'Add'], 320 * g, (cardsTop - CUTIN_WEDGE_UP) * g, { scale: CUTIN_STAGE, fps: CUTIN_FPS, start: t0 });
     return new Promise(resolve => {
-        cutin.run = { t0, img: img.naturalWidth ? img : null, art: img.naturalWidth ? cutinArtBox(img, face) : null, cardsTop, kind, resolve };
+        cutin.run = { t0, img: img.naturalWidth ? img : null, art: img.naturalWidth ? cutinArtBox(img, face) : null, cardsTop, kind, resolve, noRays: kind === 'ubb' && !!ubbTimelineOf(u) };
         startCutinLoop();
     });
 }
@@ -3417,8 +3418,8 @@ function drawCutin() {
         if (f >= CUTIN_END) {
             cutin.run = null;
             $('cutinName').hidden = true;
-            cutin.tailUntil = now + CUTIN_TAIL;
-            if (run.kind === 'ubb') cutin.rays = { t0: now, list: makeUbbRays() };
+            cutin.tailUntil = now + (run.noRays ? 0 : CUTIN_TAIL);   // UBB del gioco: subito i suoi raggi
+            if (run.kind === 'ubb' && !run.noRays) cutin.rays = { t0: now, list: makeUbbRays() };   // solo se mancano le animazioni UBB del gioco
             run.resolve();
         } else {
             // campo scuro
@@ -3934,6 +3935,360 @@ function unitHitText(j, kind) {
     playHitText(kind, 'u' + j, b.x, b.y - b.up * 0.15 + 18 * g);
 }
 
+
+/* ---------- conta in alto a sinistra: SPARK e CRITICAL con le scritte del gioco ----------
+   le lettere sono quelle dei file Spark.sam e Critical.sam (cartelle img/Battle img/Spark/Spark e
+   img/Battle img/Critical/Critical), disegnate ferme come appaiono a metà animazione */
+const COMBO_LABELS = { spark: 'Spark/Spark', crit: 'Critical/Critical' };
+const COMBO_LABEL_FRAME = 12;          // fotogramma in cui tutte le lettere sono ferme e piene
+function drawComboLabels() {
+    document.querySelectorAll('#comboBox canvas.cb-label').forEach(cv => {
+        const path = COMBO_LABELS[cv.dataset.label];
+        if (!path) return;
+        loadSam(path).then(anim => {
+            if (!anim) return;
+            const fr = anim.frames[Math.min(COMBO_LABEL_FRAME, anim.frames.length - 1)] || [];
+            const seen = new Set();
+            const parts = [];
+            fr.forEach(o => {
+                const key = o[1] + ':' + Math.round(o[6]) + ':' + Math.round(o[7]);
+                if (o[8] < 0.99 || seen.has(key) || !anim.pics[o[1]]) return;
+                seen.add(key);
+                parts.push(o);
+            });
+            if (!parts.length) return;
+            // grandezza della scritta: dai bordi di tutte le lettere
+            let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+            parts.forEach(o => {
+                const info = anim.images[o[1]];
+                const w = anim.pics[o[1]].naturalWidth, h = anim.pics[o[1]].naturalHeight;
+                [[0, 0], [w, 0], [0, h], [w, h]].forEach(([u, v]) => {
+                    const ix = info.a * u + info.c * v + info.tx, iy = info.b * u + info.d * v + info.ty;
+                    const X = (o[2] * ix + o[4] * iy + o[6]) / DUNGEON_TWIPS, Y = (o[3] * ix + o[5] * iy + o[7]) / DUNGEON_TWIPS;
+                    x0 = Math.min(x0, X); y0 = Math.min(y0, Y); x1 = Math.max(x1, X); y1 = Math.max(y1, Y);
+                });
+            });
+            const S = 2;                     // disegnata al doppio, così resta nitida
+            cv.width = Math.ceil((x1 - x0) * S);
+            cv.height = Math.ceil((y1 - y0) * S);
+            const c = cv.getContext('2d');
+            parts.forEach(o => {
+                const info = anim.images[o[1]];
+                c.setTransform(S / DUNGEON_TWIPS, 0, 0, S / DUNGEON_TWIPS, -x0 * S, -y0 * S);
+                c.transform(o[2], o[3], o[4], o[5], o[6], o[7]);
+                c.transform(info.a, info.b, info.c, info.d, info.tx, info.ty);
+                c.drawImage(anim.pics[o[1]], 0, 0);
+            });
+            cv.classList.add('is-ready');
+        });
+    });
+}
+// numero con le cifre del gioco (img/Battle img/number)
+function setDigits(el, n) {
+    if (!el) return;
+    const txt = String(Math.max(0, Math.round(n || 0)));
+    if (el.dataset.v === txt) return;
+    el.dataset.v = txt;
+    el.setAttribute('aria-label', txt);
+    el.innerHTML = '';
+    txt.split('').forEach(ch => {
+        const sp = document.createElement('span');
+        sp.className = 'dn';
+        sp.style.setProperty('--d', ch);
+        el.appendChild(sp);
+    });
+}
+
+
+/* ==========================================================================
+   ANIMAZIONI DELLE UBB DEL GIOCO (cartella video/animazioniUBB)
+   - web/ubb-timeline.json: per ogni unità, gli effetti della sua UBB in ordine (fotogramma, file, grandezza, livello)
+     e i fotogrammi dei colpi (preparato da ubb_index.json)
+   - sam/<nome>: animazioni .sam (raggi, sfondo scuro, lampi...)
+   - web/particles.json + web/tex: effetti a particelle (scintille, fiamme, luci...) presi dai file .plist
+   Gli effetti partono subito dopo la scena della UBB; i colpi arrivano nei fotogrammi del gioco (30 al secondo).
+   Livello 2 = dietro alle unità (es. lo sfondo scuro), livello 1 = davanti.
+   ========================================================================== */
+const UBB_DIR = '../video/animazioniUBB/';
+const UBB_FPS = 30;                       // fotogrammi al secondo della sequenza della UBB
+const UBB_PARTICLE_SCALE = 2;             // particelle: i file .plist sono in punti (schermo 320 x 480) = 2 pixel del gioco
+const UBB_SCREEN_FX = /Bg|Back|Black|White|Flash|SpeedLine|Dim|Fade|Line|Shade/i;   // effetti che coprono tutto il campo
+let ubbData = null, ubbLoad = null;
+function loadUbbData() {
+    if (!ubbLoad) {
+        ubbLoad = Promise.all([
+            fetch(UBB_DIR + 'web/ubb-timeline.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
+            fetch(UBB_DIR + 'web/particles.json').then(r => (r.ok ? r.json() : null)).catch(() => null)
+        ]).then(([tl, pa]) => {
+            if (!tl) return null;
+            const parts = {};
+            if (pa && pa.keys) Object.entries(pa.p).forEach(([name, v]) => { const o = {}; pa.keys.forEach((k, n) => { o[k] = v[n]; }); parts[name] = o; });
+            ubbData = { tl, parts };
+            return ubbData;
+        });
+    }
+    return ubbLoad;
+}
+function ubbTimelineOf(u) {
+    const t = ubbData && u && ubbData.tl[u.id];
+    return t && (t.e.length || t.h.length) ? t : null;
+}
+// prepara (scarica) gli effetti della UBB delle unità in squadra
+function preloadUbbFx() {
+    loadUbbData().then(d => {
+        if (!d) return;
+        team.slots.forEach(sl => {
+            const u = sl && unitById.get(sl.id);
+            const t = u && hasUbb(u) && ubbTimelineOf(u);
+            if (!t) return;
+            t.e.forEach(ev => {
+                if (ev[1] === 's') loadSam(UBB_DIR + 'sam/' + ev[2]);
+                else { const p = d.parts[ev[2]]; if (p && p.tex) particleTexture(p.tex); }
+            });
+        });
+    });
+}
+
+// colpi della UBB: per ogni colpo del piano (segmento per segmento), il fotogramma del gioco
+function ubbHitFrames(t, plan) {
+    let segs = t.h.filter(sg => sg.length > 1 || (sg[0] && sg[0][1] < 100 && sg[0][0] > 0));
+    if (!segs.length) segs = t.h.slice();
+    const all = segs.flat().map(h => h[0]).sort((x, y) => x - y);
+    const out = [];
+    plan.segs.forEach((sg, s) => {
+        const fr = (segs[s] && segs[s].length > 1 ? segs[s].map(h => h[0]) : all);
+        for (let k = 0; k < sg.hits; k++) out.push(fr.length ? fr[Math.round(k * (fr.length - 1) / Math.max(1, sg.hits - 1))] : 15 + k * 3);
+    });
+    return out;
+}
+
+// parte la sequenza della UBB del gioco. Ritorna { hitFrames, end } (end = fotogramma in cui finisce) oppure null
+function startUbbTimeline(i, a, plan, target) {
+    const t = ubbTimelineOf(a.u);
+    if (!t) return null;
+    const scene = $('teamScene');
+    const W = scene.clientWidth, H = scene.clientHeight;
+    const g = W / 640;
+    const t0 = gameNow();
+    // dove vanno gli effetti: al centro del campo (sfondi, raggi) o sui nemici (al centro del gruppo se colpisce tutti)
+    const alive = enemies.filter(e => !e.dead && !e.ko);
+    const foes = alive.length ? alive : enemies;
+    const aoe = plan.segs.some(sg => sg.mode === 'all');
+    const at = () => {
+        if (aoe && foes.length) {
+            const bs = foes.map(enemyBody);
+            return { x: bs.reduce((v, b) => v + b.x, 0) / bs.length, y: bs.reduce((v, b) => v + b.y, 0) / bs.length };
+        }
+        const e = (a.target && !a.target.dead) ? a.target : target;
+        return e ? enemyBody(e) : { x: W * 0.3, y: H * 0.6 };
+    };
+    let last = 0;
+    t.e.forEach(ev => {
+        const [frame, type, name, scale, layer] = ev;
+        last = Math.max(last, frame);
+        later(() => {
+            if (actors[i] !== a) return;
+            const screenFx = UBB_SCREEN_FX.test(name);
+            const pos = screenFx && type === 's' ? { x: W / 2, y: H / 2 } : at();
+            if (type === 's') ubbFxSam(name, pos.x, pos.y, g * (scale || 100) / 100, layer);
+            else ubbFxParticles(name, pos.x, pos.y, g * UBB_PARTICLE_SCALE * (scale || 100) / 100, layer);
+        }, Math.max(0, t0 + frame * 1000 / UBB_FPS - gameNow()));
+    });
+    const hitFrames = ubbHitFrames(t, plan);
+    const end = Math.max(last + 12, hitFrames.length ? Math.max(...hitFrames) + 10 : 0);
+    return { t0, hitFrames, end };
+}
+
+/* ---------- disegno degli effetti della UBB: 4 tele nel campo (dietro / davanti alle unità, normali e "luci") ---------- */
+const ubbFx = { sams: [], emitters: [], raf: 0, last: 0 };
+function ubbCanvases() {
+    const sc = $('teamScene');
+    return { back: sc.querySelector('.ubb-fx-back'), backAdd: sc.querySelector('.ubb-fx-back-add'), front: sc.querySelector('.ubb-fx-front'), frontAdd: sc.querySelector('.ubb-fx-front-add') };
+}
+function ubbFxSam(name, x, y, k, layer) {
+    loadSam(UBB_DIR + 'sam/' + name).then(anim => {
+        if (!anim) return;
+        ubbFx.sams.push({ anim, t0: gameNow(), x, y, k, back: layer === 2 });
+        ubbFxStart();
+    });
+}
+const particleTexCache = new Map();
+function particleTexture(h) {
+    if (!particleTexCache.has(h)) {
+        const img = new Image();
+        img.src = UBB_DIR + 'web/tex/' + h + '.png';
+        particleTexCache.set(h, { img, tints: new Map() });
+    }
+    return particleTexCache.get(h);
+}
+// texture colorata (i colori sono arrotondati, così se ne preparano poche)
+function tintedTexture(tex, r, gg, b) {
+    const q = v => Math.max(0, Math.min(7, Math.round(v * 7)));
+    const key = q(r) * 64 + q(gg) * 8 + q(b);
+    let cv = tex.tints.get(key);
+    if (cv) return cv;
+    const img = tex.img;
+    if (!img.complete || !img.naturalWidth) return null;
+    cv = document.createElement('canvas');
+    cv.width = img.naturalWidth;
+    cv.height = img.naturalHeight;
+    const c = cv.getContext('2d');
+    c.drawImage(img, 0, 0);
+    c.globalCompositeOperation = 'multiply';
+    c.fillStyle = `rgb(${Math.round(q(r) / 7 * 255)},${Math.round(q(gg) / 7 * 255)},${Math.round(q(b) / 7 * 255)})`;
+    c.fillRect(0, 0, cv.width, cv.height);
+    c.globalCompositeOperation = 'destination-in';
+    c.drawImage(img, 0, 0);
+    tex.tints.set(key, cv);
+    return cv;
+}
+const rnd11 = () => Math.random() * 2 - 1;
+function ubbFxParticles(name, x, y, k, layer) {
+    const p = ubbData && ubbData.parts[name];
+    if (!p) return;
+    const tex = p.tex ? particleTexture(p.tex) : null;
+    const add = (p.blendFuncDestination === 1);
+    ubbFx.emitters.push({ p, tex, x, y, k, back: layer === 2, add, dark: p.blendFuncSource === 0, parts: [], elapsed: 0, acc: 0,
+        rate: p.particleLifespan > 0 ? p.maxParticles / p.particleLifespan : p.maxParticles * 10, active: true });
+    ubbFxStart();
+}
+function newParticle(em) {
+    const p = em.p;
+    const life = Math.max(0.01, p.particleLifespan + p.particleLifespanVariance * rnd11());
+    const cl = v => Math.max(0, Math.min(1, v));
+    const sc = [cl(p.startColorRed + p.startColorVarianceRed * rnd11()), cl(p.startColorGreen + p.startColorVarianceGreen * rnd11()), cl(p.startColorBlue + p.startColorVarianceBlue * rnd11()), cl(p.startColorAlpha + p.startColorVarianceAlpha * rnd11())];
+    const ec = [cl(p.finishColorRed + p.finishColorVarianceRed * rnd11()), cl(p.finishColorGreen + p.finishColorVarianceGreen * rnd11()), cl(p.finishColorBlue + p.finishColorVarianceBlue * rnd11()), cl(p.finishColorAlpha + p.finishColorVarianceAlpha * rnd11())];
+    const s0 = Math.max(0, p.startParticleSize + p.startParticleSizeVariance * rnd11());
+    const s1 = p.finishParticleSize === -1 ? s0 : Math.max(0, p.finishParticleSize + p.finishParticleSizeVariance * rnd11());
+    const r0 = p.rotationStart + p.rotationStartVariance * rnd11(), r1 = p.rotationEnd + p.rotationEndVariance * rnd11();
+    const q = { life, age: 0, x: p.sourcePositionVariancex * rnd11(), y: p.sourcePositionVariancey * rnd11(), sc, ec, s0, s1, r0, r1 };
+    const ang = (p.angle + p.angleVariance * rnd11()) * Math.PI / 180;
+    if (p.emitterType === 1) {
+        q.rad = p.maxRadius + p.maxRadiusVariance * rnd11();
+        const end = p.minRadius === -1 ? q.rad : p.minRadius + (p.minRadiusVariance || 0) * rnd11();
+        q.drad = (end - q.rad) / life;
+        q.ang = ang;
+        q.dps = (p.rotatePerSecond + p.rotatePerSecondVariance * rnd11()) * Math.PI / 180;
+        q.x = -Math.cos(q.ang) * q.rad;
+        q.y = -Math.sin(q.ang) * q.rad;
+    } else {
+        const v = p.speed + p.speedVariance * rnd11();
+        q.dx = Math.cos(ang) * v;
+        q.dy = Math.sin(ang) * v;
+        q.ra = p.radialAcceleration + p.radialAccelVariance * rnd11();
+        q.ta = p.tangentialAcceleration + p.tangentialAccelVariance * rnd11();
+    }
+    return q;
+}
+function stepEmitter(em, dt) {
+    const p = em.p;
+    if (em.active) {
+        em.elapsed += dt;
+        em.acc += dt;
+        const each = 1 / Math.max(0.0001, em.rate);
+        while (em.parts.length < p.maxParticles && em.acc > each) { em.parts.push(newParticle(em)); em.acc -= each; }
+        if (em.parts.length >= p.maxParticles) em.acc = 0;
+        if (p.duration !== -1 && em.elapsed > p.duration) em.active = false;
+        if (p.duration === -1 && em.elapsed > 3) em.active = false;     // per sicurezza: nessun effetto infinito
+    }
+    for (let n = em.parts.length - 1; n >= 0; n--) {
+        const q = em.parts[n];
+        q.age += dt;
+        if (q.age >= q.life) { em.parts.splice(n, 1); continue; }
+        if (p.emitterType === 1) {
+            q.ang += q.dps * dt;
+            q.rad += q.drad * dt;
+            q.x = -Math.cos(q.ang) * q.rad;
+            q.y = -Math.sin(q.ang) * q.rad;
+        } else {
+            const len = Math.hypot(q.x, q.y);
+            const nx = len ? q.x / len : 0, ny = len ? q.y / len : 0;
+            const ax = nx * q.ra - ny * q.ta + p.gravityx, ay = ny * q.ra + nx * q.ta + p.gravityy;
+            q.dx += ax * dt;
+            q.dy += ay * dt;
+            q.x += q.dx * dt;
+            q.y += q.dy * dt;
+        }
+    }
+    return em.active || em.parts.length > 0;
+}
+function drawEmitter(em, ctx, k) {
+    const tex = em.tex;
+    if (!tex || !tex.img.complete || !tex.img.naturalWidth) return;
+    const tw = tex.img.naturalWidth;
+    ctx.globalCompositeOperation = em.add ? 'lighter' : 'source-over';
+    em.parts.forEach(q => {
+        const f = q.age / q.life;
+        const r = q.sc[0] + (q.ec[0] - q.sc[0]) * f, gg = q.sc[1] + (q.ec[1] - q.sc[1]) * f, b = q.sc[2] + (q.ec[2] - q.sc[2]) * f;
+        const al = q.sc[3] + (q.ec[3] - q.sc[3]) * f;
+        const size = (q.s0 + (q.s1 - q.s0) * f) * em.k;
+        if (al <= 0.01 || size <= 0.5) return;
+        const img = em.dark ? tintedTexture(tex, 0, 0, 0) : tintedTexture(tex, r, gg, b);
+        if (!img) return;
+        const rot = (q.r0 + (q.r1 - q.r0) * f) * Math.PI / 180;
+        ctx.globalAlpha = Math.min(1, al);
+        ctx.setTransform(k, 0, 0, k, (em.x + q.x * em.k) * k, (em.y - q.y * em.k) * k);
+        if (rot) ctx.rotate(rot);
+        const sc = size / tw;
+        ctx.scale(sc, sc);
+        ctx.drawImage(img, -tw / 2, -img.height / 2);
+    });
+}
+function drawUbbSam(play, ctx, ctxAdd, gNow, dpr) {
+    const anim = play.anim;
+    const t = (gNow - play.t0) / 1000;
+    const pos = samFrame(anim, t, false);
+    if (!pos) return false;
+    const cur = anim.frames[pos.f];
+    const c = anim.add ? ctxAdd : ctx;
+    c.globalCompositeOperation = anim.add ? 'lighter' : 'source-over';
+    const k = play.k * dpr / DUNGEON_TWIPS;
+    const ox = (play.x - SAM_STAGE * play.k) * dpr, oy = (play.y - SAM_STAGE * play.k) * dpr;
+    cur.forEach(o => {
+        const pic = anim.pics[o[1]];
+        if (!pic || o[8] <= 0.004) return;
+        const info = anim.images[o[1]];
+        c.globalAlpha = Math.min(1, o[8]);
+        c.setTransform(k, 0, 0, k, ox, oy);
+        c.transform(o[2], o[3], o[4], o[5], o[6], o[7]);
+        c.transform(info.a, info.b, info.c, info.d, info.tx, info.ty);
+        c.drawImage(pic, 0, 0);
+    });
+    return true;
+}
+function ubbFxStart() {
+    if (!ubbFx.raf) { ubbFx.last = gameNow(); ubbFx.raf = requestAnimationFrame(ubbFxDraw); }
+}
+function ubbFxDraw() {
+    ubbFx.raf = 0;
+    const cv = ubbCanvases();
+    if (!cv.back) return;
+    const gNow = gameNow();
+    const dt = Math.min(0.1, Math.max(0, (gNow - ubbFx.last) / 1000));
+    ubbFx.last = gNow;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = cv.back.clientWidth, H = cv.back.clientHeight;
+    const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+    const ctx = {};
+    Object.entries(cv).forEach(([key, c]) => {
+        if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+        const x = c.getContext('2d');
+        x.setTransform(1, 0, 0, 1, 0, 0);
+        x.globalAlpha = 1;
+        x.globalCompositeOperation = 'source-over';
+        x.clearRect(0, 0, cw, ch);
+        ctx[key] = x;
+    });
+    ubbFx.sams = ubbFx.sams.filter(pl => drawUbbSam(pl, pl.back ? ctx.back : ctx.front, pl.back ? ctx.backAdd : ctx.frontAdd, gNow, dpr));
+    ubbFx.emitters = ubbFx.emitters.filter(em => {
+        const alive = stepEmitter(em, dt);
+        drawEmitter(em, em.back ? (em.add ? ctx.backAdd : ctx.back) : (em.add ? ctx.frontAdd : ctx.front), dpr);
+        return alive;
+    });
+    if (ubbFx.sams.length || ubbFx.emitters.length) ubbFx.raf = requestAnimationFrame(ubbFxDraw);
+    else Object.values(ctx).forEach(x => { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cw, ch); });
+}
+
 /* ==========================================================================
    PAGINA SQUADRA
    ========================================================================== */
@@ -4226,8 +4581,19 @@ function fixFriend() {
     if (team.leader === FRIEND_SLOT) team.leader = -1;
 }
 
+// l'ultima squadra resta salvata su questo dispositivo: riaprendo la pagina (senza un link di squadra) si ritrova
+const TEAM_SAVE_KEY = 'bf_team_last';
+function savedTeamQuery() {
+    try { return localStorage.getItem(TEAM_SAVE_KEY) || ''; } catch (err) { return ''; }
+}
+
 function teamFromUrl() {
-    const p = new URLSearchParams(location.search);
+    let p = new URLSearchParams(location.search);
+    // nessuna squadra nell'indirizzo: si usa l'ultima squadra salvata
+    if (!p.get('u') && !p.get('e')) {
+        const saved = savedTeamQuery();
+        if (saved) p = new URLSearchParams(saved);
+    }
     const u = (p.get('u') || '').split(',');
     for (let i = 0; i < 6; i++) {
         const [id, type] = String(u[i] || '').split('-');
@@ -4245,7 +4611,9 @@ function teamFromUrl() {
 }
 
 function saveUrl() {
-    try { history.replaceState(null, '', teamToUrl()); } catch (err) { /* indirizzo non modificabile */ }
+    const url = teamToUrl();
+    try { history.replaceState(null, '', url); } catch (err) { /* indirizzo non modificabile */ }
+    try { localStorage.setItem(TEAM_SAVE_KEY, url.split('?')[1] || ''); } catch (err) { /* memoria del browser non disponibile */ }
 }
 
 function defaultType(u) {
@@ -4986,13 +5354,14 @@ function addCombo(dmg, spark, crit) {
     box.hidden = false;
     box.querySelector('.cb-hits b').textContent = String(combo.hits);
     box.querySelector('.cb-dmg').textContent = String(combo.dmg);
+    // SPARK e CRITICAL: scritte del gioco (immagini) e numeri del gioco
     const sp = box.querySelector('.cb-spark');
     sp.hidden = !combo.sparks;
-    sp.querySelector('b').textContent = String(combo.sparks);
+    setDigits(sp.querySelector('.cb-count'), combo.sparks);
     const cr = box.querySelector('.cb-crit');
     if (cr) {
         cr.hidden = !combo.crits;
-        cr.querySelector('b').textContent = String(combo.crits || 0);
+        setDigits(cr.querySelector('.cb-count'), combo.crits || 0);
     }
     box.classList.remove('is-bump');
     void box.offsetWidth;
@@ -5172,6 +5541,8 @@ async function attack(i, burst, again) {
         // scena della BB / SBB / UBB (come nel gioco), poi l'unità attacca
         if (!again) await playCutin(i, kind);
     }
+    // UBB: partono le animazioni del gioco (raggi, sfondo scuro, effetti...) subito dopo la scena
+    const ubbRun = kind === 'ubb' ? startUbbTimeline(i, a, plan, target) : null;
     const atk = await Promise.race([atkLoad, waitReal(4000).then(() => null)]);
     const scene = $('teamScene');
     const W = scene.clientWidth, H = scene.clientHeight;
@@ -5202,10 +5573,20 @@ async function attack(i, burst, again) {
     }
     for (let k = 0; k < hits; k++) {
         const seg = segOf(plan, k);
+        if (ubbRun) {
+            // UBB: i colpi arrivano nei fotogrammi del gioco
+            later(() => landHit(i, a, kind, seg, plan), Math.max(0, ubbRun.t0 + ubbRun.hitFrames[k] * 1000 / UBB_FPS - gameNow()));
+            continue;
+        }
         const f = hits === 1 ? (HIT_START + HIT_END) / 2 : HIT_START + (HIT_END - HIT_START) * k / (hits - 1);
         setTimeout(() => landHit(i, a, kind, seg, plan), f * dur * 1000);
     }
     await waitReal(dur * 1000);
+    // UBB: l'unità resta lì finché la sequenza del gioco non è finita
+    if (ubbRun) {
+        const left = ubbRun.t0 + ubbRun.end * 1000 / UBB_FPS - gameNow();
+        if (left > 0) await wait(left);
+    }
     a.wrap.classList.remove('is-attacking');
     if (atk && atk.video) atk.el.pause();
     if (move === 1) await animateTo(a.wrap, { transform: away }, { transform: still }, MOVE_BACK, 'ease-in-out');
@@ -5590,8 +5971,10 @@ function renderAll() {
     fixFriend();
     renderSceneUnits();
     preloadCutins();
+    preloadUbbFx();
     loadOdGuide();
     preloadHitTexts();
+    drawComboLabels();
     syncTeamHp();
     renderCards();
     renderEditor();

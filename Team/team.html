@@ -42,9 +42,15 @@
                     <div id="teamScene" class="team-scene">
                         <canvas class="scene-fx scene-fx-back"></canvas>
                         <canvas class="scene-fx scene-fx-back-add"></canvas>
+                        <!-- effetti della UBB (video/animazioniUBB): dietro alle unità... -->
+                        <canvas class="ubb-fx ubb-fx-back"></canvas>
+                        <canvas class="ubb-fx ubb-fx-back-add"></canvas>
                         <div id="sceneUnits" class="scene-units"></div>
                         <canvas class="scene-fx scene-fx-front"></canvas>
                         <canvas class="scene-fx scene-fx-front-add"></canvas>
+                        <!-- ...e davanti -->
+                        <canvas class="ubb-fx ubb-fx-front"></canvas>
+                        <canvas class="ubb-fx ubb-fx-front-add"></canvas>
                         <div id="sceneSlots" class="scene-slots"></div>
                         <!-- cristalli caduti a terra: dietro alla striscia col drago -->
                         <div id="sceneDrops" class="scene-drops"></div>
@@ -54,8 +60,8 @@
                         <div id="comboBox" class="combo-box notranslate" hidden>
                             <div class="cb-hits"><b>0</b> HITS</div>
                             <div class="cb-dmg">0</div>
-                            <div class="cb-row cb-spark" hidden><span>SPARK</span><b>0</b></div>
-                            <div class="cb-row cb-crit" hidden><span>CRITICAL</span><b>0</b></div>
+                            <div class="cb-row cb-spark" hidden><canvas class="cb-label" data-label="spark" aria-label="SPARK"></canvas><span class="cb-count"></span></div>
+                            <div class="cb-row cb-crit" hidden><canvas class="cb-label" data-label="crit" aria-label="CRITICAL"></canvas><span class="cb-count"></span></div>
                         </div>
                         <!-- nome della BB quando parte -->
                         <div id="bbBanner" class="bb-banner" hidden><span class="bb-text notranslate"></span></div>
