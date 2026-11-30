@@ -74,6 +74,8 @@
                         <span class="bf-turn notranslate">TURN: <b id="turnNum">1</b></span>
                         <span id="targetElem" class="bf-elem spr"></span>
                         <span id="targetName" class="bf-name notranslate"></span>
+                        <!-- cambio unità: apre l'elenco della squadra sopra la battaglia (su telefono la squadra sta molto più in basso) -->
+                        <button type="button" id="teamBtn" class="bf-team notranslate">Cambio unità</button>
                         <button type="button" id="autoBtn" class="bf-auto" aria-label="AUTO" aria-pressed="false"></button>
                         <button type="button" id="speedBtn" class="bf-speed" data-speed="1" aria-label="x1"></button>
                         <span class="bf-hp"><span id="targetHpFill" class="bf-hpfill spr"></span></span>
@@ -167,7 +169,22 @@
         </div>
     </main>
 
-    <!-- Finestra per scegliere un'unità -->
+    <!-- Finestra "Cambio unità": l'elenco della squadra (cambia, togli, tipo, leader) sopra la battaglia -->
+    <div id="teamDialog" class="picker team-dialog" aria-hidden="true">
+        <div class="picker-box team-dialog-box" role="dialog" aria-modal="true" aria-labelledby="teamDialogTitle">
+            <div class="picker-head">
+                <h3 id="teamDialogTitle" class="notranslate">Cambio unità</h3>
+                <button type="button" id="teamDialogClose" class="picker-close" aria-label="Chiudi">&times;</button>
+            </div>
+            <p id="teamDialogHint" class="team-dialog-hint"></p>
+            <div id="teamDialogBody" class="team-dialog-body"></div>
+            <div class="team-dialog-foot">
+                <button type="button" id="teamDialogDone" class="team-btn is-gold notranslate">Fatto</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Finestra per scegliere un'unità (sta sopra anche alla finestra "Cambio unità") -->
     <div id="picker" class="picker" aria-hidden="true">
         <div class="picker-box" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
             <div class="picker-head">

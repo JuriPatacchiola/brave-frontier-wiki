@@ -2975,7 +2975,10 @@ function stepAnimMove(run, now) {
    - la parte "loop" si ripete all'infinito.
    - Le cartelle di ogni sfondo sono elencate in data/dungeon-fx.json:
        "list": { "ID sfondo": [cartelle] }, "sam": { cartella: nome del .sam se è diverso },
-       "blend": { cartella: { immagine: "add" | "normal" | "skip" } } per i pochi pezzi da sistemare a mano
+       "blend": { cartella: { immagine: "add" | "normal" | "skip" } } per i pochi pezzi da sistemare a mano,
+       "offset": { cartella: [x, y] } per le poche cartelle spostate,
+       "order": { cartella: numero } per le poche cartelle da disegnare sopra le altre,
+       "tint": { "ID sfondo": { cartella: [r, g, b, quanto] } } per gli sfondi gemelli con altri colori
    - Nel nome della cartella: "Front" = davanti all'unità, altrimenti dietro.
    - Come si disegna ogni pezzo lo decide il pezzo stesso:
        tutto nero (maschere e bande nere del gioco) -> non si disegna;
@@ -3170,9 +3173,88 @@ function loadDungeonPic(url) {
     return once().then(img => img || new Promise(res => setTimeout(res, 800)).then(once));
 }
 
-// ordine delle cartelle dietro all'unità: prima le scene (Back, Obj, BgCut...), poi le luci "Add" sopra
-function dungeonFolderOrder(folder) {
+/* Pezzi lunghi che scorrono di lato (nebbia, nuvole, cielo...): nel gioco si ripetono uno dopo l'altro.
+   Se nel file c'è un solo pezzo che in tutta l'animazione si sposta di quanto è largo, se ne disegna
+   una copia attaccata dalla parte da cui arriva, così non si vede mai il bordo del pezzo che scorre.
+   Ritorna: numero del pezzo -> di quanto spostare la copia (in ventesimi di pixel). */
+function dungeonWrapCopies(anim) {
+    const wraps = new Map();
+    const n = anim.frames.length;
+    if (n < 8) return wraps;
+    const tracks = new Map();
+    anim.frames.forEach(fr => fr.forEach(o => {
+        let t = tracks.get(o[0]);
+        if (!t) tracks.set(o[0], t = []);
+        t.push(o);
+    }));
+    tracks.forEach((list, id) => {
+        const img = list[0][1];
+        if (list.length < n * 0.9 || list.some(o => o[1] !== img)) return;
+        const im = anim.images[img];
+        const w = im.w * Math.abs(im.a * list[0][2]);
+        if (w < 300 * DUNGEON_TWIPS) return;
+        // sempre stessa grandezza, niente rotazione, sempre alla stessa altezza
+        if (list.some(o => Math.abs(o[2] - list[0][2]) > 0.01 || Math.abs(o[3]) > 0.01 || Math.abs(o[4]) > 0.01)) return;
+        const ys = list.map(o => o[7]);
+        if (Math.max(...ys) - Math.min(...ys) > 3 * DUNGEON_TWIPS) return;
+        // va sempre dalla stessa parte, e in tutta l'animazione si sposta di quanto è largo
+        let right = 0, left = 0;
+        for (let k = 1; k < list.length; k++) {
+            if (list[k][6] > list[k - 1][6]) right++;
+            else if (list[k][6] < list[k - 1][6]) left++;
+        }
+        if (Math.min(right, left) > 2) return;
+        const travel = Math.abs(list[list.length - 1][6] - list[0][6]);
+        if (travel < w * 0.88 || travel > w * 1.12) return;
+        const dx = right > left ? -w : w;
+        // se accanto c'è già un pezzo uguale, si ripete già da solo
+        let partner = 0, checks = 0;
+        for (let f = 0; f < n; f += Math.max(1, Math.floor(n / 8))) {
+            const o = anim.frames[f].find(q => q[0] === id);
+            if (!o) continue;
+            checks++;
+            const cx = o[6] + dx;
+            if (anim.frames[f].some(p => p[0] !== id && anim.images[p[1]].w === im.w && anim.images[p[1]].h === im.h &&
+                Math.abs(p[6] - cx) < w * 0.7 && Math.abs(p[7] - o[7]) < 40 * DUNGEON_TWIPS)) partner++;
+        }
+        if (checks && partner * 2 >= checks) return;
+        wraps.set(id, dx);
+    });
+    return wraps;
+}
+
+// ordine delle cartelle dietro all'unità: prima le scene (Back, Obj, BgCut...), poi le luci "Add" sopra;
+// orderList = numeri scritti a mano in data/dungeon-fx.json ("order"), per le cartelle che vanno ancora più sopra
+// (es. le rocce che coprono la base delle colonne di luce)
+function dungeonFolderOrder(folder, orderList) {
+    if (orderList && orderList[folder] !== undefined) return orderList[folder];
     return /add/i.test(folder) ? 1 : 0;
+}
+
+// foglio a parte per una cartella da ricolorare ("tint" in data/dungeon-fx.json, per gli sfondi gemelli)
+function dungeonTintLayer(run, cw, ch) {
+    if (!run.layer) run.layer = document.createElement('canvas');
+    const c = run.layer;
+    if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+    const ctx = c.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, cw, ch);
+    return ctx;
+}
+
+// tint = [r, g, b, quanto]: il colore si stende solo sui pezzi della cartella, poi il foglio va sopra lo sfondo
+function dungeonApplyTint(layer, tint, target) {
+    layer.setTransform(1, 0, 0, 1, 0, 0);
+    layer.globalAlpha = 1;
+    layer.globalCompositeOperation = 'source-atop';
+    layer.fillStyle = `rgba(${tint[0]}, ${tint[1]}, ${tint[2]}, ${tint[3]})`;
+    layer.fillRect(0, 0, layer.canvas.width, layer.canvas.height);
+    target.setTransform(1, 0, 0, 1, 0, 0);
+    target.globalAlpha = 1;
+    target.globalCompositeOperation = 'source-over';
+    target.drawImage(layer.canvas, 0, 0);
 }
 
 // blendList = come disegnare certi pezzi ({ nome immagine: 'add' | 'normal' | 'skip' }), da data/dungeon-fx.json
@@ -3184,6 +3266,7 @@ function loadDungeonAnim(folder, samName, blendList) {
         const promise = fetchDungeonFile(base + (samName || folder + '.sam'))
             .then(buffer => {
                 const anim = parseDungeonSam(buffer);
+                anim.wrap = dungeonWrapCopies(anim);
                 return Promise.all(anim.images.map(im => loadDungeonPic(base + im.name))).then(pics => {
                     anim.pics = pics;
                     anim.blend = pics.map((pic, i) => {
@@ -3277,15 +3360,17 @@ async function startDungeonFx(backgroundSrc) {
     const samNames = data.sam || {};
     const blends = data.blend || {};
     const offsets = data.offset || {};
+    const orders = data.order || {};
+    const tints = (data.tint || {})[id] || {};
     if (!list.length) return;
     const run = { stopped: false, raf: 0 };
     dungeonFxRun = run;
     // anche lo sfondo: dietro all'unità si disegna tutto su un solo foglio, nell'ordine del gioco
     const [bgPic, loaded] = await Promise.all([
         loadDungeonPic(backgroundSrc),
-        Promise.all(list.map(folder => loadDungeonAnim(folder, samNames[folder], blends[folder]).then(anim => (anim ? { folder, anim, off: offsets[folder] || [0, 0] } : null))))
+        Promise.all(list.map(folder => loadDungeonAnim(folder, samNames[folder], blends[folder]).then(anim => (anim ? { folder, anim, off: offsets[folder] || [0, 0], tint: tints[folder] } : null))))
     ]);
-    const anims = loaded.filter(Boolean).sort((p, q) => dungeonFolderOrder(p.folder) - dungeonFolderOrder(q.folder));
+    const anims = loaded.filter(Boolean).sort((p, q) => dungeonFolderOrder(p.folder, orders) - dungeonFolderOrder(q.folder, orders));
     if (run.stopped || !anims.length) return;
     // con lo sfondo sul foglio di dietro, le luci si sommano davvero allo sfondo e ai pezzi già disegnati,
     // e i pezzi che vengono dopo le coprono (come nel gioco)
@@ -3331,9 +3416,11 @@ async function startDungeonFx(backgroundSrc) {
             const bs = Math.max(W / bw, H / bh);
             ctxs.back.drawImage(bgPic, (W - bw * bs) / 2 * dpr, (H - bh * bs) / 2 * dpr, bw * bs * dpr, bh * bs * dpr);
         }
-        anims.forEach(({ folder, anim, off }) => {
+        anims.forEach(({ folder, anim, off, tint }) => {
             if (!anim.frames.length) return;
             const side = /front/i.test(folder) ? 'front' : 'back';
+            // cartella da ricolorare (sfondo gemello con altri colori): i suoi pezzi si disegnano su un foglio a parte
+            const layer = tint && side === 'back' && inOrder && ctxs.back ? dungeonTintLayer(run, cw, ch) : null;
             const { f, frac } = dungeonFramePos(anim, t);
             const cur = anim.frames[f];
             // pezzi del fotogramma dopo, per il movimento morbido
@@ -3356,17 +3443,23 @@ async function startDungeonFx(backgroundSrc) {
                     x = x * r + n2[6] * q; y = y * r + n2[7] * q; alpha = alpha * r + n2[8] * q;
                 }
                 if (alpha <= 0.004) return;
-                const ctx = side === 'back' && inOrder ? ctxs.back : ctxs[side + (blend === 'add' ? '-add' : '')];
+                const ctx = layer || (side === 'back' && inOrder ? ctxs.back : ctxs[side + (blend === 'add' ? '-add' : '')]);
                 if (!ctx) return;
                 const info = anim.images[im];
                 ctx.globalCompositeOperation = blend === 'add' ? 'lighter' : 'source-over';
                 ctx.globalAlpha = Math.min(1, alpha);
                 // off = spostamento della cartella (pochi dungeon disegnati 100 pixel più in alto)
-                ctx.setTransform(k, 0, 0, k, (ox + off[0] * s) * dpr, (oy + off[1] * s) * dpr);
-                ctx.transform(a, b, c, d, x, y);
-                ctx.transform(info.a, info.b, info.c, info.d, info.tx, info.ty);
-                ctx.drawImage(pic, 0, 0);
+                // pezzo che scorre di lato: anche la sua copia attaccata (vedi dungeonWrapCopies)
+                const copy = anim.wrap && anim.wrap.get(o[0]);
+                const shifts = copy ? [0, copy] : [0];
+                shifts.forEach(dx => {
+                    ctx.setTransform(k, 0, 0, k, (ox + off[0] * s) * dpr, (oy + off[1] * s) * dpr);
+                    ctx.transform(a, b, c, d, x + dx, y);
+                    ctx.transform(info.a, info.b, info.c, info.d, info.tx, info.ty);
+                    ctx.drawImage(pic, 0, 0);
+                });
             });
+            if (layer) dungeonApplyTint(layer, tint, ctxs.back);
         });
         run.raf = requestAnimationFrame(draw);
     };
