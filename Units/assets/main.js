@@ -2974,12 +2974,14 @@ function stepAnimMove(run, now) {
      trasparenza a metà strada), come nel gioco;
    - la parte "loop" si ripete all'infinito.
    - Le cartelle di ogni sfondo sono elencate in data/dungeon-fx.json:
-       "list": { "ID sfondo": [cartelle] }, "sam": { cartella: nome del .sam se è diverso }
+       "list": { "ID sfondo": [cartelle] }, "sam": { cartella: nome del .sam se è diverso },
+       "blend": { cartella: { immagine: "add" | "normal" | "skip" } } per i pochi pezzi da sistemare a mano
    - Nel nome della cartella: "Front" = davanti all'unità, altrimenti dietro.
    - Come si disegna ogni pezzo lo decide il pezzo stesso:
        tutto nero (maschere e bande nere del gioco) -> non si disegna;
        immagine piena con lo sfondo nero (luci) -> si somma: il nero sparisce;
-       luci leggere nelle cartelle "Add" -> si sommano;
+       cartelle "Add" di luci (Light, Sun, Fire, Thunder, Flare, Magma...) -> si somma tutto;
+       luci leggere nelle altre cartelle "Add" -> si sommano;
        tutto il resto (scenari, cristalli, fuoco, nuvole...) -> normale, con la sua trasparenza.
    - La scena del gioco è 640x640 e lo sfondo 640x440 sta al centro (100 pixel più
      in basso): le animazioni seguono lo sfondo, stesso ritaglio e stessa grandezza.
@@ -3108,10 +3110,14 @@ function readDungeonSam(buffer, longHeader) {
 /* Come si disegna un pezzo, guardando l'immagine (controllato su tutti i 348 dungeon):
    'skip'   = rettangolo tutto nero (maschere e bande nere del gioco): non si disegna
    'add'    = luce che si somma allo sfondo: il nero sparisce e resta la parte colorata.
-              Solo nelle cartelle con "Add" nel nome, e solo per i pezzi che sono luci:
-              trasparenti e leggeri, oppure scuri con dentro la luce (lens flare, raggi...)
-   'normal' = tutto il resto (scenari, cristalli, nuvole, nebbia...), con la sua trasparenza */
-function dungeonPieceBlend(pic, folderIsAdd) {
+              - tutti i pezzi delle cartelle "Add" di luci (Light, Sun, Fire, Thunder, Flare, Magma...)
+              - nelle altre cartelle "Add", solo i pezzi che sono luci:
+                trasparenti e leggeri, oppure scuri con dentro la luce (lens flare, raggi...)
+   'normal' = tutto il resto (scenari, cristalli, nuvole, nebbia...), con la sua trasparenza
+   I pochi pezzi che l'immagine da sola non basta a capire sono scritti in data/dungeon-fx.json ("blend"). */
+const DUNGEON_LIGHT_FOLDER = /(light|flare|flash|shine|sun|fire|thunder|magma|kira|krkr|fyfy|gorst|\dlake|tyndall|tyundall|komorebi)/i;
+
+function dungeonPieceBlend(pic, folderIsAdd, folderIsLight) {
     try {
         const w = Math.max(1, Math.min(64, pic.naturalWidth)), h = Math.max(1, Math.min(64, pic.naturalHeight));
         const c = document.createElement('canvas');
@@ -3135,6 +3141,7 @@ function dungeonPieceBlend(pic, folderIsAdd) {
         }
         if (visible > 0 && bright === 0 && opaque / total > 0.9) return 'skip';   // rettangolo nero
         if (!folderIsAdd) return 'normal';
+        if (folderIsLight) return 'add';                                          // cartella di luci: si somma tutto
         if (opaque / total < 0.12) return 'add';                                  // luce leggera
         const darkPart = alphaSum ? darkAlpha / alphaSum : 0;                     // quanto è scuro
         const lum = alphaSum ? lumAlpha / alphaSum : 0;                           // luminosità media
@@ -3145,27 +3152,52 @@ function dungeonPieceBlend(pic, folderIsAdd) {
     }
 }
 
-function loadDungeonAnim(folder, samName) {
+// file .sam dal sito: se non arriva (rete lenta, server occupato) si riprova una volta
+function fetchDungeonFile(url) {
+    const once = () => fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+    return once().catch(() => new Promise(res => setTimeout(res, 800)).then(once));
+}
+
+// immagine di un pezzo: se non arriva si riprova una volta, poi il pezzo non si disegna
+function loadDungeonPic(url) {
+    const once = () => new Promise(resolve => {
+        const img = new Image();
+        img.decoding = 'async';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = url;
+    });
+    return once().then(img => img || new Promise(res => setTimeout(res, 800)).then(once));
+}
+
+// ordine delle cartelle dietro all'unità: prima le scene (Back, Obj, BgCut...), poi le luci "Add" sopra
+function dungeonFolderOrder(folder) {
+    return /add/i.test(folder) ? 1 : 0;
+}
+
+// blendList = come disegnare certi pezzi ({ nome immagine: 'add' | 'normal' | 'skip' }), da data/dungeon-fx.json
+function loadDungeonAnim(folder, samName, blendList) {
     if (!dungeonSamCache.has(folder)) {
         const base = DUNGEON_FX_FOLDER + folder + '/';
         const folderIsAdd = /add/i.test(folder);
-        const promise = fetch(base + (samName || folder + '.sam'))
-            .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        const folderIsLight = folderIsAdd && DUNGEON_LIGHT_FOLDER.test(folder);
+        const promise = fetchDungeonFile(base + (samName || folder + '.sam'))
             .then(buffer => {
                 const anim = parseDungeonSam(buffer);
-                return Promise.all(anim.images.map(im => new Promise(resolve => {
-                    const img = new Image();
-                    img.decoding = 'async';
-                    img.onload = () => resolve(img);
-                    img.onerror = () => resolve(null);
-                    img.src = base + im.name;
-                }))).then(pics => {
+                return Promise.all(anim.images.map(im => loadDungeonPic(base + im.name))).then(pics => {
                     anim.pics = pics;
-                    anim.blend = pics.map(pic => (pic ? dungeonPieceBlend(pic, folderIsAdd) : 'skip'));
+                    anim.blend = pics.map((pic, i) => {
+                        if (!pic) return 'skip';
+                        const fixed = blendList && blendList[anim.images[i].name];
+                        return fixed || dungeonPieceBlend(pic, folderIsAdd, folderIsLight);
+                    });
                     return anim;
                 });
             })
-            .catch(() => null);
+            .catch(() => {
+                dungeonSamCache.delete(folder);   // la prossima volta si riprova
+                return null;
+            });
         dungeonSamCache.set(folder, promise);
         // si tengono in memoria solo le ultime 40 animazioni usate
         while (dungeonSamCache.size > 40) dungeonSamCache.delete(dungeonSamCache.keys().next().value);
@@ -3243,17 +3275,29 @@ async function startDungeonFx(backgroundSrc) {
     const data = await loadDungeonFxList();
     const list = ((data.list || data)[id]) || [];
     const samNames = data.sam || {};
+    const blends = data.blend || {};
+    const offsets = data.offset || {};
     if (!list.length) return;
     const run = { stopped: false, raf: 0 };
     dungeonFxRun = run;
-    const anims = (await Promise.all(list.map(folder => loadDungeonAnim(folder, samNames[folder]).then(anim => (anim ? { folder, anim } : null)))))
-        .filter(Boolean);
+    // anche lo sfondo: dietro all'unità si disegna tutto su un solo foglio, nell'ordine del gioco
+    const [bgPic, loaded] = await Promise.all([
+        loadDungeonPic(backgroundSrc),
+        Promise.all(list.map(folder => loadDungeonAnim(folder, samNames[folder], blends[folder]).then(anim => (anim ? { folder, anim, off: offsets[folder] || [0, 0] } : null))))
+    ]);
+    const anims = loaded.filter(Boolean).sort((p, q) => dungeonFolderOrder(p.folder) - dungeonFolderOrder(q.folder));
     if (run.stopped || !anims.length) return;
+    // con lo sfondo sul foglio di dietro, le luci si sommano davvero allo sfondo e ai pezzi già disegnati,
+    // e i pezzi che vengono dopo le coprono (come nel gioco)
+    const inOrder = !!bgPic;
     const canvases = dungeonFxCanvases(box);
     const used = new Set();
     anims.forEach(({ folder, anim }) => {
         const side = /front/i.test(folder) ? 'front' : 'back';
-        anim.blend.forEach(b => { if (b !== 'skip') used.add(side + (b === 'add' ? '-add' : '')); });
+        anim.blend.forEach(b => {
+            if (b === 'skip') return;
+            used.add(side === 'back' && inOrder ? 'back' : side + (b === 'add' ? '-add' : ''));
+        });
     });
     DUNGEON_FX_LAYERS.forEach(name => canvases[name].classList.toggle('is-on', used.has(name)));
     const start = performance.now();
@@ -3281,7 +3325,13 @@ async function startDungeonFx(backgroundSrc) {
             ctx.clearRect(0, 0, cw, ch);
             ctxs[name] = ctx;
         });
-        anims.forEach(({ folder, anim }) => {
+        // lo sfondo sul foglio di dietro (stesso ritaglio del CSS: cover, al centro)
+        if (inOrder && ctxs.back) {
+            const bw = bgPic.naturalWidth, bh = bgPic.naturalHeight;
+            const bs = Math.max(W / bw, H / bh);
+            ctxs.back.drawImage(bgPic, (W - bw * bs) / 2 * dpr, (H - bh * bs) / 2 * dpr, bw * bs * dpr, bh * bs * dpr);
+        }
+        anims.forEach(({ folder, anim, off }) => {
             if (!anim.frames.length) return;
             const side = /front/i.test(folder) ? 'front' : 'back';
             const { f, frac } = dungeonFramePos(anim, t);
@@ -3306,12 +3356,13 @@ async function startDungeonFx(backgroundSrc) {
                     x = x * r + n2[6] * q; y = y * r + n2[7] * q; alpha = alpha * r + n2[8] * q;
                 }
                 if (alpha <= 0.004) return;
-                const ctx = ctxs[side + (blend === 'add' ? '-add' : '')];
+                const ctx = side === 'back' && inOrder ? ctxs.back : ctxs[side + (blend === 'add' ? '-add' : '')];
                 if (!ctx) return;
                 const info = anim.images[im];
                 ctx.globalCompositeOperation = blend === 'add' ? 'lighter' : 'source-over';
                 ctx.globalAlpha = Math.min(1, alpha);
-                ctx.setTransform(k, 0, 0, k, ox * dpr, oy * dpr);
+                // off = spostamento della cartella (pochi dungeon disegnati 100 pixel più in alto)
+                ctx.setTransform(k, 0, 0, k, (ox + off[0] * s) * dpr, (oy + off[1] * s) * dpr);
                 ctx.transform(a, b, c, d, x, y);
                 ctx.transform(info.a, info.b, info.c, info.d, info.tx, info.ty);
                 ctx.drawImage(pic, 0, 0);

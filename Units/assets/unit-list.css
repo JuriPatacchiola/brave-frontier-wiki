@@ -440,6 +440,21 @@ body.modal-open {
     display: block;
 }
 
+/* il bordo scuro del riquadro resta sopra allo sfondo anche quando lo disegnano le animazioni
+   (sopra al foglio di dietro, sotto all'unità e ai bottoni) */
+.unit_box_top::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.unit_box_top.is-viewer::after {
+    display: none;
+}
+
 .unit_box_top > .dungeon-fx-back,
 .unit_box_top > .dungeon-fx-back-add {
     z-index: 0;
