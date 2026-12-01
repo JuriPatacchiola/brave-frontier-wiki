@@ -45,6 +45,8 @@
                         <!-- effetti della UBB (video/animazioniUBB): dietro alle unità... -->
                         <canvas class="ubb-fx ubb-fx-back"></canvas>
                         <canvas class="ubb-fx ubb-fx-back-add"></canvas>
+                        <!-- con l'elenco degli effetti aperto lo sfondo si scurisce (unità e nemici restano a colori pieni) -->
+                        <div class="scene-dim"></div>
                         <div id="sceneUnits" class="scene-units"></div>
                         <canvas class="scene-fx scene-fx-front"></canvas>
                         <canvas class="scene-fx scene-fx-front-add"></canvas>
@@ -56,6 +58,8 @@
                         <div id="sceneDrops" class="scene-drops"></div>
                         <!-- mirino sul nemico scelto come bersaglio (gira su se stesso) -->
                         <div id="targetMark" class="target-mark" hidden><img src="../img/Battle img/battle_target_mark.png" alt="" draggable="false"></div>
+                        <!-- con l'elenco degli effetti aperto: il mirino sta su chi stiamo guardando (nemico o unità) -->
+                        <div id="blMark" class="target-mark" hidden><img src="../img/Battle img/battle_target_mark.png" alt="" draggable="false"></div>
                         <!-- colpi e danni totali della combo -->
                         <div id="comboBox" class="combo-box notranslate" hidden>
                             <div class="cb-hits"><b>0</b> HITS</div>
@@ -68,6 +72,9 @@
                         <!-- numeri dei danni -->
                         <div id="sceneFx" class="scene-hits"></div>
                     </div>
+
+                    <!-- impostazioni dei nemici: in alto a destra nel campo, apre la finestra dei nemici (su telefono) -->
+                    <button type="button" id="enemyBtn" class="bf-team bf-enemy notranslate">Imposta nemici</button>
 
                     <!-- striscia con il drago: turno, nemico scelto e la sua vita -->
                     <div class="bf-banner spr">
@@ -102,6 +109,23 @@
                     <canvas class="ui-fx-add"></canvas>
                     <!-- nome della BB sulla lama -->
                     <div id="cutinName" class="cutin-name notranslate" hidden></div>
+
+                    <!-- tenendo premuto un nemico o un'unità sul campo: l'elenco dei suoi effetti (come nel gioco) -->
+                    <div id="buffList" class="buff-list" hidden>
+                        <button type="button" id="blBack" class="bl-back" aria-label="Indietro"></button>
+                        <!-- velo scuro sulla striscia col drago, sui riquadri delle unità e sulla barra OVERDRIVE -->
+                        <div class="bl-shade"></div>
+                        <div class="bl-panel">
+                            <div class="bl-head">
+                                <span id="blElem" class="bl-elem spr"></span>
+                                <span id="blName" class="bl-name notranslate"></span>
+                                <img id="blThumb" class="bl-thumb" alt="" draggable="false" hidden>
+                            </div>
+                            <div id="blBody" class="bl-body"></div>
+                            <button type="button" id="blPrev" class="bl-arrow is-l" aria-label="Precedente"></button>
+                            <button type="button" id="blNext" class="bl-arrow is-r" aria-label="Successivo"></button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -113,7 +137,7 @@
 
                 <!-- Barra dei comandi -->
                 <div class="team-toolbar">
-                    <label class="team-switch">
+                    <label id="impSwitch" class="team-switch">
                         <input type="checkbox" id="impToggle">
                         <span class="team-switch-track" aria-hidden="true"></span>
                         <span id="impLabel" class="notranslate">Imp al massimo</span>
@@ -123,32 +147,35 @@
                     <button type="button" id="clearBtn" class="team-btn notranslate">Svuota</button>
                 </div>
 
-                <!-- Nemici -->
-                <section class="team-panel">
+                <!-- Nemici (su telefono stanno nella finestra del bottone "Imposta nemici", in alto a destra nel campo) -->
+                <section id="enemyPanel" class="team-panel">
                     <h2 id="enemyTitle" class="notranslate">Nemici</h2>
-                    <div class="enemy-bar">
-                        <label class="enemy-field">
-                            <span id="enemyCountLabel" class="notranslate">Quanti</span>
-                            <select id="enemyCount" class="notranslate">
-                                <option value="1">1</option>
-                                <option value="2">2</option>
-                                <option value="3">3</option>
-                                <option value="4">4</option>
-                                <option value="5">5</option>
-                                <option value="6">6</option>
-                            </select>
+                    <div id="enemyTools">
+                        <div class="enemy-bar">
+                            <label class="enemy-field">
+                                <span id="enemyCountLabel" class="notranslate">Quanti</span>
+                                <select id="enemyCount" class="notranslate">
+                                    <option value="1">1</option>
+                                    <option value="2">2</option>
+                                    <option value="3">3</option>
+                                    <option value="4">4</option>
+                                    <option value="5">5</option>
+                                    <option value="6">6</option>
+                                </select>
+                            </label>
+                            <button type="button" id="enemyRandom" class="team-btn notranslate">Nemici a caso</button>
+                            <button type="button" id="attackAllBtn" class="team-btn is-gold notranslate">Attaccano tutti</button>
+                        </div>
+                        <label class="enemy-field is-wide">
+                            <span id="enemyLabel" class="notranslate">Nemico scelto</span>
+                            <select id="enemySelect" class="notranslate"></select>
                         </label>
-                        <button type="button" id="enemyRandom" class="team-btn notranslate">Nemici a caso</button>
-                        <button type="button" id="attackAllBtn" class="team-btn is-gold notranslate">Attaccano tutti</button>
                     </div>
-                    <label class="enemy-field is-wide">
-                        <span id="enemyLabel" class="notranslate">Nemico scelto</span>
-                        <select id="enemySelect" class="notranslate"></select>
-                    </label>
                 </section>
 
-                <!-- La squadra: tipo, leader, amico, cambia, togli -->
-                <section class="team-panel">
+                <!-- La squadra: tipo, leader, amico, cambia, togli
+                     (su telefono l'elenco sta nella finestra del bottone "Cambio unità": qui resta solo la nota sui danni) -->
+                <section id="teamListPanel" class="team-panel">
                     <h2 id="teamListTitle" class="notranslate">La tua squadra</h2>
                     <div id="teamEditor" class="team-editor"></div>
                     <p id="dmgNote" class="battle-note"></p>
@@ -180,6 +207,20 @@
             <div id="teamDialogBody" class="team-dialog-body"></div>
             <div class="team-dialog-foot">
                 <button type="button" id="teamDialogDone" class="team-btn is-gold notranslate">Fatto</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Finestra "Imposta nemici": quanti, quali, nemici a caso, attaccano tutti -->
+    <div id="enemyDialog" class="picker team-dialog" aria-hidden="true">
+        <div class="picker-box team-dialog-box" role="dialog" aria-modal="true" aria-labelledby="enemyDialogTitle">
+            <div class="picker-head">
+                <h3 id="enemyDialogTitle" class="notranslate">Imposta nemici</h3>
+                <button type="button" id="enemyDialogClose" class="picker-close" aria-label="Chiudi">&times;</button>
+            </div>
+            <div id="enemyDialogBody" class="team-dialog-body"></div>
+            <div class="team-dialog-foot">
+                <button type="button" id="enemyDialogDone" class="team-btn is-gold notranslate">Fatto</button>
             </div>
         </div>
     </div>

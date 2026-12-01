@@ -2459,7 +2459,8 @@ function healUnit(i, amount) {
     healFlash(i);
     updateCardHp(i);
     // come nel gioco: si vede sempre quanto cura, anche se la vita è già piena
-    if (heal > 0) floatOnUnit(i, '+' + heal, 'is-heal');
+    // (cifre verdi di img/Battle img/number/heal_badge_number.png)
+    if (heal > 0) floatOnUnit(i, String(heal), 'is-num is-heal');
 }
 
 function floatOnUnit(i, text, cls, small) {
@@ -2472,7 +2473,18 @@ function floatOnUnit(i, text, cls, small) {
         s.textContent = small;
         d.appendChild(s);
     }
-    d.appendChild(document.createTextNode(text));
+    if (/\bis-num\b/.test(cls || '')) {
+        // numero fatto con le cifre del gioco (un'immagine per cifra, come i danni ai nemici)
+        d.setAttribute('aria-label', text);
+        String(text).split('').forEach(ch => {
+            const sp = document.createElement('span');
+            sp.className = 'dn';
+            sp.style.setProperty('--d', ch);
+            d.appendChild(sp);
+        });
+    } else {
+        d.appendChild(document.createTextNode(text));
+    }
     d.style.left = `${(b.x + (Math.random() - 0.5) * W * 0.05).toFixed(1)}px`;
     d.style.top = `${(b.y - b.up * (0.1 + Math.random() * 0.3)).toFixed(1)}px`;
     $('sceneFx').appendChild(d);
@@ -3338,7 +3350,7 @@ function fullartImage(u) {
     if (!fullartCache.has(u.id)) {
         const img = new Image();
         img.decoding = 'async';
-        img.src = FULLART_DIR + u.id + '.png';
+        img.src = fullartSrc(u);
         fullartCache.set(u.id, img);
     }
     return fullartCache.get(u.id);
@@ -3414,7 +3426,7 @@ function findFace(u) {
     const p = new Promise(resolve => {
         const art = fullartImage(u);
         const bat = new Image();
-        bat.src = BATTLE_IMG(u.id);
+        bat.src = battleImgSrc(u);
         Promise.all([imgReady(art), imgReady(bat)]).then(() => {
             if (!art.naturalWidth || !bat.naturalWidth) { resolve(null); return; }
             // un po' più tardi, per non rallentare la pagina mentre si carica
@@ -4402,6 +4414,9 @@ function ubbFxDraw() {
    ========================================================================== */
 const UNITS_URL = '../data/units.json';
 const BATTLE_URL = '../data/unit-battle.json';
+// unità europee: nomi esatti delle loro immagini (img/Unit/img Europe), che non seguono sempre lo stesso schema
+const EUROPE_IMG_URL = '../data/europe-img.json';
+const EUROPE_IMG_DIR = '../img/Unit/img Europe/';
 const TYPES = ['base', 'lord', 'anima', 'breaker', 'guardian', 'oracle'];
 const TYPE_LABELS = { base: 'Base', lord: 'Lord', anima: 'Anima', breaker: 'Breaker', guardian: 'Guardian', oracle: 'Oracle' };
 const DEFAULT_TYPE = 'lord';
@@ -4477,9 +4492,13 @@ const TT = {
     autoLabel: { it: 'AUTO', en: 'AUTO', es: 'AUTO', fr: 'AUTO', 'zh-CN': '自动', ja: 'オート' },
     changeUnits: { it: 'Cambio unità', en: 'Change units', es: 'Cambiar unidades', fr: 'Changer les unités', 'zh-CN': '更换单位', ja: 'ユニット変更' },
     changeUnitsHint: {
-        it: 'Tocca ⇄ per cambiare un\'unità, ✕ per toglierla, + per aggiungerla. Qui scegli anche il tipo e il leader (L).',
-        en: 'Tap ⇄ to change a unit, ✕ to remove it, + to add one. Here you can also pick the type and the leader (L).'
+        it: 'Tocca ⇄ per cambiare un\'unità, ✕ per toglierla, + per aggiungerla. Qui scegli anche il tipo, il leader (L) e se hanno gli imp al massimo.',
+        en: 'Tap ⇄ to change a unit, ✕ to remove it, + to add one. Here you can also pick the type, the leader (L) and whether they have max imps.'
     },
+    back: { it: 'Indietro', en: 'Back', es: 'Atrás', fr: 'Retour', 'zh-CN': '返回', ja: '戻る' },
+    prev: { it: 'Precedente', en: 'Previous', es: 'Anterior', fr: 'Précédent', 'zh-CN': '上一个', ja: '前へ' },
+    next: { it: 'Successivo', en: 'Next', es: 'Siguiente', fr: 'Suivant', 'zh-CN': '下一个', ja: '次へ' },
+    enemySettings: { it: 'Imposta nemici', en: 'Enemy settings', es: 'Ajustes de enemigos', fr: 'Réglages ennemis', 'zh-CN': '敌人设置', ja: '敵の設定' },
     done: { it: 'Fatto', en: 'Done', es: 'Listo', fr: 'Terminé', 'zh-CN': '完成', ja: '完了' },
     closeWin: { it: 'Chiudi', en: 'Close', es: 'Cerrar', fr: 'Fermer', 'zh-CN': '关闭', ja: '閉じる' },
     auto: { it: 'Attacco automatico a ogni turno', en: 'Automatic attack every turn' },
@@ -4930,6 +4949,17 @@ const TEAM_REVIVE = 1800;                 // millisecondi prima che la squadra s
 const TURN_PAUSE = 600;                   // millisecondi tra un turno e l'altro
 const ENEMY_FOLDERS = /\/video\/(Base enemy|Enemy boss basic|God Boss)\//i;
 const BATTLE_IMG = id => `../img/Unit/Battle Img/unit_ills_battle_${id}.png`;
+let europeImg = { battle: {}, full: {} };   // da data/europe-img.json
+// immagine del riquadro (viso): per le unità europee quella di img Europe/Battle Img
+function battleImgSrc(u) {
+    const f = europeImg.battle[String(u.id)];
+    return f ? `${EUROPE_IMG_DIR}Battle Img/${f}` : BATTLE_IMG(u.id);
+}
+// illustrazione grande (scena della BB): per le unità europee quella di img Europe/Full Art
+function fullartSrc(u) {
+    const f = europeImg.full[String(u.id)];
+    return f ? `${EUROPE_IMG_DIR}Full Art/${f}` : FULLART_DIR + u.id + '.png';
+}
 
 function unitMoveType(u) {
     const id = String(u && u.realId);
@@ -4950,7 +4980,7 @@ let od = 0;
 let autoOn = false;
 const acted = new Set();
 let phase = 'player';   // 'player' = tocca alla squadra, 'enemy' = attaccano i nemici
-const combo = { hits: 0, dmg: 0, sparks: 0, crits: 0, timer: 0 };
+const combo = { hits: 0, dmg: 0, sparks: 0, crits: 0, turn: 0 };   // colpi e danni di tutto il turno
 
 /* ---------- VELOCITÀ DELLA BATTAGLIA (bottone con le frecce accanto ad AUTO: x1, x2, x3) ----------
    wait / later = tempi della battaglia (più corti alle velocità 2 e 3); waitReal = tempi veri (caricamenti).
@@ -5064,6 +5094,7 @@ function createMedia(src, opts) {
                 const img = document.createElement('img');
                 img.className = 'scene-media is-icon ' + (opts.cls || '');
                 img.alt = '';
+                img.draggable = false;
                 img.addEventListener('load', () => { media.icon = true; measureMedia(media); resolve(media); }, { once: true });
                 img.addEventListener('error', () => { media.failed = true; resolve(media); }, { once: true });
                 img.src = opts.fallback;
@@ -5490,7 +5521,13 @@ function unitBody(i) {
 
 
 
+// colpi e danni totali: restano sempre sullo schermo (anche dopo gli attacchi e durante il turno dei nemici),
+// così si vede quanto ha fatto la squadra in tutto il turno; ripartono da zero col primo colpo del turno dopo
 function addCombo(dmg, spark, crit) {
+    if (combo.turn !== turn) {
+        combo.hits = combo.dmg = combo.sparks = combo.crits = 0;
+        combo.turn = turn;
+    }
     combo.hits += 1;
     combo.dmg += dmg;
     if (spark) combo.sparks += 1;
@@ -5511,11 +5548,6 @@ function addCombo(dmg, spark, crit) {
     box.classList.remove('is-bump');
     void box.offsetWidth;
     box.classList.add('is-bump');
-    clearTimeout(combo.timer);
-    combo.timer = later(() => {
-        box.hidden = true;
-        combo.hits = combo.dmg = combo.sparks = combo.crits = 0;
-    }, 1800);
 }
 
 /* ---------- cristalli: escono dal nemico colpito e cadono a terra; RESTANO sul campo finché tutte le unità
@@ -5822,7 +5854,7 @@ function renderCards() {
                 <span class="bc-base spr"></span>
                 <span class="bc-glow"></span>
                 <canvas class="bc-bolt"></canvas>
-                <span class="bc-clip"><img class="bc-face" src="${esc(BATTLE_IMG(u.id))}" data-thumb="${esc(u.image || '')}" alt="" draggable="false"></span>
+                <span class="bc-clip"><img class="bc-face" src="${esc(battleImgSrc(u))}" data-alt="${esc(battleImgSrc(u) !== BATTLE_IMG(u.id) ? BATTLE_IMG(u.id) : '')}" data-thumb="${esc(u.image || '')}" alt="" draggable="false"></span>
                 <span class="bc-frame spr"></span>
                 <span class="bc-elem spr" style="--i:${el}"></span>
                 ${lf ? `<span class="bc-lf ${lf}"></span>` : ''}
@@ -5836,14 +5868,16 @@ function renderCards() {
                 </span>
             </button>`;
     }).join('');
-    // immagine di battaglia che manca: si usa l'icona quadrata
+    // immagine di battaglia che manca: si prova l'altra cartella (unità europee), poi l'icona quadrata
     grid.querySelectorAll('.bc-face').forEach(img => {
-        img.addEventListener('error', () => {
-            if (img.dataset.thumb && !img.classList.contains('is-thumb')) {
-                img.classList.add('is-thumb');
-                img.src = img.dataset.thumb;
-            }
-        }, { once: true });
+        const next = [img.dataset.alt, img.dataset.thumb].filter(Boolean);
+        const onError = () => {
+            const src = next.shift();
+            if (!src) { img.removeEventListener('error', onError); return; }
+            if (src === img.dataset.thumb) img.classList.add('is-thumb');
+            img.src = src;
+        };
+        img.addEventListener('error', onError);
     });
     team.slots.forEach((s, i) => { if (s) { updateCardGauge(i); updateCardHp(i); setCardState(i); } });
 }
@@ -6113,6 +6147,16 @@ function renderTexts() {
     $('teamDialogHint').className = 'team-dialog-hint ' + txClass(TT.changeUnitsHint);
     $('teamDialogDone').textContent = tx(TT.done);
     $('teamDialogClose').setAttribute('aria-label', tx(TT.closeWin));
+    // "Indietro": immagine del gioco nella lingua del sito (talk_tab_stamp_back_off / _on, vedi team.css)
+    $('blBack').dataset.lang = lang();
+    $('blBack').setAttribute('aria-label', tx(TT.back));
+    $('blBack').title = tx(TT.back);
+    $('blPrev').setAttribute('aria-label', tx(TT.prev));
+    $('blNext').setAttribute('aria-label', tx(TT.next));
+    $('enemyBtn').textContent = tx(TT.enemySettings);
+    $('enemyDialogTitle').textContent = tx(TT.enemySettings);
+    $('enemyDialogDone').textContent = tx(TT.done);
+    $('enemyDialogClose').setAttribute('aria-label', tx(TT.closeWin));
     $('attackAllBtn').textContent = tx(TT.attackAll);
     $('battleHint').textContent = tx(TT.battleHint);
     $('battleHint').className = 'battle-hint ' + txClass(TT.battleHint);
@@ -6138,28 +6182,263 @@ function renderAll() {
     saveUrl();
 }
 
-/* ---------- finestra "Cambio unità" (bottone accanto ad AUTO) ----------
-   Su telefono l'elenco della squadra sta molto sotto la battaglia: il bottone lo porta in una finestra.
-   È lo stesso elenco della pagina (con cambia, togli, tipo e leader): finché la finestra è aperta sta lì dentro,
-   quando si chiude torna al suo posto. */
-let editorHome = null;     // dove sta l'elenco nella pagina
-function openTeamDialog() {
-    const editor = $('teamEditor');
-    if (!editorHome) editorHome = { parent: editor.parentNode, next: editor.nextSibling };
-    $('teamDialogBody').appendChild(editor);
-    $('teamDialog').classList.add('is-open');
-    $('teamDialog').setAttribute('aria-hidden', 'false');
+/* ---------- finestre "Cambio unità" (bottone accanto ad AUTO) e "Imposta nemici" (in alto a destra nel campo) ----------
+   Su telefono queste parti della pagina stanno molto sotto la battaglia: i bottoni le portano in una finestra.
+   Sono le stesse parti della pagina (elenco della squadra con cambia, togli, tipo e leader, "Imp al massimo";
+   nemici: quanti, quali, a caso, attaccano tutti): finché la finestra è aperta stanno lì dentro,
+   quando si chiude tornano al loro posto. */
+const PAGE_DIALOGS = {
+    team: { box: 'teamDialog', body: 'teamDialogBody', parts: ['impSwitch', 'teamEditor'] },
+    enemy: { box: 'enemyDialog', body: 'enemyDialogBody', parts: ['enemyTools'] }
+};
+const partHomes = new Map();   // dove sta ogni parte nella pagina
+let openDialog = '';
+function openPageDialog(name) {
+    const dlg = PAGE_DIALOGS[name];
+    if (!dlg) return;
+    if (openDialog) closePageDialog();
+    dlg.parts.forEach(id => {
+        const el = $(id);
+        if (!partHomes.has(id)) partHomes.set(id, { parent: el.parentNode, next: el.nextSibling });
+        $(dlg.body).appendChild(el);
+    });
+    $(dlg.box).classList.add('is-open');
+    $(dlg.box).setAttribute('aria-hidden', 'false');
     document.body.classList.add('dialog-open');
-    $('teamDialogBody').scrollTop = 0;
+    $(dlg.body).scrollTop = 0;
+    openDialog = name;
 }
 
-function closeTeamDialog() {
-    if (!$('teamDialog').classList.contains('is-open')) return;
+function closePageDialog() {
+    const dlg = PAGE_DIALOGS[openDialog];
+    if (!dlg) return;
     if (pickSlot >= 0) closePicker();
-    if (editorHome) editorHome.parent.insertBefore($('teamEditor'), editorHome.next);
-    $('teamDialog').classList.remove('is-open');
-    $('teamDialog').setAttribute('aria-hidden', 'true');
+    dlg.parts.forEach(id => {
+        const home = partHomes.get(id);
+        if (home) home.parent.insertBefore($(id), home.next);
+    });
+    $(dlg.box).classList.remove('is-open');
+    $(dlg.box).setAttribute('aria-hidden', 'true');
     document.body.classList.remove('dialog-open');
+    openDialog = '';
+}
+
+/* ---------- ELENCO DEGLI EFFETTI (come nel gioco) ----------
+   Tenendo premuto un nemico o un'unità sul campo si apre, sopra la striscia col drago e i riquadri,
+   l'elenco dei suoi effetti con la grafica del gioco (img/Battle img/battle_buff_list_*):
+   - nemico: Buff, Alterazioni di stato, Debuff, Altri effetti
+   - unità: Buff, Parametri attuali, Alterazioni di stato, Debuff, Altri effetti, Leader Skills, Extra Skills
+   Le frecce ai lati passano al nemico / all'unità prima o dopo; "Indietro" (o Esc) chiude.
+   Il contenuto si aggiorna da solo mentre la battaglia va avanti. */
+const BL_HEAD = { buffs: 0, ails: 1, debuffs: 2, other: 3, ls: 4, es: 5, params: 8 };
+// titoli (immagini battle_buff_list_headline_N.png in inglese, _it / _es / _fr / _zh / _ja nelle altre lingue)
+const BL_TITLES = {
+    buffs: { it: 'Buff', en: 'Buffs', es: 'Mejoras', fr: 'Bonus', 'zh-CN': '增益效果', ja: '強化効果' },
+    ails: { it: 'Alterazioni di stato', en: 'Status Ailments', es: 'Estados alterados', fr: "Altérations d'état", 'zh-CN': '异常状态', ja: '状態異常' },
+    debuffs: { it: 'Debuff', en: 'Debuffs', es: 'Penalizaciones', fr: 'Malus', 'zh-CN': '减益效果', ja: '弱体効果' },
+    other: { it: 'Altri effetti', en: 'Other Effects', es: 'Otros efectos', fr: 'Autres effets', 'zh-CN': '其他效果', ja: 'その他の効果' },
+    ls: { it: 'Abilità Leader', en: 'Leader Skills', es: 'Habilidad de líder', fr: 'Compétence de chef', 'zh-CN': '队长技能', ja: 'リーダースキル' },
+    es: { it: 'Abilità Extra', en: 'Extra Skills', es: 'Habilidad extra', fr: 'Compétence extra', 'zh-CN': '额外技能', ja: 'エクストラスキル' },
+    params: { it: 'Parametri attuali', en: 'Current Parameters', es: 'Parámetros actuales', fr: 'Paramètres actuels', 'zh-CN': '当前属性', ja: '現在のパラメータ' }
+};
+// scritte fisse dell'elenco, in tutte le lingue del sito
+const BLT = {
+    none: { it: 'Nessuno', en: 'None', es: 'Ninguno', fr: 'Aucun', 'zh-CN': '无', ja: 'なし' },
+    turn: { it: '{n} turno', en: '{n} turn', es: '{n} turno', fr: '{n} tour', 'zh-CN': '{n}回合', ja: '{n}ターン' },
+    turns: { it: '{n} turni', en: '{n} turns', es: '{n} turnos', fr: '{n} tours', 'zh-CN': '{n}回合', ja: '{n}ターン' },
+    guard: { it: 'In difesa (GUARD): metà danni', en: 'Guarding (GUARD): half damage', es: 'En guardia (GUARD): mitad de daño', fr: 'En garde (GUARD) : moitié des dégâts', 'zh-CN': '防御中（GUARD）：伤害减半', ja: 'ガード中（GUARD）：ダメージ半減' },
+    barrier: { it: 'Barriera {v}', en: 'Barrier {v}', es: 'Barrera {v}', fr: 'Barrière {v}', 'zh-CN': '护盾 {v}', ja: 'バリア {v}' },
+    vspark: { it: 'Danni Spark subiti +{v}%', en: 'Spark damage taken +{v}%', es: 'Daño Spark recibido +{v}%', fr: 'Dégâts Spark subis +{v} %', 'zh-CN': '受到的Spark伤害 +{v}%', ja: '被スパークダメージ +{v}%' },
+    vcrit: { it: 'Danni critici subiti +{v}%', en: 'Critical damage taken +{v}%', es: 'Daño crítico recibido +{v}%', fr: 'Dégâts critiques subis +{v} %', 'zh-CN': '受到的暴击伤害 +{v}%', ja: '被クリティカルダメージ +{v}%' },
+    velem: { it: 'Danni elementali subiti +{v}%', en: 'Elemental damage taken +{v}%', es: 'Daño elemental recibido +{v}%', fr: 'Dégâts élémentaires subis +{v} %', 'zh-CN': '受到的属性伤害 +{v}%', ja: '被属性ダメージ +{v}%' },
+    dot: { it: 'Danni a ogni turno', en: 'Damage over time', es: 'Daño por turno', fr: 'Dégâts à chaque tour', 'zh-CN': '每回合受到伤害', ja: '毎ターンダメージ' }
+};
+// stati alterati in tutte le lingue del sito (nell'elenco degli effetti)
+const BL_AILS = {
+    poison: { it: 'Veleno', en: 'Poison', es: 'Veneno', fr: 'Poison', 'zh-CN': '中毒', ja: '毒' },
+    weak: { it: 'Indebolimento', en: 'Weak', es: 'Debilidad', fr: 'Faiblesse', 'zh-CN': '虚弱', ja: '衰弱' },
+    sick: { it: 'Stordimento', en: 'Sick', es: 'Enfermedad', fr: 'Maladie', 'zh-CN': '疾病', ja: '病気' },
+    injury: { it: 'Ferita', en: 'Injury', es: 'Herida', fr: 'Blessure', 'zh-CN': '受伤', ja: '負傷' },
+    curse: { it: 'Maledizione', en: 'Curse', es: 'Maldición', fr: 'Malédiction', 'zh-CN': '诅咒', ja: '呪い' },
+    paralysis: { it: 'Paralisi', en: 'Paralysis', es: 'Parálisis', fr: 'Paralysie', 'zh-CN': '麻痹', ja: '麻痺' }
+};
+const blAil = k => (BL_AILS[k] ? tx(BL_AILS[k]) : ailName(k));
+// nome dei file nelle altre lingue (cinese = _zh)
+const langFile = l => (l === 'zh-CN' ? 'zh' : l);
+const BL_LANGS = ['it', 'es', 'fr', 'zh-CN', 'ja'];
+let blCur = null;          // { kind: 'enemy' | 'unit', i }
+let blTimer = 0;
+let blHtml = '';
+let blHold = null;         // pressione lunga in corso sul campo
+let blSkipClick = false;   // dopo la pressione lunga non si sceglie il bersaglio
+
+function blTurns(n) {
+    if (!n || n >= 900) return '';
+    return tx(n === 1 ? BLT.turn : BLT.turns, { n });
+}
+function blIcon(ic) {
+    if (!ic || !ICON_SHEETS[ic[0]]) return '<span class="bl-ic is-none"></span>';
+    const [sheet, c, r] = ic;
+    const sh = ICON_SHEETS[sheet];
+    return `<span class="bl-ic" style="background-image:url('${BATTLE_IMG_DIR}${sh.src}');background-size:calc(${sh.cols} * var(--ic)) calc(${sh.rows} * var(--ic));background-position:calc(${-c} * var(--ic)) calc(${-r} * var(--ic))"></span>`;
+}
+function blHead(key) {
+    const l = lang();
+    const label = tx(BL_TITLES[key]);
+    const file = `battle_buff_list_headline_${BL_HEAD[key]}${BL_LANGS.includes(l) ? '_' + langFile(l) : ''}.png`;
+    return `<img class="bl-h" src="${BATTLE_IMG_DIR}${file}" alt="${esc(label)}" title="${esc(label)}" draggable="false">`;
+}
+const blTr = () => (fxIt() ? 'notranslate' : '');   // testi in italiano: Google non li tocca
+const blNone = () => `<p class="bl-none notranslate">${esc(tx(BLT.none))}</p>`;
+function blList(items, cls) {
+    const seen = new Set();
+    const list = items.filter(it => it && it.text && !seen.has(it.text + '|' + (it.turns || '')) && seen.add(it.text + '|' + (it.turns || '')));
+    if (!list.length) return blNone();
+    return `<ul class="bl-list ${cls || ''} ${blTr()}">${list.map(it => `<li>${blIcon(it.ic)}<span class="bl-t"><span class="${it.fixed ? 'notranslate' : ''}">${esc(it.text)}</span>${it.turns ? ` <em class="notranslate">${esc(it.turns)}</em>` : ''}</span></li>`).join('')}</ul>`;
+}
+function blSkill(icon, u, key) {
+    const name = skillName(u, key);
+    const d = skillDesc(u, key);
+    if (!name && !d.text) return '';
+    return `<div class="bl-skill"><div class="bl-skill-h"><img src="${BATTLE_IMG_DIR}${icon}" alt="" draggable="false"><b class="notranslate">${esc(name || unitName(u))}</b></div>${d.text ? `<p class="${d.localized || lang() === 'en' ? 'notranslate' : ''}">${esc(d.text)}</p>` : ''}</div>`;
+}
+
+// tutti quelli che si possono guardare con le frecce: prima i nemici, poi le unità della squadra
+function blOrder() {
+    const out = [];
+    enemies.forEach((e, i) => { if (e && !e.dead) out.push({ kind: 'enemy', i }); });
+    actors.forEach((a, i) => { if (a) out.push({ kind: 'unit', i }); });
+    return out;
+}
+const blWho = c => (c && (c.kind === 'enemy' ? enemies[c.i] : actors[c.i])) || null;
+
+function blEnemyHtml(e) {
+    const ails = Object.keys(e.ails || {}).map(k => ({ ic: ailIcon(k), text: blAil(k), fixed: true, turns: blTurns(e.ails[k]) }));
+    const debuffs = (e.debuffs || []).map(d => ({ ic: STAT_DOWN[d.stat], text: `${d.stat.toUpperCase()} −${d.v}%`, turns: blTurns(d.turns) }));
+    const vl = e.vuln || {};
+    if (vl.spark) debuffs.push({ ic: ['a', 13, 7], text: tx(BLT.vspark, { v: vl.spark.v }), fixed: true, turns: blTurns(vl.spark.turns) });
+    if (vl.crit) debuffs.push({ ic: ['a', 5, 11], text: tx(BLT.vcrit, { v: vl.crit.v }), fixed: true, turns: blTurns(vl.crit.turns) });
+    if (vl.elem) debuffs.push({ ic: ['a', 6, 11], text: tx(BLT.velem, { v: vl.elem.v }), fixed: true, turns: blTurns(vl.elem.turns) });
+    if (e.dot) debuffs.push({ ic: ['a', 5, 6], text: tx(BLT.dot), fixed: true, turns: blTurns(e.dot.turns) });
+    return `<div class="bl-cols">
+        <div class="bl-col">${blHead('buffs')}${blNone()}</div>
+        <div class="bl-col">
+            <div class="bl-sec">${blHead('ails')}${blList(ails)}</div>
+            <div class="bl-sec">${blHead('debuffs')}${blList(debuffs)}</div>
+        </div>
+    </div>
+    <div class="bl-wide">${blHead('other')}${blNone()}</div>`;
+}
+
+function blUnitHtml(j) {
+    const a = actors[j];
+    const buffs = [];
+    if (a.dead) buffs.push({ ic: null, text: 'KO' });
+    if (a.guarding) buffs.push({ ic: ['a', 8, 8], text: tx(BLT.guard), fixed: true });
+    (a.buffs || []).forEach(b => { if (b.turns > 0) buffs.push({ ic: fxIcons(b.f, a)[0], text: fxLabel(b.f), turns: blTurns(b.turns) }); });
+    if (a.shield && a.shield.hp > 0) buffs.push({ ic: a.shield.els && a.shield.els.length ? ['a', elIdx(a.shield.els[0]), 8] : ['a', 7, 11], text: tx(BLT.barrier, { v: `${fmt(a.shield.hp)}/${fmt(a.shield.max)}` }), fixed: true });
+    const ails = Object.keys(a.ails || {}).map(k => ({ ic: ailIcon(k), text: blAil(k), fixed: true, turns: blTurns(a.ails[k]) }));
+    const debuffs = (a.debuffs || []).map(d => ({ ic: STAT_DOWN[d.stat], text: `${d.stat.toUpperCase()} −${d.v}%`, turns: blTurns(d.turns) }));
+    // altri effetti: quelli sempre attivi (abilità leader, amico, extra skill) che adesso valgono per questa unità
+    const other = a.dead ? [] : passiveSources(j).filter(x => !FX_SHOW_ONLY.includes(x.f.k) && condOk(x.f, j, x.src)).map(x => ({ ic: fxIcons(x.f, a)[0], text: fxLabel(x.f) }));
+    const st = unitFinal(j).final;
+    const params = `<table class="bl-params notranslate"><tr><th>HP</th><td>:</td><td>${fmt(Math.max(0, Math.round(a.hp)))}/${fmt(a.maxHp)}</td></tr>` +
+        ['atk', 'def', 'rec'].map(k => `<tr><th>${k.toUpperCase()}</th><td>:</td><td>${fmt(st[k])}</td></tr>`).join('') + '</table>';
+    const ls = [[team.leader, 'battle_leader_skill_icon.png'], [team.friend, 'battle_friend_skill_icon.png']]
+        .map(([k, icon]) => { const s = k >= 0 && team.slots[k] && unitById.get(team.slots[k].id); return s ? blSkill(icon, s, 'ls') : ''; }).join('');
+    const es = blSkill('battle_extra_skill_icon.png', a.u, 'extra');
+    return `<div class="bl-cols">
+        <div class="bl-col">${blHead('buffs')}${blList(buffs)}</div>
+        <div class="bl-col">
+            <div class="bl-sec">${blHead('params')}${params}</div>
+            <div class="bl-sec">${blHead('ails')}${blList(ails)}</div>
+            <div class="bl-sec">${blHead('debuffs')}${blList(debuffs)}</div>
+        </div>
+    </div>
+    <div class="bl-wide">${blHead('other')}${blList(other, 'is-two')}</div>
+    <div class="bl-wide">${blHead('ls')}${ls || blNone()}</div>
+    <div class="bl-wide">${blHead('es')}${es || blNone()}</div>`;
+}
+
+function renderBuffList() {
+    const box = $('buffList');
+    const who = blWho(blCur);
+    if (!who || (blCur.kind === 'enemy' && who.dead)) { closeBuffList(); return; }
+    const isEnemy = blCur.kind === 'enemy';
+    box.classList.toggle('is-enemy', isEnemy);
+    box.classList.toggle('is-unit', !isEnemy);
+    $('blName').textContent = unitName(who.u);
+    $('blElem').style.setProperty('--i', Math.max(0, ELEMENTS.indexOf(isEnemy ? who.el : elementKey(who.u))));
+    const thumb = $('blThumb');
+    if (!isEnemy && who.u.image) { if (thumb.getAttribute('src') !== who.u.image) thumb.src = who.u.image; thumb.hidden = false; } else thumb.hidden = true;
+    const html = isEnemy ? blEnemyHtml(who) : blUnitHtml(blCur.i);
+    const body = $('blBody');
+    if (html !== blHtml) {
+        const top = body.scrollTop;
+        body.innerHTML = html;
+        body.scrollTop = top;
+        blHtml = html;
+    }
+    const n = blOrder().length;
+    $('blPrev').hidden = $('blNext').hidden = n < 2;
+    placeBlMark();
+}
+
+// mirino su chi stiamo guardando (come nel gioco)
+function placeBlMark() {
+    const mark = $('blMark');
+    const who = blWho(blCur);
+    if (!who || who.dead && blCur.kind === 'enemy') { mark.hidden = true; return; }
+    const b = blCur.kind === 'enemy' ? enemyBody(who) : unitBody(blCur.i);
+    mark.hidden = false;
+    mark.style.left = `${b.x.toFixed(1)}px`;
+    mark.style.top = `${b.y.toFixed(1)}px`;
+}
+
+function openBuffList(kind, i) {
+    blCur = { kind, i };
+    blHtml = '';
+    $('blBody').scrollTop = 0;
+    $('buffList').hidden = false;
+    $('bfScreen').classList.add('is-bl-open');
+    renderBuffList();
+    clearInterval(blTimer);
+    blTimer = setInterval(() => { if (blCur) renderBuffList(); }, 500);
+}
+
+function closeBuffList() {
+    blCur = null;
+    clearInterval(blTimer);
+    $('buffList').hidden = true;
+    $('blMark').hidden = true;
+    $('bfScreen').classList.remove('is-bl-open');
+}
+
+function stepBuffList(dir) {
+    const list = blOrder();
+    if (!list.length) { closeBuffList(); return; }
+    let k = list.findIndex(x => blCur && x.kind === blCur.kind && x.i === blCur.i);
+    k = ((k < 0 ? 0 : k + dir) % list.length + list.length) % list.length;
+    blCur = list[k];
+    blHtml = '';
+    $('blBody').scrollTop = 0;
+    renderBuffList();
+}
+
+// chi c'è sotto il dito (o il mouse): il nemico o l'unità più vicini, se abbastanza vicini
+function actorAt(clientX, clientY) {
+    const scene = $('teamScene');
+    const r = scene.getBoundingClientRect();
+    const x = clientX - r.left, y = clientY - r.top;
+    const W = r.width;
+    let best = null, bestD = 1;
+    const test = (kind, i, b) => {
+        const d = Math.hypot((x - b.x) / (W * 0.09), (y - b.y) / Math.max(W * 0.08, b.up * 0.65));
+        if (d < bestD) { bestD = d; best = { kind, i }; }
+    };
+    enemies.forEach((e, i) => { if (e && !e.dead) test('enemy', i, enemyBody(e)); });
+    actors.forEach((a, i) => { if (a) test('unit', i, unitBody(i)); });
+    return best;
 }
 
 /* ---------- scelta delle unità ---------- */
@@ -6213,11 +6492,13 @@ function choose(id) {
 /* ---------- avvio ---------- */
 async function start() {
     $('teamCards').innerHTML = `<p class="loading notranslate">${esc(tx(TT.loading))}</p>`;
-    const [raw, b] = await Promise.all([
+    const [raw, b, eu] = await Promise.all([
         fetch(UNITS_URL).then(r => r.json()).catch(() => []),
-        fetch(BATTLE_URL).then(r => (r.ok ? r.json() : {})).catch(() => ({}))
+        fetch(BATTLE_URL).then(r => (r.ok ? r.json() : {})).catch(() => ({})),
+        fetch(EUROPE_IMG_URL).then(r => (r.ok ? r.json() : {})).catch(() => ({}))
     ]);
     battle = b || {};
+    europeImg = { battle: (eu && eu.battle) || {}, full: (eu && eu.full) || {} };
     units = (raw || []).map(u => {
         u.id = String(u.realId);
         if (u.name) u.name = u.name.replace(/,/g, '');
@@ -6333,7 +6614,45 @@ function initEvents() {
         renderAll();
     });
     // campo: numeri dei posti vuoti; clic a sinistra = scegli il nemico più vicino
+    // tenendo premuto un nemico o un'unità: l'elenco dei suoi effetti (come nel gioco)
+    $('teamScene').addEventListener('pointerdown', e => {
+        blSkipClick = false;
+        if (e.button > 0 || e.target.closest('button')) return;
+        const x0 = e.clientX, y0 = e.clientY;
+        clearTimeout(blHold && blHold.timer);
+        blHold = {
+            x0, y0,
+            timer: setTimeout(() => {
+                blHold = null;
+                const who = actorAt(x0, y0);
+                if (!who) return;
+                blSkipClick = true;
+                openBuffList(who.kind, who.i);
+            }, LONG_PRESS)
+        };
+    });
+    const cancelHold = () => { if (blHold) { clearTimeout(blHold.timer); blHold = null; } };
+    $('teamScene').addEventListener('pointermove', e => { if (blHold && Math.hypot(e.clientX - blHold.x0, e.clientY - blHold.y0) > 12) cancelHold(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('teamScene').addEventListener(ev, cancelHold));
+    $('teamScene').addEventListener('contextmenu', e => e.preventDefault());
+    $('blBack').addEventListener('click', closeBuffList);
+    $('blPrev').addEventListener('click', () => stepBuffList(-1));
+    $('blNext').addEventListener('click', () => stepBuffList(1));
+    // niente "trascinamento" delle immagini delle unità (col mouse tenendo premuto)
+    $('teamScene').addEventListener('dragstart', e => e.preventDefault());
     $('teamScene').addEventListener('click', e => {
+        if (blSkipClick) { blSkipClick = false; return; }
+        // elenco degli effetti aperto: toccando un nemico o un'unità si guarda quello (il bersaglio non cambia)
+        if (blCur) {
+            const who = e.target.closest('button') ? null : actorAt(e.clientX, e.clientY);
+            if (who && (who.kind !== blCur.kind || who.i !== blCur.i)) {
+                blCur = who;
+                blHtml = '';
+                $('blBody').scrollTop = 0;
+                renderBuffList();
+            }
+            return;
+        }
         const b = e.target.closest('.scene-slot');
         if (b) { openPicker(+b.dataset.slot); return; }
         const r = $('teamScene').getBoundingClientRect();
@@ -6416,22 +6735,26 @@ function initEvents() {
     });
     $('pickClose').addEventListener('click', closePicker);
     $('picker').addEventListener('click', e => { if (e.target === $('picker')) closePicker(); });
-    // finestra "Cambio unità"
-    $('teamBtn').addEventListener('click', openTeamDialog);
-    $('teamDialogClose').addEventListener('click', closeTeamDialog);
-    $('teamDialogDone').addEventListener('click', closeTeamDialog);
-    $('teamDialog').addEventListener('click', e => { if (e.target === $('teamDialog')) closeTeamDialog(); });
-    // Esc: prima si chiude la scelta dell'unità, poi la finestra della squadra
+    // finestre "Cambio unità" e "Imposta nemici"
+    $('teamBtn').addEventListener('click', () => openPageDialog('team'));
+    $('enemyBtn').addEventListener('click', () => openPageDialog('enemy'));
+    ['teamDialogClose', 'teamDialogDone', 'enemyDialogClose', 'enemyDialogDone'].forEach(id => $(id).addEventListener('click', closePageDialog));
+    ['teamDialog', 'enemyDialog'].forEach(id => $(id).addEventListener('click', e => { if (e.target === $(id)) closePageDialog(); }));
+    // "Attaccano tutti" dalla finestra dei nemici: la finestra si chiude, così si vede la battaglia
+    $('attackAllBtn').addEventListener('click', () => { if (openDialog === 'enemy') closePageDialog(); });
+    // Esc: prima si chiude la scelta dell'unità, poi la finestra
     document.addEventListener('keydown', e => {
         if (e.key !== 'Escape') return;
         if (pickSlot >= 0) closePicker();
-        else closeTeamDialog();
+        else if (openDialog) closePageDialog();
+        else if (blCur) closeBuffList();
     });
     // la schermata si adatta alla finestra
     window.addEventListener('resize', sizeScreen);
     if ('ResizeObserver' in window) new ResizeObserver(sizeScreen).observe($('teamContent'));
     window.addEventListener('sitelanguagechange', () => {
         renderTexts();
+        if (blCur) { blHtml = ''; renderBuffList(); }
         renderCards();
         renderEditor();
         renderTotals();

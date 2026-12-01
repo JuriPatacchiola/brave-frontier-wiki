@@ -673,6 +673,11 @@ body {
     margin-right: 0;
 }
 
+/* cure sulla squadra: stesse cifre, verdi (img/Battle img/number/heal_badge_number.png) */
+.dmg.is-num.is-heal .dn {
+    background-image: url("../../img/Battle img/number/heal_badge_number.png");
+}
+
 @keyframes dmgPop {
     0% {
         opacity: 0;
@@ -1119,6 +1124,32 @@ body {
     .bf-name {
         max-width: calc(192 * var(--g));
     }
+
+    /* l'elenco della squadra si apre dal bottone "Cambio unità": sotto la battaglia non serve più
+       (resta la nota sui danni; quando la finestra è aperta l'elenco sta lì dentro) */
+    #teamListPanel > #teamListTitle,
+    #teamListPanel > #teamEditor {
+        display: none;
+    }
+
+    /* "Imp al massimo" sta nella finestra "Cambio unità", i nemici nella finestra "Imposta nemici" */
+    .team-toolbar > #impSwitch,
+    #enemyPanel {
+        display: none;
+    }
+
+    /* abilità ed effetti: si vedono tenendo premuto un'unità o un nemico sul campo (elenco degli effetti) */
+    #teamEffects {
+        display: none;
+    }
+}
+
+/* IMPOSTA NEMICI: stesso bottone di "Cambio unità", in alto a destra nel campo (sopra unità e numeri,
+   sotto la scritta della BB e la scena della BB) */
+.bf-team.bf-enemy {
+    left: calc(506 * var(--g));
+    top: calc(12 * var(--g));
+    z-index: 430;
 }
 
 /* vita del nemico: barra rossa dentro la cornice dorata del drago */
@@ -2762,6 +2793,11 @@ body.dialog-open .team-content {
     padding: 10px 14px;
 }
 
+/* "Imp al massimo" dentro la finestra "Cambio unità" */
+.team-dialog-body > #impSwitch {
+    margin-bottom: 10px;
+}
+
 .team-dialog-foot {
     display: flex;
     justify-content: flex-end;
@@ -2774,3 +2810,419 @@ body.dialog-open .team-content {
         padding: 8px 10px;
     }
 }
+
+/* --- TELEFONO: NIENTE ZOOM SUI CAMPI ---
+   Su iPhone, se un campo di testo o un menu a tendina ha la scritta più piccola di 16 pixel,
+   Safari ingrandisce la pagina appena lo tocchi (e resta ingrandita). Con 16 pixel non lo fa. */
+@media (hover: none), (max-width: 999.98px) {
+    .picker-filters input,
+    .picker-filters select,
+    .te-type,
+    .enemy-field select {
+        font-size: 16px;
+    }
+}
+
+/* --- ELENCO DEGLI EFFETTI (tenendo premuto un nemico o un'unità sul campo), grafica del gioco ---
+   img/Battle img: battle_buff_list_flame.png (cornice, 640x616 pixel del gioco), battle_buff_list_flame_enemy.png /
+   _party.png (striscia col drago e il nome), battle_buff_list_headline_N.png (titoli), battle_buff_list_arrow_*.png.
+   La cornice parte 4 pixel sopra la striscia col drago della battaglia (così il drago combacia) e arriva in fondo:
+   il bordo si allunga o si accorcia (border-image), il resto resta uguale. --g = 1 pixel del gioco. */
+.buff-list {
+    --ic: calc(26 * var(--g));
+    position: absolute;
+    inset: 0;
+    z-index: 470;
+    pointer-events: none;
+}
+
+.buff-list[hidden] {
+    display: none;
+}
+
+/* con l'elenco aperto i bottoni della striscia e del campo non si vedono (come nel gioco) */
+.bf-screen.is-bl-open .bf-team,
+.bf-screen.is-bl-open .bf-auto,
+.bf-screen.is-bl-open .bf-speed,
+.bf-screen.is-bl-open .bf-hp,
+.bf-screen.is-bl-open .bf-hptext,
+.bf-screen.is-bl-open #targetMark {
+    visibility: hidden;
+}
+
+/* "Indietro": bottone del gioco (img/Battle img/talk_tab_stamp_back_off.png, premuto _on) in alto a sinistra nel campo;
+   nelle altre lingue le stesse immagini con la scritta tradotta (_it, _es, _fr, _zh, _ja), un po' più larghe se serve */
+.bl-back {
+    position: absolute;
+    left: calc(2 * var(--g));
+    top: 0;
+    width: calc(112 * var(--g));
+    height: calc(88 * var(--g));
+    padding: 0;
+    border: 0;
+    background: url("../../img/Battle img/talk_tab_stamp_back_off.png") 0 0 / 100% 100% no-repeat;
+    cursor: pointer;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.bl-back:active {
+    background-image: url("../../img/Battle img/talk_tab_stamp_back_on.png");
+}
+
+.bl-back:hover,
+.bl-back:focus-visible {
+    filter: brightness(1.12);
+    outline: none;
+}
+
+.bl-back[data-lang="it"] {
+    width: calc(146 * var(--g));
+    background-image: url("../../img/Battle img/talk_tab_stamp_back_off_it.png");
+}
+
+.bl-back[data-lang="it"]:active {
+    background-image: url("../../img/Battle img/talk_tab_stamp_back_on_it.png");
+}
+
+.bl-back[data-lang="es"] {
+    width: calc(118 * var(--g));
+    background-image: url("../../img/Battle img/talk_tab_stamp_back_off_es.png");
+}
+
+.bl-back[data-lang="es"]:active {
+    background-image: url("../../img/Battle img/talk_tab_stamp_back_on_es.png");
+}
+
+.bl-back[data-lang="fr"] {
+    width: calc(134 * var(--g));
+    background-image: url("../../img/Battle img/talk_tab_stamp_back_off_fr.png");
+}
+
+.bl-back[data-lang="fr"]:active {
+    background-image: url("../../img/Battle img/talk_tab_stamp_back_on_fr.png");
+}
+
+.bl-back[data-lang="zh-CN"] {
+    background-image: url("../../img/Battle img/talk_tab_stamp_back_off_zh.png");
+}
+
+.bl-back[data-lang="zh-CN"]:active {
+    background-image: url("../../img/Battle img/talk_tab_stamp_back_on_zh.png");
+}
+
+.bl-back[data-lang="ja"] {
+    background-image: url("../../img/Battle img/talk_tab_stamp_back_off_ja.png");
+}
+
+.bl-back[data-lang="ja"]:active {
+    background-image: url("../../img/Battle img/talk_tab_stamp_back_on_ja.png");
+}
+
+/* sfondo più scuro con l'elenco aperto: il velo sta sopra lo sfondo e le sue animazioni,
+   sotto le unità e i nemici (che restano a colori pieni); le animazioni davanti si scuriscono anche loro */
+.scene-dim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: #000;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+}
+
+.bf-screen.is-bl-open .scene-dim {
+    opacity: 0.6;
+}
+
+/* le animazioni del dungeon davanti alle unità (luci, neve...) con l'elenco aperto non si vedono:
+   sul campo scurito i loro pezzi grandi diventerebbero dei rettangoli chiari sopra unità e nemici */
+.bf-screen.is-bl-open .scene-fx-front,
+.bf-screen.is-bl-open .scene-fx-front-add {
+    visibility: hidden;
+}
+
+/* le immagini delle unità non si "trascinano" col mouse */
+.team-scene img,
+.team-scene video {
+    -webkit-user-drag: none;
+    user-select: none;
+}
+
+/* sotto la cornice: striscia col drago, riquadri delle unità e OVERDRIVE si scuriscono (come nel gioco);
+   blocca anche i tocchi sui riquadri finché l'elenco è aperto */
+.bl-shade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(344 * var(--g));
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.65);
+    pointer-events: auto;
+}
+
+.bl-panel {
+    position: absolute;
+    left: 0;
+    top: calc(344 * var(--g));
+    width: calc(640 * var(--g));
+    height: calc(495 * var(--g));
+    box-sizing: border-box;
+    border-style: solid;
+    border-width: calc(100 * var(--g)) calc(22 * var(--g)) calc(22 * var(--g)) calc(22 * var(--g));
+    border-image-source: url("../../img/Battle img/battle_buff_list_flame.png");
+    border-image-slice: 100 22 22 22 fill;
+    border-image-width: 1;
+    border-image-repeat: stretch;
+    pointer-events: auto;
+}
+
+/* striscia col drago: nemico (riquadro scuro) o unità (riquadro dorato con la sua icona) */
+.bl-head {
+    position: absolute;
+    left: calc(-22 * var(--g));
+    top: calc(-100 * var(--g));
+    width: calc(640 * var(--g));
+    height: calc(136 * var(--g));
+    background: url("../../img/Battle img/battle_buff_list_flame_enemy.png") 0 0 / 100% 100% no-repeat;
+    pointer-events: none;
+}
+
+.buff-list.is-unit .bl-head {
+    background-image: url("../../img/Battle img/battle_buff_list_flame_party.png");
+}
+
+.bl-elem {
+    --u: var(--g);
+    --i: 0;
+    --sx: calc(38 + 27 * var(--i));
+    --sy: 920;
+    left: calc(36 * var(--g));
+    top: calc(60 * var(--g));
+    width: calc(25 * var(--g));
+    height: calc(25 * var(--g));
+}
+
+.buff-list.is-unit .bl-elem {
+    display: none;
+}
+
+.bl-name {
+    position: absolute;
+    left: calc(100 * var(--g));
+    top: calc(50 * var(--g));
+    max-width: calc(410 * var(--g));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #fff;
+    font-family: 'Arial Narrow', 'Segoe UI', sans-serif;
+    font-weight: 700;
+    font-size: calc(23 * var(--g));
+    line-height: calc(32 * var(--g));
+    text-shadow: calc(1.5 * var(--g)) calc(1.5 * var(--g)) 0 #000, calc(-1.5 * var(--g)) calc(-1.5 * var(--g)) 0 #000,
+        calc(1.5 * var(--g)) calc(-1.5 * var(--g)) 0 #000, calc(-1.5 * var(--g)) calc(1.5 * var(--g)) 0 #000;
+}
+
+.buff-list.is-unit .bl-name {
+    left: auto;
+    right: calc(132 * var(--g));
+    max-width: calc(380 * var(--g));
+    text-align: right;
+}
+
+.bl-thumb {
+    position: absolute;
+    left: calc(535 * var(--g));
+    top: calc(23 * var(--g));
+    width: calc(66 * var(--g));
+    height: calc(66 * var(--g));
+    object-fit: cover;
+}
+
+.bl-thumb[hidden] {
+    display: none;
+}
+
+/* contenuto: scorre dentro la cornice (come nel gioco), su fondo nero pieno così si legge bene */
+.bl-body {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: calc(4 * var(--g)) calc(12 * var(--g)) calc(10 * var(--g));
+    color: #fff;
+    font-family: 'Arial Narrow', 'Segoe UI', sans-serif;
+    font-weight: 700;
+    font-size: max(11px, calc(17 * var(--g)));
+    line-height: 1.35;
+    text-shadow: 0 1px 1px #000;
+    scrollbar-width: thin;
+    scrollbar-color: #d4af37 transparent;
+}
+
+.bl-body::-webkit-scrollbar {
+    width: 6px;
+}
+
+.bl-body::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.bl-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: calc(240 * var(--g));
+}
+
+.bl-col {
+    min-width: 0;
+    padding: calc(2 * var(--g)) calc(8 * var(--g)) calc(8 * var(--g));
+}
+
+.bl-col + .bl-col {
+    border-left: calc(2 * var(--g)) solid #8c7537;
+}
+
+.bl-sec + .bl-sec {
+    margin-top: calc(6 * var(--g));
+    padding-top: calc(6 * var(--g));
+    border-top: calc(2 * var(--g)) solid #8c7537;
+}
+
+.bl-wide {
+    padding: calc(8 * var(--g)) calc(6 * var(--g));
+    border-top: calc(2 * var(--g)) solid #8c7537;
+}
+
+.bl-h {
+    display: block;
+    width: calc(186 * var(--g));
+    height: calc(30 * var(--g));
+    margin: calc(2 * var(--g)) auto calc(8 * var(--g));
+}
+
+.bl-none {
+    margin: calc(4 * var(--g)) calc(8 * var(--g));
+}
+
+.bl-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.bl-list li {
+    display: flex;
+    align-items: center;
+    gap: calc(6 * var(--g));
+    margin: calc(5 * var(--g)) 0;
+}
+
+.bl-list.is-two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: calc(12 * var(--g));
+}
+
+.bl-ic {
+    flex: none;
+    width: var(--ic);
+    height: var(--ic);
+    background-repeat: no-repeat;
+}
+
+.bl-ic.is-none {
+    width: 0;
+}
+
+.bl-t {
+    min-width: 0;
+}
+
+.bl-t em {
+    font-style: normal;
+    color: #ffe14d;
+    white-space: nowrap;
+}
+
+.bl-params {
+    border-collapse: collapse;
+    margin: 0 auto calc(4 * var(--g));
+    font-size: max(12px, calc(19 * var(--g)));
+    letter-spacing: 0.03em;
+}
+
+.bl-params th {
+    text-align: left;
+    padding-right: calc(4 * var(--g));
+}
+
+.bl-params td {
+    padding: 0 calc(3 * var(--g));
+}
+
+.bl-skill {
+    margin: calc(4 * var(--g)) 0 calc(12 * var(--g));
+}
+
+.bl-skill-h {
+    display: flex;
+    align-items: center;
+    gap: calc(8 * var(--g));
+}
+
+.bl-skill-h img {
+    flex: none;
+    width: calc(32 * var(--g));
+    height: calc(32 * var(--g));
+}
+
+.bl-skill p {
+    margin: calc(6 * var(--g)) 0 0 calc(40 * var(--g));
+    font-weight: 500;
+    line-height: 1.45;
+}
+
+/* frecce ai lati: nemico / unità prima o dopo */
+.bl-arrow {
+    position: absolute;
+    top: calc(50% - 32 * var(--g));
+    z-index: 2;
+    width: calc(32 * var(--g));
+    height: calc(64 * var(--g));
+    padding: 0;
+    border: 0;
+    background: url("../../img/Battle img/battle_buff_list_arrow_l.png") center / 100% 100% no-repeat;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.bl-arrow.is-l {
+    left: calc(-22 * var(--g));
+}
+
+.bl-arrow.is-r {
+    right: calc(-22 * var(--g));
+    background-image: url("../../img/Battle img/battle_buff_list_arrow_r.png");
+}
+
+.bl-arrow.is-l:active {
+    background-image: url("../../img/Battle img/battle_buff_list_arrow_l_light.png");
+}
+
+.bl-arrow.is-r:active {
+    background-image: url("../../img/Battle img/battle_buff_list_arrow_r_light.png");
+}
+
+.bl-arrow[hidden] {
+    display: none;
+}
+
+.team-scene {
+    -webkit-touch-callout: none;
+}
+
