@@ -73,6 +73,8 @@
                         <div id="sceneFx" class="scene-hits"></div>
                     </div>
 
+                    <!-- cambia dungeon: accanto a "Imposta nemici", mette un altro sfondo del dungeon (su telefono) -->
+                    <button type="button" id="dungeonBtn" class="bf-team bf-dungeon notranslate">Cambia dungeon</button>
                     <!-- impostazioni dei nemici: in alto a destra nel campo, apre la finestra dei nemici (su telefono) -->
                     <button type="button" id="enemyBtn" class="bf-team bf-enemy notranslate">Imposta nemici</button>
 
@@ -164,12 +166,10 @@
                                 </select>
                             </label>
                             <button type="button" id="enemyRandom" class="team-btn notranslate">Nemici a caso</button>
-                            <button type="button" id="attackAllBtn" class="team-btn is-gold notranslate">Attaccano tutti</button>
                         </div>
-                        <label class="enemy-field is-wide">
-                            <span id="enemyLabel" class="notranslate">Nemico scelto</span>
-                            <select id="enemySelect" class="notranslate"></select>
-                        </label>
+                        <!-- tutti i nemici in campo, uno per riga: icona, numero e tendina per cambiare proprio quello -->
+                        <p id="enemyLabel" class="enemy-rows-title notranslate">Nemici in campo: scegli quale cambiare</p>
+                        <ol id="enemyRows" class="enemy-rows"></ol>
                     </div>
                 </section>
 

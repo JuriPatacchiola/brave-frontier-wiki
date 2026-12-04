@@ -1094,6 +1094,7 @@ body {
     letter-spacing: calc(0.3 * var(--g));
     text-transform: uppercase;
     text-align: center;
+    word-break: keep-all;   /* giapponese/cinese: si va a capo solo dove c'è lo spazio (ダンジョン / 変更) */
     text-shadow: calc(1.2 * var(--g)) calc(1.2 * var(--g)) 0 #0a1650, calc(-1.2 * var(--g)) calc(-1.2 * var(--g)) 0 #0a1650,
         calc(1.2 * var(--g)) calc(-1.2 * var(--g)) 0 #0a1650, calc(-1.2 * var(--g)) calc(1.2 * var(--g)) 0 #0a1650, 0 calc(2 * var(--g)) calc(2 * var(--g)) #000;
     cursor: pointer;
@@ -1132,8 +1133,10 @@ body {
         display: none;
     }
 
-    /* "Imp al massimo" sta nella finestra "Cambio unità", i nemici nella finestra "Imposta nemici" */
+    /* "Imp al massimo" sta nella finestra "Cambio unità", i nemici nella finestra "Imposta nemici",
+       lo sfondo si cambia col bottone "Cambia dungeon" in alto nel campo */
     .team-toolbar > #impSwitch,
+    .team-toolbar > #bgBtn,
     #enemyPanel {
         display: none;
     }
@@ -1148,6 +1151,13 @@ body {
    sotto la scritta della BB e la scena della BB) */
 .bf-team.bf-enemy {
     left: calc(506 * var(--g));
+    top: calc(12 * var(--g));
+    z-index: 430;
+}
+
+/* CAMBIA DUNGEON: stesso bottone, subito a sinistra di "Imposta nemici" */
+.bf-team.bf-dungeon {
+    left: calc(380 * var(--g));
     top: calc(12 * var(--g));
     z-index: 430;
 }
@@ -1866,6 +1876,70 @@ body {
 }
 
 .enemy-field select:focus-visible {
+    outline: none;
+    border-color: #d4af37;
+}
+
+/* nemici in campo: uno per riga (numero, icona e tendina per cambiarlo);
+   la riga dorata è il nemico mostrato nella striscia col drago */
+.enemy-rows-title {
+    margin: 4px 0 6px;
+    color: #bbb;
+    font-size: 0.82rem;
+}
+
+.enemy-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+}
+
+.enemy-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px;
+    border: 1px solid #333;
+    border-radius: 8px;
+    background: #1b1b1b;
+}
+
+.enemy-row.is-info {
+    border-color: #d4af37;
+}
+
+.er-num {
+    flex: none;
+    width: 1.4em;
+    text-align: center;
+    font-weight: bold;
+    color: #d4af37;
+}
+
+.er-thumb {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    object-fit: cover;
+    background: #000;
+}
+
+.er-select {
+    flex: 1 1 auto;
+    min-width: 0;
+    background: #222;
+    color: #fff;
+    border: 1px solid #555;
+    border-radius: 6px;
+    padding: 8px;
+    font: inherit;
+    font-size: 0.9rem;
+}
+
+.er-select:focus-visible {
     outline: none;
     border-color: #d4af37;
 }
@@ -2818,7 +2892,8 @@ body.dialog-open .team-content {
     .picker-filters input,
     .picker-filters select,
     .te-type,
-    .enemy-field select {
+    .enemy-field select,
+    .er-select {
         font-size: 16px;
     }
 }
@@ -2942,6 +3017,11 @@ body.dialog-open .team-content {
     visibility: hidden;
 }
 
+/* la striscia col drago della battaglia (TURN...) si scurisce da sola, senza velo sopra le unità */
+.bf-screen.is-bl-open .bf-banner {
+    filter: brightness(0.35);
+}
+
 /* le immagini delle unità non si "trascinano" col mouse */
 .team-scene img,
 .team-scene video {
@@ -2949,13 +3029,15 @@ body.dialog-open .team-content {
     user-select: none;
 }
 
-/* sotto la cornice: striscia col drago, riquadri delle unità e OVERDRIVE si scuriscono (come nel gioco);
-   blocca anche i tocchi sui riquadri finché l'elenco è aperto */
+/* sotto il campo: riquadri delle unità e OVERDRIVE si scuriscono (come nel gioco);
+   blocca anche i tocchi sui riquadri finché l'elenco è aperto.
+   Parte da dove finisce il campo (440): più in alto scurirebbe anche i piedi di unità e nemici
+   e si vedrebbe un rettangolo nero sopra di loro */
 .bl-shade {
     position: absolute;
     left: 0;
     right: 0;
-    top: calc(344 * var(--g));
+    top: calc(440 * var(--g));
     bottom: 0;
     background: rgba(0, 0, 0, 0.65);
     pointer-events: auto;

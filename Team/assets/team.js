@@ -4464,6 +4464,7 @@ const TT = {
     },
     imp: { it: 'Imp al massimo', en: 'Max imps', es: 'Imps al máximo', fr: 'Imps au max', 'zh-CN': 'Imp全满', ja: 'インプ最大' },
     changeBg: { it: 'Cambia sfondo', en: 'Change area', es: 'Cambiar fondo', fr: 'Changer de décor', 'zh-CN': '更换背景', ja: '背景を変更' },
+    changeDungeon: { it: 'Cambia dungeon', en: 'Change dungeon', es: 'Cambiar mazmorra', fr: 'Changer de donjon', 'zh-CN': '更换地下城', ja: 'ダンジョン 変更' },
     copyLink: { it: 'Copia link della squadra', en: 'Copy team link', es: 'Copiar enlace del equipo', fr: "Copier le lien de l'équipe", 'zh-CN': '复制队伍链接', ja: 'パーティのリンクをコピー' },
     copied: { it: 'Link copiato!', en: 'Link copied!', es: '¡Enlace copiado!', fr: 'Lien copié !', 'zh-CN': '已复制链接！', ja: 'リンクをコピーしました！' },
     clear: { it: 'Svuota', en: 'Clear', es: 'Vaciar', fr: 'Vider', 'zh-CN': '清空', ja: 'クリア' },
@@ -4487,7 +4488,7 @@ const TT = {
     enemies: { it: 'Nemici', en: 'Enemies', es: 'Enemigos', fr: 'Ennemis', 'zh-CN': '敌人', ja: '敵' },
     enemyCount: { it: 'Quanti', en: 'How many', es: 'Cuántos', fr: 'Combien', 'zh-CN': '数量', ja: '数' },
     randomEnemies: { it: 'Nemici a caso', en: 'Random enemies', es: 'Enemigos al azar', fr: 'Ennemis au hasard', 'zh-CN': '随机敌人', ja: 'ランダムな敵' },
-    targetEnemy: { it: 'Cambia il nemico mostrato nella striscia con il drago', en: 'Change the enemy shown in the dragon banner' },
+    enemyRows: { it: 'Nemici in campo: scegli quale cambiare', en: 'Enemies on the field: choose which one to change', es: 'Enemigos en el campo: elige cuál cambiar', fr: 'Ennemis sur le terrain : choisis lequel changer', 'zh-CN': '场上的敌人：选择要更换哪一个', ja: 'フィールドの敵：変更する敵を選んでください' },
     teamList: { it: 'La tua squadra', en: 'Your team', es: 'Tu equipo', fr: 'Ton équipe', 'zh-CN': '你的队伍', ja: 'あなたのパーティ' },
     autoLabel: { it: 'AUTO', en: 'AUTO', es: 'AUTO', fr: 'AUTO', 'zh-CN': '自动', ja: 'オート' },
     changeUnits: { it: 'Cambio unità', en: 'Change units', es: 'Cambiar unidades', fr: 'Changer les unités', 'zh-CN': '更换单位', ja: 'ユニット変更' },
@@ -4502,7 +4503,6 @@ const TT = {
     done: { it: 'Fatto', en: 'Done', es: 'Listo', fr: 'Terminé', 'zh-CN': '完成', ja: '完了' },
     closeWin: { it: 'Chiudi', en: 'Close', es: 'Cerrar', fr: 'Fermer', 'zh-CN': '关闭', ja: '閉じる' },
     auto: { it: 'Attacco automatico a ogni turno', en: 'Automatic attack every turn' },
-    attackAll: { it: 'Attaccano tutti', en: 'All attack', es: 'Atacan todos', fr: 'Tous attaquent', 'zh-CN': '全员攻击', ja: '全員で攻撃' },
     attackHint: { it: "Clic = attacco. Con la barra BB piena: trascina verso l'alto per la BB", en: 'Click = attack. With a full BB gauge: drag up for the BB' },
     battleHint: { it: "Clicca su un riquadro: l'unità va verso un nemico a caso e lo attacca. Se clicchi un nemico compare il mirino e tutti attaccano quello; clicca di nuovo sullo stesso nemico (o in un punto vuoto del campo) per togliere il mirino. Ogni unità attacca una volta per turno; quando tutte hanno attaccato comincia il turno dopo. I colpi riempiono la barra BB: quando è piena il riquadro si illumina e trascinandolo verso l'alto l'unità fa la BB. Se aspetti, la barra si riempie una seconda volta (dorata) per la SBB. Dal nemico colpito escono i cristalli di battaglia (riempiono la barra BB di chi ha colpito) e a volte quelli di cura. Più unità che colpiscono insieme fanno Spark. Tenendo premuto un riquadro vedi in alto le sue BB, SBB e UBB; trascinandolo verso il BASSO l'unità si mette in difesa (GUARD): per quel turno prende metà danni. Quando la barra OVERDRIVE in basso è piena, le unità che hanno la UBB (con la barra dorata piena) fanno la UBB. AUTO: attaccano da sole e usano anche le BB.", en: 'Click a card: the unit goes to a random enemy and attacks it. Click an enemy to show the target mark and everyone attacks that one; click the same enemy again (or an empty spot on the field) to remove the mark. Each unit attacks once per turn; when all have attacked the next turn begins. Hits fill the BB gauge: when it is full the card lights up and dragging it up makes the unit use its BB. If you wait, the gauge fills a second time (gold) for the SBB. The hit enemy drops battle crystals (they fill the BB gauge of the attacker) and sometimes heart crystals. Several units hitting together make Sparks. Holding a card shows its BB, SBB and UBB at the top; dragging it DOWN makes the unit guard (GUARD): it takes half damage that turn. When the OVERDRIVE gauge at the bottom is full, units with a UBB (and a full gold gauge) use their UBB. AUTO: they attack by themselves and also use their BBs.' },
     dmgNote: { it: 'Danni indicativi con tutti gli effetti delle abilità: ATK attuale − DEF del nemico ÷ 3, × elemento (×1,5 se il nemico è debole, + i danni elementali in più; ×0,75 se lo resiste), × critico (×1,5 + i danni critici in più), × Spark (×1,5 + i danni Spark in più), × BB (+ l\'ATK della BB). I nemici fanno colpi critici (10%) e a volte danno stati alterati o abbassano ATK/DEF/REC: le abilità che li annullano funzionano davvero.', en: "Indicative damage with every skill effect: current ATK − enemy DEF ÷ 3, × element (×1.5 if the enemy is weak, + extra elemental damage; ×0.75 if it resists), × critical (×1.5 + extra critical damage), × Spark (×1.5 + extra Spark damage), × BB (+ BB ATK). Enemies land critical hits (10%) and sometimes inflict status ailments or lower ATK/DEF/REC: skills that negate them really work." },
@@ -4757,6 +4757,12 @@ function defaultType(u) {
 }
 
 /* ---------- scena di battaglia ---------- */
+// un altro dungeon a caso (mai lo stesso di adesso)
+function otherBackground() {
+    const list = arenaBackgrounds.filter(src => src !== team.bg);
+    return list.length ? list[Math.floor(Math.random() * list.length)] : '';
+}
+
 function setBackground(src) {
     team.bg = src || arenaBackgrounds[Math.floor(Math.random() * arenaBackgrounds.length)];
     $('teamScene').style.backgroundImage = `url("${team.bg}")`;
@@ -5274,15 +5280,39 @@ function buildEnemyList() {
         .sort((a, b) => order(elementKey(a)) - order(elementKey(b)) || unitName(a).localeCompare(unitName(b)));
 }
 
-function renderEnemySelect() {
-    const sel = $('enemySelect');
-    sel.innerHTML = ELEMENTS.map(el => {
+// tendina con tutti i nemici divisi per elemento (uguale per ogni riga: si prepara una volta per lingua)
+let enemyOpts = { lang: '', html: '' };
+function enemyOptionsHtml() {
+    const l = lang();
+    if (enemyOpts.lang === l && enemyOpts.html) return enemyOpts.html;
+    const html = ELEMENTS.map(el => {
         const list = enemyList.filter(u => elementKey(u) === el);
         if (!list.length) return '';
         return `<optgroup label="${esc(siteT('element.' + el, el))}">${list.map(u => `<option value="${esc(u.id)}">${esc(unitName(u))}</option>`).join('')}</optgroup>`;
     }).join('');
-    const t = enemies[infoIdx];
-    if (t) sel.value = t.id;
+    enemyOpts = { lang: l, html };
+    return html;
+}
+
+// i nemici in campo, uno per riga: numero, icona e tendina per cambiare proprio quel nemico
+function renderEnemyRows() {
+    const box = $('enemyRows');
+    if (!box) return;
+    const opts = enemyOptionsHtml();
+    box.innerHTML = enemies.map((e, i) => `<li class="enemy-row" data-i="${i}">
+        <span class="er-num">${i + 1}</span>
+        <img class="er-thumb" src="${esc(e.u.image || '')}" alt="" draggable="false">
+        <select class="er-select notranslate" data-i="${i}" aria-label="${i + 1}. ${esc(unitName(e.u))}">${opts}</select>
+    </li>`).join('');
+    box.querySelectorAll('.er-select').forEach(sel => { sel.value = enemies[+sel.dataset.i].id; });
+    markEnemyRows();
+}
+
+// riga dorata = nemico mostrato nella striscia col drago
+function markEnemyRows() {
+    const box = $('enemyRows');
+    if (!box) return;
+    box.querySelectorAll('.enemy-row').forEach(r => r.classList.toggle('is-info', +r.dataset.i === infoIdx));
 }
 
 function randomEnemyId(not) {
@@ -5326,7 +5356,7 @@ function setEnemies(ids) {
     infoIdx = 0;
     team.enemies = enemies.map(e => e.id);
     $('enemyCount').value = String(Math.max(1, enemies.length));
-    if (enemies[0]) $('enemySelect').value = enemies[0].id;
+    renderEnemyRows();
     updateTargetInfo();
     layoutScene();
     saveUrl();
@@ -5346,7 +5376,6 @@ function setTarget(i) {
 function showEnemyInfo(i) {
     if (!enemies[i]) return;
     infoIdx = i;
-    $('enemySelect').value = enemies[i].id;
     updateTargetInfo();
 }
 
@@ -5362,6 +5391,7 @@ function pickTarget(anyEnemy) {
 // striscia con il drago: elemento, nome e vita del nemico scelto (o dell'ultimo colpito)
 function updateTargetInfo() {
     const e = enemies[infoIdx];
+    markEnemyRows();
     const elem = $('targetElem');
     if (!e) {
         $('targetName').textContent = '';
@@ -6134,8 +6164,7 @@ function renderTexts() {
     $('enemyTitle').textContent = tx(TT.enemies);
     $('enemyCountLabel').textContent = tx(TT.enemyCount);
     $('enemyRandom').textContent = tx(TT.randomEnemies);
-    $('enemyLabel').textContent = tx(TT.targetEnemy);
-    $('enemyLabel').className = txClass(TT.targetEnemy);
+    $('enemyLabel').textContent = tx(TT.enemyRows);
     $('teamListTitle').textContent = tx(TT.teamList);
     $('autoBtn').title = tx(TT.auto);
     // AUTO nella lingua del sito (giapponese e cinese hanno la loro immagine, vedi team.css)
@@ -6153,11 +6182,11 @@ function renderTexts() {
     $('blBack').title = tx(TT.back);
     $('blPrev').setAttribute('aria-label', tx(TT.prev));
     $('blNext').setAttribute('aria-label', tx(TT.next));
+    $('dungeonBtn').textContent = tx(TT.changeDungeon);
     $('enemyBtn').textContent = tx(TT.enemySettings);
     $('enemyDialogTitle').textContent = tx(TT.enemySettings);
     $('enemyDialogDone').textContent = tx(TT.done);
     $('enemyDialogClose').setAttribute('aria-label', tx(TT.closeWin));
-    $('attackAllBtn').textContent = tx(TT.attackAll);
     $('battleHint').textContent = tx(TT.battleHint);
     $('battleHint').className = 'battle-hint ' + txClass(TT.battleHint);
     $('dmgNote').textContent = tx(TT.dmgNote);
@@ -6370,7 +6399,12 @@ function renderBuffList() {
     $('blName').textContent = unitName(who.u);
     $('blElem').style.setProperty('--i', Math.max(0, ELEMENTS.indexOf(isEnemy ? who.el : elementKey(who.u))));
     const thumb = $('blThumb');
-    if (!isEnemy && who.u.image) { if (thumb.getAttribute('src') !== who.u.image) thumb.src = who.u.image; thumb.hidden = false; } else thumb.hidden = true;
+    // icona di chi stiamo guardando nel riquadro a destra (anche per i nemici, così non resta un rettangolo vuoto)
+    const src = who.u.image || '';
+    if ((thumb.getAttribute('src') || '') !== src) {
+        thumb.hidden = !src;
+        if (src) thumb.src = src; else thumb.removeAttribute('src');
+    }
     const html = isEnemy ? blEnemyHtml(who) : blUnitHtml(blCur.i);
     const body = $('blBody');
     if (html !== blHtml) {
@@ -6521,7 +6555,7 @@ async function start() {
     $('impToggle').checked = team.imp;
     setBackground(team.bg);
     buildEnemyList();
-    renderEnemySelect();
+    renderEnemyRows();
     sizeScreen();
     setEnemies(team.enemies);
     renderTexts();
@@ -6636,6 +6670,7 @@ function initEvents() {
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('teamScene').addEventListener(ev, cancelHold));
     $('teamScene').addEventListener('contextmenu', e => e.preventDefault());
     $('blBack').addEventListener('click', closeBuffList);
+    $('blThumb').addEventListener('error', () => { $('blThumb').hidden = true; });
     $('blPrev').addEventListener('click', () => stepBuffList(-1));
     $('blNext').addEventListener('click', () => stepBuffList(1));
     // niente "trascinamento" delle immagini delle unità (col mouse tenendo premuto)
@@ -6666,14 +6701,22 @@ function initEvents() {
         setTarget(best);   // nessun nemico vicino al clic: il mirino si toglie
     });
     // nemici
-    $('enemySelect').addEventListener('change', e => {
+    // cambia solo il nemico di quella riga (se c'era il mirino resta dov'era; la striscia mostra il nuovo nemico)
+    $('enemyRows').addEventListener('change', e => {
+        const sel = e.target.closest('.er-select');
+        if (!sel) return;
+        const i = +sel.dataset.i;
         const ids = enemies.map(x => x.id);
-        const keep = Math.max(0, infoIdx), wasTarget = targetIdx === infoIdx;
-        ids[keep] = e.target.value;
+        const tgt = targetIdx;
+        ids[i] = sel.value;
         setEnemies(ids);
-        showEnemyInfo(Math.min(keep, enemies.length - 1));
-        if (wasTarget) setTarget(Math.min(keep, enemies.length - 1));
+        if (tgt >= 0 && tgt < enemies.length) setTarget(tgt);
+        showEnemyInfo(Math.min(i, enemies.length - 1));
+        const again = $('enemyRows').querySelector(`.er-select[data-i="${i}"]`);
+        if (again && !matchMedia('(hover: none)').matches) again.focus();
     });
+    // icona che non si carica: resta il riquadro scuro
+    $('enemyRows').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
     $('enemyCount').addEventListener('change', e => {
         const n = +e.target.value;
         const ids = enemies.map(x => x.id).slice(0, n);
@@ -6690,9 +6733,9 @@ function initEvents() {
     // velocità della battaglia: x1 -> x2 -> x3 -> x1 (resta salvata su questo dispositivo)
     $('speedBtn').addEventListener('click', () => setSpeed(speed % SPEEDS.length + 1));
     setSpeed(speed);
-    $('attackAllBtn').addEventListener('click', () => attackAll(false));
     $('impToggle').addEventListener('change', e => { team.imp = e.target.checked; renderAll(); });
-    $('bgBtn').addEventListener('click', () => setBackground(''));
+    $('bgBtn').addEventListener('click', () => setBackground(otherBackground()));
+    $('dungeonBtn').addEventListener('click', () => setBackground(otherBackground()));
     $('clearBtn').addEventListener('click', () => {
         team.slots = [null, null, null, null, null, null];
         team.leader = team.friend = -1;
@@ -6740,8 +6783,6 @@ function initEvents() {
     $('enemyBtn').addEventListener('click', () => openPageDialog('enemy'));
     ['teamDialogClose', 'teamDialogDone', 'enemyDialogClose', 'enemyDialogDone'].forEach(id => $(id).addEventListener('click', closePageDialog));
     ['teamDialog', 'enemyDialog'].forEach(id => $(id).addEventListener('click', e => { if (e.target === $(id)) closePageDialog(); }));
-    // "Attaccano tutti" dalla finestra dei nemici: la finestra si chiude, così si vede la battaglia
-    $('attackAllBtn').addEventListener('click', () => { if (openDialog === 'enemy') closePageDialog(); });
     // Esc: prima si chiude la scelta dell'unità, poi la finestra
     document.addEventListener('keydown', e => {
         if (e.key !== 'Escape') return;
@@ -6759,7 +6800,7 @@ function initEvents() {
         renderEditor();
         renderTotals();
         renderAdvice();
-        renderEnemySelect();
+        renderEnemyRows();
         updateTargetInfo();
         if (pickSlot >= 0) renderPicker(true);
         $('pickElements').querySelectorAll('[data-el]').forEach(b => { b.textContent = siteT('element.' + b.dataset.el, b.dataset.el); });

@@ -1432,9 +1432,7 @@ function openModal(u, options = {}) {
     }
 
     const currentLang = getCurrentLang();
-    let localizedTexts = u.textData?.[currentLang] || u.textData?.['en'] || {
-        summonQuote: u.summonQuote, fusionQuote: u.fusionQuote, evolveQuote: u.evolveQuote, lore: u.lore
-    };
+    const localizedTexts = unitTexts(u, currentLang);
 
     const modalNameEl = document.getElementById('modalName');
     if (modalNameEl) {
@@ -3623,14 +3621,26 @@ function setupFullArtEvocationFx(unit) {
     }
 }
 
+// frasi e storia dell'unità nella lingua del sito; se in quella lingua un testo manca ancora,
+// si usa quello inglese (poi l'italiano), così non resta "---" dove il testo esiste
+function unitTexts(u, lang) {
+    const td = (u && u.textData) || {};
+    const old = { summonQuote: u && u.summonQuote, fusionQuote: u && u.fusionQuote, evolveQuote: u && u.evolveQuote, lore: '' };
+    const pick = key => {
+        for (const src of [td[lang], td.en, td.it, lang === 'en' ? old : null]) {
+            const v = String((src && src[key]) || '').trim();
+            if (v && v !== '---') return v;
+        }
+        return '';
+    };
+    return { summonQuote: pick('summonQuote'), fusionQuote: pick('fusionQuote'), evolveQuote: pick('evolveQuote'), lore: pick('lore') };
+}
+
 function getFullArtQuoteData() {
     const unit = currentUnitOpen;
     if (!unit) return { summon: '', fusion: '' };
-    const lang = getCurrentLang();
-    const localized = unit.textData && (unit.textData[lang] || unit.textData.en || unit.textData.it);
-    const summon = localized?.summonQuote ?? (lang === 'en' ? unit.summonQuote : '');
-    const fusion = localized?.fusionQuote ?? (lang === 'en' ? unit.fusionQuote : '');
-    return { summon: String(summon || '').trim(), fusion: String(fusion || '').trim() };
+    const texts = unitTexts(unit, getCurrentLang());
+    return { summon: texts.summonQuote, fusion: texts.fusionQuote };
 }
 
 function renderFullArtQuote() {
