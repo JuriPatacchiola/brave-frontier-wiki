@@ -427766,9 +427766,9 @@
       }
     },
     "animations": {
-      "default": "../video/Hadaron-the-Immortal-default.webm",
-      "idle": "../video/Hadaron-the-Immortal-idle.webm",
-      "atk": "../video/Hadaron-the-Immortal-atk.webm"
+      "default": "../video/Greek/Hadaron/Hadaron the Immortal/Hadaron-the-Immortal-default.webm",
+      "idle": "../video/Greek/Hadaron/Hadaron the Immortal/Hadaron-the-Immortal-idle.webm",
+      "atk": "../video/Greek/Hadaron/Hadaron the Immortal/Hadaron-the-Immortal-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -433699,9 +433699,9 @@
       }
     },
     "animations": {
-      "default": "../video/aurelia/Aurelia the Ascended/Aurelia-the-Ascended-default.webm",
-      "idle": "../video/aurelia/Aurelia the Ascended/Aurelia-the-Ascended-idle.webm",
-      "atk": "../video/aurelia/Aurelia the Ascended/Aurelia-the-Ascended-atk.webm"
+      "default": "../video/Greek/aurelia/Aurelia the Ascended/Aurelia-the-Ascended-default.webm",
+      "idle": "../video/Greek/aurelia/Aurelia the Ascended/Aurelia-the-Ascended-idle.webm",
+      "atk": "../video/Greek/aurelia/Aurelia the Ascended/Aurelia-the-Ascended-atk.webm"
     },
     "effects": {
       "atk": "",
