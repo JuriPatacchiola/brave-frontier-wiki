@@ -3105,6 +3105,7 @@ const GUIDES = {
 };
 
 const samCache = new Map();
+const samReady = new Map();      // animazioni .sam già caricate (per sapere subito quanto durano)
 // path = cartella dentro img/Battle img, per esempio 'Guard/GuardSlideMotion' o 'BB/BraveBurstCutin'
 function loadSam(path) {
     if (!samCache.has(path)) {
@@ -3124,6 +3125,7 @@ function loadSam(path) {
                 }))).then(pics => {
                     anim.pics = pics;
                     anim.add = isAdd;          // le cartelle "Add" sono luci: si sommano a quello che c'è sotto
+                    samReady.set(path, anim);
                     return anim;
                 });
             })
@@ -4281,10 +4283,28 @@ function ubbHitFrames(t, plan) {
 
 // una parte della UBB che fa danni (più colpi, oppure un colpo solo che non è "100%")
 const ubbDamageSeg = sg => !!sg && (sg.length > 1 || (!!sg[0] && sg[0][1] < 100 && sg[0][0] > 0));
+const UBB_INTRO_MAX = 15;     // fotogrammi al massimo tra l'inizio (raggi, sfondo scuro) e il primo effetto vero
+const UBB_GAP_MAX = 4;        // fotogrammi al massimo senza nessun effetto in movimento: i "buchi" più lunghi si tolgono
+const UBB_TAIL_MAX = 45;      // fotogrammi al massimo di sfondo dopo l'ultimo effetto vero
 
-// parte la sequenza della UBB del gioco. Ritorna { hitFrames, end } (end = fotogramma in cui finisce) oppure null
-// - parte SUBITO: nel gioco i primi fotogrammi sono il movimento speciale dell'unità (che qui non c'è),
-//   quindi la sequenza viene anticipata fino al primo effetto (o al primo colpo)
+// quanti fotogrammi (30 al secondo) resta visibile un effetto
+function ubbFxFrames(type, name) {
+    if (type === 'p') {
+        const p = ubbData && ubbData.parts[name];
+        if (!p) return 0;
+        const d = p.duration === -1 ? 3 : Math.max(0, p.duration);      // come stepEmitter: niente effetti infiniti
+        return Math.ceil((d + Math.max(0, p.particleLifespan) + Math.max(0, p.particleLifespanVariance || 0)) * UBB_FPS);
+    }
+    const anim = samReady.get(UBB_DIR + 'sam/' + name);
+    return anim ? Math.ceil(anim.frames.length / (anim.fps || UBB_FPS) * UBB_FPS) : 20;
+}
+
+// parte la sequenza della UBB del gioco. Ritorna { t0, hitFrames, end } (end = fotogramma in cui è tutto finito) oppure null
+// - parte SUBITO dopo la scena col nome: nel gioco i primi fotogrammi sono il movimento speciale dell'unità
+//   (che qui non c'è), quindi l'attesa iniziale si toglie
+// - è CONTINUA: dove nel file non c'è nessun effetto in movimento (solo lo sfondo scuro, o niente) il tempo
+//   si accorcia, così non ci sono momenti di blocco; colpi ed effetti restano nello stesso ordine
+// - finisce solo quando TUTTI gli effetti sono spariti: fino ad allora l'unità resta ferma lì
 // - effetti della parte d'attacco: sui nemici (al centro del gruppo se colpisce tutti)
 // - effetti delle parti di supporto (cure, aumenti, barriere...): sulla squadra
 // - sfondi, lampi e raggi che coprono tutto: al centro del campo
@@ -4316,25 +4336,46 @@ function startUbbTimeline(i, a, plan, target) {
     // parte 0 = l'attacco (se la UBB attacca); le altre parti fanno danni solo se hanno più colpi
     const attacks = plan.hits > 0;
     const onFoes = sec => (sec ? ubbDamageSeg(t.h[sec]) : attacks);
-    // anticipo: dal primo effetto o dal primo colpo
     const hitsRaw = ubbHitFrames(t, plan);
-    const firsts = t.e.map(ev => ev[0]).concat(attacks ? hitsRaw : []);
-    const off = firsts.length ? Math.max(0, Math.min(...firsts)) : 0;
-    let last = 0;
+    const isBack = ev => ev[1] === 's' && UBB_SCREEN_FX.test(ev[2]);       // sfondi, lampi, raggi
+    // momenti "in movimento": effetti veri (non gli sfondi) e colpi
+    const live = t.e.filter(ev => !isBack(ev)).map(ev => [ev[0], ev[0] + Math.max(4, ubbFxFrames(ev[1], ev[2]))]);
+    if (attacks) hitsRaw.forEach(f => live.push([f, f + 4]));
+    live.sort((x, y) => x[0] - y[0]);
+    // tagli del tempo vuoto: [inizio, fine) in fotogrammi del file
+    const cuts = [];
+    const first = t.e.length ? Math.min(...t.e.map(ev => ev[0])) : 0;
+    const start = Math.min(first, live.length ? live[0][0] : first);
+    if (start > 0) cuts.push([0, start]);
+    if (live.length) {
+        if (live[0][0] - start > UBB_INTRO_MAX) cuts.push([start + UBB_INTRO_MAX, live[0][0]]);
+        let cover = live[0][1];
+        for (let k = 1; k < live.length; k++) {
+            const [s, e] = live[k];
+            if (s > cover + UBB_GAP_MAX) cuts.push([cover + UBB_GAP_MAX, s]);
+            cover = Math.max(cover, e);
+        }
+    }
+    const warp = f => f - cuts.reduce((v, [s, e]) => v + Math.max(0, Math.min(f, e) - s), 0);
+    // fine: quando è sparito l'ultimo effetto vero (lo sfondo può restare ancora un poco) e dopo l'ultimo colpo
+    const hitFrames = hitsRaw.map(warp);
+    let liveEnd = hitFrames.length ? Math.max(...hitFrames) + 10 : 0, backEnd = 0;
+    t.e.forEach(ev => {
+        const e = warp(ev[0]) + ubbFxFrames(ev[1], ev[2]);
+        if (isBack(ev)) backEnd = Math.max(backEnd, e);
+        else liveEnd = Math.max(liveEnd, e);
+    });
+    const end = Math.max(12, liveEnd, Math.min(backEnd, liveEnd + UBB_TAIL_MAX));
     t.e.forEach(ev => {
         const [frame, type, name, scale, layer, sec] = ev;
-        const f = Math.max(0, frame - off);
-        last = Math.max(last, f);
+        const f = warp(frame);
         later(() => {
             if (actors[i] !== a) return;
-            const screenFx = UBB_SCREEN_FX.test(name);
-            const pos = screenFx && type === 's' ? { x: W / 2, y: H / 2 } : (onFoes(sec || 0) ? foeAt() : allyAt());
+            const pos = isBack(ev) ? { x: W / 2, y: H / 2 } : (onFoes(sec || 0) ? foeAt() : allyAt());
             if (type === 's') ubbFxSam(name, pos.x, pos.y, g * (scale || 100) / 100, layer);
             else ubbFxParticles(name, pos.x, pos.y, g * UBB_PARTICLE_SCALE * (scale || 100) / 100, layer);
         }, Math.max(0, t0 + f * 1000 / UBB_FPS - gameNow()));
     });
-    const hitFrames = hitsRaw.map(f => Math.max(0, f - off));
-    const end = Math.max(last + 12, hitFrames.length ? Math.max(...hitFrames) + 10 : 0);
     return { t0, hitFrames, end };
 }
 
@@ -5349,7 +5390,9 @@ function placeActor(a, spot) {
     const W = scene.clientWidth, H = scene.clientHeight;
     a.wrap.style.left = `${(spot.x * W).toFixed(1)}px`;
     a.wrap.style.top = `${(spot.y * H).toFixed(1)}px`;
-    a.wrap.style.zIndex = String(a.busy ? 300 : 10 + Math.round(spot.y * 100));
+    // profondità: le unità della squadra tengono SEMPRE quella del loro posto nella formazione (anche mentre attaccano);
+    // i nemici che attaccano vengono davanti
+    a.wrap.style.zIndex = String(a.busy && a.mirror ? 300 : 10 + Math.round(spot.y * 100));
     const k = actorScale(a);
     sizeMedia(a.idle, k, a.mirror);
     sizeMedia(a.atk, k, a.mirror);
