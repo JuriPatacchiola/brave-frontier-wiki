@@ -2216,42 +2216,26 @@ body {
     height: 100%;
 }
 
-/* OVER DRIVE: grande fiammata sull'unità (sopra il campo nero) */
-.od-flash {
+/* OVER DRIVE: fiammata, bolle di luce, scintille e raggio davanti all'unità (sopra il campo nero) */
+.od-front {
     position: absolute;
+    left: 0;
+    top: 0;
+    width: calc(640 * var(--g));
+    height: calc(465 * var(--g));
     z-index: 596;
-    width: var(--s);
-    height: var(--s);
-    margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(255, 255, 235, 0.95) 0%, rgba(255, 200, 90, 0.85) 22%, rgba(255, 110, 20, 0.55) 45%, rgba(255, 60, 0, 0) 70%);
-    mix-blend-mode: screen;
     pointer-events: none;
-    opacity: 0;
-    transform: scale(0.2);
-    animation: odFlash calc(2.4s / var(--spd, 1)) ease-out forwards;
+    mix-blend-mode: screen;
 }
 
-@keyframes odFlash {
-    0%, 38% {
-        opacity: 0;
-        transform: scale(0.2);
+@supports (mix-blend-mode: plus-lighter) {
+    .od-front {
+        mix-blend-mode: plus-lighter;
     }
+}
 
-    48% {
-        opacity: 1;
-        transform: scale(1);
-    }
-
-    62% {
-        opacity: 0.85;
-        transform: scale(1.15);
-    }
-
-    80%, 100% {
-        opacity: 0;
-        transform: scale(1.3);
-    }
+.od-front[hidden] {
+    display: none;
 }
 
 /* nome della BB sulla lama (sopra la lama, che è disegnata nella tela .ui-fx) */

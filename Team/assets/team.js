@@ -3670,7 +3670,7 @@ function drawUbbRays(ctx, t, W, H) {
    con la barra vuota, che va ricaricata come una BB. Quando la barra rossa è piena:
    verso l'alto = UBB. Dopo la UBB l'unità torna normale (BB / SBB).
    ========================================================================== */
-const OD_ANIM_MS = 2400;              // durata della scena dell'Over Drive
+const OD_ANIM_MS = 2600;              // durata della scena dell'Over Drive (come nel video del gioco)
 const OD_CIRCLE = [282, 455];         // centro del cerchio della guida (pixel della scena .sam)
 const OD_ARM_TURN = -24;              // il braccio della SBB, specchiato e girato verso sinistra
 
@@ -3905,8 +3905,41 @@ async function overDrive(i) {
     checkTurnEnd();
 }
 
-// scena dell'Over Drive: campo nero, l'unità resta illuminata con scintille dorate, un cerchio di fuoco
-// ai piedi e una grande fiammata; poi il campo torna normale
+/* scena dell'Over Drive, come nel video del gioco (misurata fotogramma per fotogramma, ~2,6 s):
+   0,00-0,75 s  il campo diventa nero piano piano; squadra e nemici spariscono, resta solo l'unità
+   0,97-1,25 s  due anelli si allargano ai piedi dell'unità (metà dietro e metà davanti)
+   1,08-1,45 s  una palla di luce sul petto che si allunga verso l'alto in una grande fiammata
+   1,40-1,95 s  la fiammata si apre in nuvole e bolle di luce che salgono e si spengono; resta una fiamma gialla
+   1,45-2,30 s  scintille che salgono
+   1,60-2,55 s  un raggio sottile verticale dalla testa dell'unità fino in cima
+   1,75-2,60 s  il campo torna normale piano piano
+   Colori dall'elemento dell'unità (il fuoco è quello del video). */
+const OD_COLORS = {
+    fire:    { core: '255,250,225', mid: '255,214,74',  out: '255,106,26', smoke: '255,72,30',  ring: '255,128,40', beam: '255,45,40' },
+    water:   { core: '235,252,255', mid: '150,230,255', out: '40,150,255', smoke: '30,100,255', ring: '70,180,255', beam: '60,130,255' },
+    earth:   { core: '245,255,225', mid: '200,255,120', out: '70,205,60',  smoke: '40,160,50',  ring: '110,220,80', beam: '60,210,70' },
+    thunder: { core: '255,255,235', mid: '255,240,130', out: '255,196,30', smoke: '255,160,20', ring: '255,215,70', beam: '255,225,50' },
+    light:   { core: '255,255,255', mid: '255,250,225', out: '255,225,150', smoke: '255,205,120', ring: '255,240,180', beam: '255,250,220' },
+    dark:    { core: '255,235,255', mid: '225,160,255', out: '150,60,255', smoke: '110,30,220', ring: '180,90,255', beam: '190,60,255' }
+};
+const odClamp = v => Math.max(0, Math.min(1, v));
+const odEaseOut = v => 1 - (1 - v) * (1 - v);
+// luce rotonda e morbida (sy = schiacciata / allungata in verticale)
+function odGlow(c, x, y, r, col, a, sy) {
+    if (r <= 0.5 || a <= 0.004) return;
+    c.save();
+    c.translate(x, y);
+    if (sy && sy !== 1) c.scale(1, sy);
+    const gr = c.createRadialGradient(0, 0, 0, 0, 0, r);
+    gr.addColorStop(0, `rgba(${col},${Math.min(1, a).toFixed(3)})`);
+    gr.addColorStop(0.45, `rgba(${col},${Math.min(1, a * 0.6).toFixed(3)})`);
+    gr.addColorStop(1, `rgba(${col},0)`);
+    c.fillStyle = gr;
+    c.beginPath();
+    c.arc(0, 0, r, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+}
 function playOverDrive(i) {
     const run = () => new Promise(resolve => {
         const a = actors[i];
@@ -3916,87 +3949,151 @@ function playOverDrive(i) {
         const screen = $('bfScreen');
         const g = parseFloat(getComputedStyle(screen).getPropertyValue('--g')) || 1;
         const dpr = Math.min(2, window.devicePixelRatio || 1);
+        // davanti all'unità: la fiammata, le bolle, le scintille e il raggio (si sommano ai colori dell'unità)
+        let front = screen.querySelector('canvas.od-front');
+        if (!front) {
+            front = document.createElement('canvas');
+            front.className = 'od-front';
+            screen.appendChild(front);
+        }
         box.hidden = false;
+        front.hidden = false;
         const Wc = cv.clientWidth, Hc = cv.clientHeight;
-        cv.width = Math.round(Wc * dpr);
-        cv.height = Math.round(Hc * dpr);
+        [cv, front].forEach(c => { c.width = Math.round(Wc * dpr); c.height = Math.round(Hc * dpr); });
         const ctx = cv.getContext('2d');
-        // l'unità sta sopra il nero; le altre (squadra e nemici) spariscono nel nero
+        const fx = front.getContext('2d');
+        // l'unità sta sopra il nero; le altre (squadra e nemici) spariscono nel nero; la striscia col drago resta (come nel gioco)
         const units = $('sceneUnits');
         const oldZ = units.style.zIndex;
         units.style.zIndex = '595';
+        const banner = screen.querySelector('.bf-banner');
+        const oldBannerZ = banner ? banner.style.zIndex : '';
+        if (banner) banner.style.zIndex = '597';
         const others = [...units.children].filter(el => el !== a.wrap).map(el => ({ el, op: el.style.opacity }));
+        const C = OD_COLORS[elementKey(a.u)] || OD_COLORS.fire;
         const body = unitBody(i);
-        const feet = { x: body.x, y: body.y + body.up * 0.5 };
-        const sparks = [];
-        const flash = document.createElement('div');
-        flash.className = 'od-flash';
-        flash.style.left = `${body.x.toFixed(1)}px`;
-        flash.style.top = `${body.y.toFixed(1)}px`;
-        flash.style.setProperty('--s', `${(body.up * 2.4).toFixed(1)}px`);
-        screen.appendChild(flash);
+        const up = body.up;
+        const feet = { x: body.x, y: body.y + up * 0.5 };
+        const chest = { x: body.x, y: body.y - up * 0.05 };
+        const bubbles = [], sparks = [];
+        let bubblesMade = false;
         const t0 = gameNow();
         let last = t0;
+        const ring = (c, ms, from, half, k) => {
+            const q = (ms - from) / 260;
+            if (q <= 0 || q >= 1) return;
+            const rx = up * k * (0.35 + 1.9 * odEaseOut(q)), ry = rx * 0.2;
+            c.save();
+            c.globalCompositeOperation = 'lighter';
+            c.strokeStyle = `rgba(${C.ring},${(0.9 * (1 - q)).toFixed(3)})`;
+            c.lineWidth = (4.5 - 2 * q) * g;
+            c.shadowColor = `rgb(${C.ring})`;
+            c.shadowBlur = 10 * g;
+            c.beginPath();
+            // half: 'back' = metà lontana (dietro l'unità), 'front' = metà vicina (davanti)
+            c.ellipse(feet.x, feet.y, rx, ry, 0, half === 'back' ? Math.PI : 0, half === 'back' ? Math.PI * 2 : Math.PI);
+            c.stroke();
+            c.restore();
+        };
         const step = () => {
             const now = gameNow();       // orologio della battaglia
-            const ms = now - t0, t = ms / OD_ANIM_MS, dt = Math.min(60 * speed, now - last);
+            const ms = now - t0, dt = Math.min(60 * speed, now - last);
             last = now;
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            ctx.clearRect(0, 0, Wc, Hc);
-            if (t >= 1) {
+            [ctx, fx].forEach(c => { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, Wc, Hc); });
+            if (ms >= OD_ANIM_MS) {
                 units.style.zIndex = oldZ;
+                if (banner) banner.style.zIndex = oldBannerZ;
                 others.forEach(o => { o.el.style.opacity = o.op; });
-                flash.remove();
-                ctx.setTransform(1, 0, 0, 1, 0, 0);
-                ctx.clearRect(0, 0, cv.width, cv.height);
+                [ctx, fx].forEach(c => { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); });
                 box.hidden = true;
+                front.hidden = true;
                 resolve();
                 return;
             }
-            // nero (entra in 0,35 s, esce negli ultimi 0,4 s)
-            const dark = Math.min(1, ms / 350) * Math.min(1, (OD_ANIM_MS - ms) / 400);
-            others.forEach(o => { o.el.style.opacity = ((o.op === '' ? 1 : +o.op) * (1 - 0.97 * dark)).toFixed(3); });
-            ctx.fillStyle = `rgba(0, 0, 0, ${(0.94 * dark).toFixed(3)})`;
+            // nero: entra piano (0,75 s), resta, poi esce piano
+            const dark = Math.min(odClamp(ms / 750), 1 - odClamp((ms - 1750) / 850));
+            others.forEach(o => { o.el.style.opacity = ((o.op === '' ? 1 : +o.op) * (1 - dark)).toFixed(3); });
+            ctx.fillStyle = `rgba(0, 0, 0, ${dark.toFixed(3)})`;
             ctx.fillRect(0, 0, Wc, Hc);
-            // luce calda dietro l'unità
-            const glowR = body.up * (1.1 + 0.4 * Math.sin(Math.min(1, t * 1.4) * Math.PI));
-            const rg = ctx.createRadialGradient(body.x, body.y, 0, body.x, body.y, glowR);
-            rg.addColorStop(0, `rgba(255, 190, 80, ${(0.55 * dark).toFixed(3)})`);
-            rg.addColorStop(1, 'rgba(255, 120, 20, 0)');
-            ctx.fillStyle = rg;
-            ctx.fillRect(body.x - glowR, body.y - glowR, glowR * 2, glowR * 2);
-            // cerchio di fuoco ai piedi (si allarga)
-            if (t > 0.2 && t < 0.75) {
-                const q = (t - 0.2) / 0.55;
-                ctx.save();
-                ctx.globalCompositeOperation = 'lighter';
-                ctx.strokeStyle = `rgba(255, 130, 30, ${(0.9 * Math.sin(q * Math.PI)).toFixed(3)})`;
-                ctx.lineWidth = 6 * g;
-                ctx.shadowColor = '#ff7a1a';
-                ctx.shadowBlur = 14 * g;
-                ctx.beginPath();
-                ctx.ellipse(feet.x, feet.y, body.up * (0.4 + q * 1.1), body.up * (0.12 + q * 0.3), 0, 0, Math.PI * 2);
-                ctx.stroke();
-                ctx.restore();
+            // anelli ai piedi: uno grande e uno dentro, un attimo dopo
+            ring(ctx, ms, 970, 'back', 1);
+            ring(ctx, ms, 1030, 'back', 0.8);
+            ring(fx, ms, 970, 'front', 1);
+            ring(fx, ms, 1030, 'front', 0.8);
+            fx.globalCompositeOperation = 'lighter';
+            // palla di luce che si allunga in una grande fiammata, poi si apre
+            const grow = odEaseOut(odClamp((ms - 1080) / 150));
+            const tall = odEaseOut(odClamp((ms - 1200) / 230));
+            const open = odClamp((ms - 1380) / 140);
+            if (grow > 0 && open < 1) {
+                const r = up * 0.5 * grow, k = 1 - open;
+                const topY = chest.y - up * 0.8 * tall;
+                odGlow(fx, chest.x, chest.y - up * 0.4 * tall, up * (0.65 + 0.55 * tall) * grow, C.out, 0.6 * k, 1 + 0.5 * tall);
+                odGlow(fx, chest.x, chest.y - up * 0.4 * tall, r * 0.9, C.mid, 0.8 * k * tall, 1.9);
+                odGlow(fx, chest.x, chest.y, r, C.mid, 0.95 * k);
+                odGlow(fx, chest.x, chest.y, r * 0.6, C.core, k);
+                if (tall > 0) {
+                    odGlow(fx, chest.x, topY, r * 0.85, C.mid, 0.9 * tall * k);
+                    odGlow(fx, chest.x, topY, r * 0.45, C.core, 0.85 * tall * k);
+                }
             }
-            // scintille dorate che salgono intorno all'unità
-            if (t < 0.85) for (let n = 0; n < Math.round(dt / 16 * 3); n++) {
-                sparks.push({ x: body.x + (Math.random() - 0.5) * body.up * 1.2, y: feet.y - Math.random() * body.up * 0.6, v: (60 + Math.random() * 140) * g, life: 500 + Math.random() * 600, age: 0, r: (1.5 + Math.random() * 2.5) * g });
+            // la fiammata si apre: nuvole grandi e bolle di luce che salgono e si spengono
+            if (!bubblesMade && ms >= 1380) {
+                bubblesMade = true;
+                for (let n = 0; n < 7; n++) {
+                    const ang = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
+                    bubbles.push({ x: chest.x + Math.cos(ang) * up * 0.3, y: chest.y - up * 0.45 + Math.sin(ang) * up * 0.3, vx: Math.cos(ang) * up * 1.4, vy: Math.sin(ang) * up * 1.4 - up * 0.3, r: up * (0.35 + Math.random() * 0.3), life: 260 + Math.random() * 120, age: 0, a: 0.6 });
+                }
+                for (let n = 0; n < 30; n++) {
+                    const ang = -Math.PI / 2 + (Math.random() - 0.5) * 3.6;
+                    const v = up * (0.8 + Math.random() * 1.9);
+                    bubbles.push({ x: chest.x + (Math.random() - 0.5) * up * 0.6, y: chest.y - up * (0.2 + Math.random() * 0.8), vx: Math.cos(ang) * v, vy: Math.sin(ang) * v - up * 0.35, r: up * (0.07 + Math.random() * 0.2), life: 450 + Math.random() * 420, age: 0, a: 0.55 + Math.random() * 0.35 });
+                }
             }
-            ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
+            for (let n = bubbles.length - 1; n >= 0; n--) {
+                const b = bubbles[n];
+                b.age += dt;
+                if (b.age >= b.life) { bubbles.splice(n, 1); continue; }
+                b.x += b.vx * dt / 1000;
+                b.y += b.vy * dt / 1000;
+                const q = b.age / b.life;
+                odGlow(fx, b.x, b.y, b.r * (1 + 0.4 * q), C.smoke, b.a * Math.pow(1 - q, 1.3));
+            }
+            // fiamma gialla che resta sull'unità (trema un po') e si spegne
+            const flame = odClamp((ms - 1400) / 80) * (1 - odClamp((ms - 1800) / 300));
+            if (flame > 0) {
+                const fl = 0.85 + 0.15 * Math.sin(ms / 35) + 0.08 * Math.sin(ms / 13);
+                odGlow(fx, chest.x, chest.y - up * 0.25, up * 0.36 * fl, C.mid, 0.9 * flame, 1.9);
+                odGlow(fx, chest.x, chest.y - up * 0.1, up * 0.2 * fl, C.core, 0.9 * flame, 1.6);
+            }
+            // scintille che salgono
+            if (ms > 1450 && ms < 2150 && Math.random() < dt / 16 * 0.9) {
+                sparks.push({ x: chest.x + (Math.random() - 0.5) * up * 0.9, y: chest.y - Math.random() * up * 0.7, vx: (Math.random() - 0.5) * 50 * g, vy: -(70 + Math.random() * 160) * g, life: 400 + Math.random() * 450, age: 0, r: (1.2 + Math.random() * 2) * g });
+            }
             for (let n = sparks.length - 1; n >= 0; n--) {
                 const sp = sparks[n];
                 sp.age += dt;
-                sp.y -= sp.v * dt / 1000;
-                if (sp.age > sp.life) { sparks.splice(n, 1); continue; }
-                const al = Math.sin(sp.age / sp.life * Math.PI) * dark;
-                ctx.fillStyle = `rgba(255, 220, 110, ${al.toFixed(3)})`;
-                ctx.beginPath();
-                ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
-                ctx.fill();
+                if (sp.age >= sp.life) { sparks.splice(n, 1); continue; }
+                sp.x += sp.vx * dt / 1000;
+                sp.y += sp.vy * dt / 1000;
+                const al = Math.sin(sp.age / sp.life * Math.PI);
+                odGlow(fx, sp.x, sp.y, sp.r * 2.6, C.mid, al);
+                odGlow(fx, sp.x, sp.y, sp.r, C.core, al);
             }
-            ctx.restore();
+            // raggio sottile verticale dalla testa fino in cima
+            const beam = odClamp((ms - 1600) / 150) * (1 - odClamp((ms - 2150) / 400));
+            if (beam > 0) {
+                const top = 0, bottom = feet.y - up * 1.05;
+                const grow2 = odClamp((ms - 1600) / 220);
+                const y1 = bottom - (bottom - top) * grow2;
+                const lg = fx.createLinearGradient(0, bottom, 0, y1);
+                lg.addColorStop(0, `rgba(${C.beam},0)`);
+                lg.addColorStop(0.15, `rgba(${C.beam},${(0.85 * beam).toFixed(3)})`);
+                lg.addColorStop(1, `rgba(${C.beam},${(0.55 * beam).toFixed(3)})`);
+                fx.fillStyle = lg;
+                fx.fillRect(body.x - 4.5 * g, y1, 9 * g, bottom - y1);
+                fx.fillRect(body.x - 1.4 * g, y1, 2.8 * g, bottom - y1);
+            }
             requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
@@ -4182,7 +4279,16 @@ function ubbHitFrames(t, plan) {
     return out;
 }
 
+// una parte della UBB che fa danni (più colpi, oppure un colpo solo che non è "100%")
+const ubbDamageSeg = sg => !!sg && (sg.length > 1 || (!!sg[0] && sg[0][1] < 100 && sg[0][0] > 0));
+
 // parte la sequenza della UBB del gioco. Ritorna { hitFrames, end } (end = fotogramma in cui finisce) oppure null
+// - parte SUBITO: nel gioco i primi fotogrammi sono il movimento speciale dell'unità (che qui non c'è),
+//   quindi la sequenza viene anticipata fino al primo effetto (o al primo colpo)
+// - effetti della parte d'attacco: sui nemici (al centro del gruppo se colpisce tutti)
+// - effetti delle parti di supporto (cure, aumenti, barriere...): sulla squadra
+// - sfondi, lampi e raggi che coprono tutto: al centro del campo
+// Ogni effetto in ubb-timeline.json: [fotogramma, tipo, nome, grandezza, livello, parte] (parte = 0 se manca)
 function startUbbTimeline(i, a, plan, target) {
     const t = ubbTimelineOf(a.u);
     if (!t) return null;
@@ -4190,11 +4296,10 @@ function startUbbTimeline(i, a, plan, target) {
     const W = scene.clientWidth, H = scene.clientHeight;
     const g = W / 640;
     const t0 = gameNow();
-    // dove vanno gli effetti: al centro del campo (sfondi, raggi) o sui nemici (al centro del gruppo se colpisce tutti)
     const alive = enemies.filter(e => !e.dead && !e.ko);
     const foes = alive.length ? alive : enemies;
     const aoe = plan.segs.some(sg => sg.mode === 'all');
-    const at = () => {
+    const foeAt = () => {
         if (aoe && foes.length) {
             const bs = foes.map(enemyBody);
             return { x: bs.reduce((v, b) => v + b.x, 0) / bs.length, y: bs.reduce((v, b) => v + b.y, 0) / bs.length };
@@ -4202,19 +4307,33 @@ function startUbbTimeline(i, a, plan, target) {
         const e = (a.target && !a.target.dead) ? a.target : target;
         return e ? enemyBody(e) : { x: W * 0.3, y: H * 0.6 };
     };
+    // centro della squadra (le unità vive, ai loro posti)
+    const allyAt = () => {
+        const bs = actors.map((x, j) => (x && !x.dead ? unitBody(j) : null)).filter(Boolean);
+        if (!bs.length) return { x: W * 0.75, y: H * 0.62 };
+        return { x: bs.reduce((v, b) => v + b.x, 0) / bs.length, y: bs.reduce((v, b) => v + b.y, 0) / bs.length };
+    };
+    // parte 0 = l'attacco (se la UBB attacca); le altre parti fanno danni solo se hanno più colpi
+    const attacks = plan.hits > 0;
+    const onFoes = sec => (sec ? ubbDamageSeg(t.h[sec]) : attacks);
+    // anticipo: dal primo effetto o dal primo colpo
+    const hitsRaw = ubbHitFrames(t, plan);
+    const firsts = t.e.map(ev => ev[0]).concat(attacks ? hitsRaw : []);
+    const off = firsts.length ? Math.max(0, Math.min(...firsts)) : 0;
     let last = 0;
     t.e.forEach(ev => {
-        const [frame, type, name, scale, layer] = ev;
-        last = Math.max(last, frame);
+        const [frame, type, name, scale, layer, sec] = ev;
+        const f = Math.max(0, frame - off);
+        last = Math.max(last, f);
         later(() => {
             if (actors[i] !== a) return;
             const screenFx = UBB_SCREEN_FX.test(name);
-            const pos = screenFx && type === 's' ? { x: W / 2, y: H / 2 } : at();
+            const pos = screenFx && type === 's' ? { x: W / 2, y: H / 2 } : (onFoes(sec || 0) ? foeAt() : allyAt());
             if (type === 's') ubbFxSam(name, pos.x, pos.y, g * (scale || 100) / 100, layer);
             else ubbFxParticles(name, pos.x, pos.y, g * UBB_PARTICLE_SCALE * (scale || 100) / 100, layer);
-        }, Math.max(0, t0 + frame * 1000 / UBB_FPS - gameNow()));
+        }, Math.max(0, t0 + f * 1000 / UBB_FPS - gameNow()));
     });
-    const hitFrames = ubbHitFrames(t, plan);
+    const hitFrames = hitsRaw.map(f => Math.max(0, f - off));
     const end = Math.max(last + 12, hitFrames.length ? Math.max(...hitFrames) + 10 : 0);
     return { t0, hitFrames, end };
 }
@@ -5789,10 +5908,16 @@ async function attack(i, burst, again) {
         setTimeout(() => landHit(i, a, kind, seg, plan), f * dur * 1000);
     }
     await waitReal(dur * 1000);
-    // UBB: l'unità resta lì finché la sequenza del gioco non è finita
+    // UBB: l'unità resta lì finché la sequenza del gioco non è finita. L'animazione d'attacco si vede UNA volta sola:
+    // finita quella, l'unità sta ferma (animazione normale) mentre gli effetti continuano
+    // (le immagini animate .webp dell'iPhone altrimenti ripartono da capo a ripetizione)
     if (ubbRun) {
         const left = ubbRun.t0 + ubbRun.end * 1000 / UBB_FPS - gameNow();
-        if (left > 0) await wait(left);
+        if (left > 0) {
+            a.wrap.classList.remove('is-attacking');
+            if (atk && atk.video) atk.el.pause();
+            await wait(left);
+        }
     }
     a.wrap.classList.remove('is-attacking');
     if (atk && atk.video) atk.el.pause();
