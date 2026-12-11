@@ -418696,9 +418696,9 @@
       }
     },
     "animations": {
-      "default": "../video/Tridon/Tridon the Judicious/Tridon-the-Judicious-default.webm",
-      "idle": "../video/Tridon/Tridon the Judicious/Tridon-the-Judicious-idle.webm",
-      "atk": "../video/Tridon/Tridon the Judicious/Tridon-the-Judicious-atk.webm"
+      "default": "../video/Greek/Tridon/Tridon the Judicious/Tridon-the-Judicious-default.webm",
+      "idle": "../video/Greek/Tridon/Tridon the Judicious/Tridon-the-Judicious-idle.webm",
+      "atk": "../video/Greek/Tridon/Tridon the Judicious/Tridon-the-Judicious-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -424163,9 +424163,9 @@
       }
     },
     "animations": {
-      "default": "../video/Ultor/Ultor the Unbreakable/Ultor-the-Unbreakable-default.webm",
-      "idle": "../video/Ultor/Ultor the Unbreakable/Ultor-the-Unbreakable-idle.webm",
-      "atk": "../video/Ultor/Ultor the Unbreakable/Ultor-the-Unbreakable-atk.webm"
+      "default": "../video/Greek/Ultor/Ultor the Unbreakable/Ultor-the-Unbreakable-default.webm",
+      "idle": "../video/Greek/Ultor/Ultor the Unbreakable/Ultor-the-Unbreakable-idle.webm",
+      "atk": "../video/Greek/Ultor/Ultor the Unbreakable/Ultor-the-Unbreakable-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -438036,9 +438036,9 @@
       }
     },
     "animations": {
-      "default": "../video/Zedus-the-Great-default.webm",
-      "idle": "../video/Zedus-the-Great-idle.webm",
-      "atk": "../video/Zedus-the-Great-atk.webm"
+      "default": "../video/Greek/Zedus/Zedus the Great/Zedus-the-Great-default.webm",
+      "idle": "../video/Greek/Zedus/Zedus the Great/Zedus-the-Great-idle.webm",
+      "atk": "../video/Greek/Zedus/Zedus the Great/Zedus-the-Great-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -439320,9 +439320,9 @@
       }
     },
     "animations": {
-      "default": "../video/Andaria/Andaria the Swift/Andaria-the-Swift-default.webm",
-      "idle": "../video/Andaria/Andaria the Swift/Andaria-the-Swift-idle.webm",
-      "atk": "../video/Andaria/Andaria the Swift/Andaria-the-Swift-atk.webm"
+      "default": "../video/Greek/Andaria/Andaria the Swift/Andaria-the-Swift-default.webm",
+      "idle": "../video/Greek/Andaria/Andaria the Swift/Andaria-the-Swift-idle.webm",
+      "atk": "../video/Greek/Andaria/Andaria the Swift/Andaria-the-Swift-atk.webm"
     },
     "effects": {
       "atk": "",
