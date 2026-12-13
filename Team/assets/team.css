@@ -469,6 +469,33 @@ body {
     visibility: hidden;
 }
 
+/* MOVE (scatto in avanti / teletrasporto) preso dal video default: si vede solo mentre l'unità va dal nemico */
+.media-move {
+    visibility: hidden;
+}
+
+.scene-actor.is-moving .media-move {
+    visibility: visible;
+}
+
+.scene-actor.is-moving .media-idle,
+.scene-actor.is-moving .media-atk {
+    visibility: hidden;
+}
+
+/* iPhone: animazione d'attacco continuata su una tela dopo un'illustrazione (la battaglia era ferma) */
+.media-atk-hold {
+    visibility: hidden;
+}
+
+.scene-actor.is-attacking.is-atk-hold .media-atk-hold {
+    visibility: visible;
+}
+
+.scene-actor.is-attacking.is-atk-hold .media-atk {
+    visibility: hidden;
+}
+
 /* nemico colpito: lampo e piccolo scossone */
 .scene-actor.is-hit {
     animation: hitShake calc(0.16s / var(--spd, 1)) linear;
@@ -1277,6 +1304,15 @@ body {
     opacity: 0.55;
 }
 
+/* unità già usata (o che sta attaccando, o KO): il riquadro non si può più toccare, quindi niente manina
+   (torna il cursore normale del sito; serve !important per battere quello dei bottoni messo da script.js) */
+.bf-cards .bcard.is-done,
+.bf-cards .bcard.is-busy,
+.bf-cards .bcard.is-dead,
+.bf-screen.is-enemy-turn .bf-cards .bcard {
+    cursor: inherit !important;
+}
+
 /* immagine di battaglia dell'unità (img/Unit/Battle Img) */
 .bc-clip {
     position: absolute;
@@ -1686,6 +1722,28 @@ body {
     top: calc(3 * var(--g));
     width: calc(194 * var(--g));
     height: calc(20 * var(--g));
+}
+
+/* Over Drive attivato e UBB non ancora usata: la barra non si ricarica, barra e scritta grigie.
+   Dopo la UBB tornano del loro colore (piano piano) */
+.bf-odframe,
+.bf-odfill,
+.bf-odlabel {
+    transition: filter 0.4s ease, opacity 0.4s ease;
+}
+
+.bf-odfill {
+    transition: width 0.2s linear, filter 0.4s ease, opacity 0.4s ease;
+}
+
+.bf-od.is-locked .bf-odframe,
+.bf-od.is-locked .bf-odfill,
+.bf-od.is-locked .bf-odlabel {
+    filter: grayscale(1) brightness(0.75);
+}
+
+.bf-od.is-locked .bf-odlabel {
+    opacity: 0.8;
 }
 
 /* --- ELENCO DELLA SQUADRA E NEMICI (a destra) --- */
@@ -2190,6 +2248,23 @@ body {
 
 .ui-fx-add {
     z-index: 601;
+    mix-blend-mode: screen;
+}
+
+/* scritte del campo (SPARK!!, CRITICAL!!, GUARD): sopra al campo ma DIETRO alle illustrazioni della BB / SBB / UBB */
+.field-fx,
+.field-fx-add {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 585;
+}
+
+.field-fx-add {
+    z-index: 586;
     mix-blend-mode: screen;
 }
 
@@ -3292,3 +3367,259 @@ body.dialog-open .team-content {
     -webkit-touch-callout: none;
 }
 
+/* --- ABILITÀ SP (unità Omni e Dream Evolution) ---
+   Bottone "SP" nell'elenco della squadra e finestra per sceglierle (sta sopra a "Cambio unità"). */
+.tbtn.te-sp {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: #8fd3ff;
+    border-color: #2f5f8a;
+}
+
+.tbtn.te-sp small {
+    font-size: 0.68rem;
+    color: #fff;
+    background: #2f7fd6;
+    border-radius: 4px;
+    padding: 1px 4px;
+}
+
+.tbtn.te-sp.is-set {
+    background: #16283d;
+    border-color: #4fa3e8;
+}
+
+.sp-dialog {
+    z-index: 2010;
+}
+
+.sp-box {
+    max-width: 720px;
+    height: min(92vh, 820px);
+    height: min(92dvh, 820px);
+    max-height: none;
+}
+
+.sp-top {
+    padding: 10px 14px 4px;
+    border-bottom: 1px solid #2a2a2a;
+}
+
+.sp-unit {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sp-unit-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.sp-unit-name {
+    font-size: 0.95rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sp-meter-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.sp-meter {
+    flex: 1 1 140px;
+    height: 10px;
+    border-radius: 5px;
+    background: #2a2a2a;
+    border: 1px solid #444;
+    overflow: hidden;
+}
+
+.sp-meter > span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #2f7fd6, #8fd3ff);
+    transition: width 0.2s;
+}
+
+.sp-count {
+    font-size: 0.85rem;
+    color: #8fd3ff;
+    white-space: nowrap;
+}
+
+.sp-count.is-full {
+    color: #d4af37;
+}
+
+.sp-tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin-top: 8px;
+}
+
+.sp-tools:empty {
+    display: none;
+}
+
+.sp-omni {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    color: #ccc;
+}
+
+.sp-omni-gain {
+    font-size: 0.78rem;
+    color: #9fd89f;
+}
+
+.sp-hint {
+    margin: 8px 0 4px;
+    color: #aaa;
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
+.sp-group + .sp-group {
+    margin-top: 12px;
+}
+
+.sp-group h4 {
+    margin: 0 0 6px;
+    color: #d4af37;
+    font-size: 0.9rem;
+}
+
+.sp-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.sp-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid #3a3a3a;
+    border-radius: 6px;
+    background: #1e1e1e;
+    color: #ddd;
+    font: inherit;
+    font-size: 0.85rem;
+    line-height: 1.35;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+}
+
+.sp-item:hover,
+.sp-item:focus-visible {
+    border-color: #4fa3e8;
+    outline: none;
+}
+
+.sp-item.is-on {
+    background: #13263a;
+    border-color: #4fa3e8;
+    color: #fff;
+}
+
+.sp-item:disabled {
+    cursor: default;
+    opacity: 0.45;
+}
+
+/* niente manina sulle abilità che non si possono prendere (serve !important per battere quella di script.js) */
+.sp-list .sp-item:disabled {
+    cursor: inherit !important;
+}
+
+.sp-item:disabled:hover {
+    border-color: #3a3a3a;
+}
+
+.sp-check {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin-top: 1px;
+    border: 2px solid #666;
+    border-radius: 4px;
+    background: #111;
+}
+
+.sp-item.is-on .sp-check {
+    border-color: #4fa3e8;
+    background: #2f7fd6;
+    box-shadow: inset 0 0 0 2px #111;
+}
+
+.sp-cost {
+    flex-shrink: 0;
+    min-width: 48px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #2a2a2a;
+    color: #8fd3ff;
+    font-weight: bold;
+    font-size: 0.78rem;
+    text-align: center;
+}
+
+.sp-desc {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.sp-desc small {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.74rem;
+}
+
+.sp-req {
+    color: #aaa;
+}
+
+.sp-only {
+    color: #888;
+    font-style: italic;
+}
+
+.sp-full {
+    color: #e08a8a;
+}
+
+.sp-foot {
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.sp-foot .team-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+@media (max-width: 600px) {
+    .sp-top {
+        padding: 8px 10px 4px;
+    }
+
+    .sp-item {
+        padding: 7px 7px;
+    }
+}

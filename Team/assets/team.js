@@ -1099,6 +1099,140 @@ const ANIM_MOVE_STAY = new Set(('10040,10041,10042,10081,10082,10083,10092,10093
     + '87102602,87102603,87202601,87202602,87202603,87302601,87302602,87302603,87402601,87402602,87402603,87502601,87502602,87502603,'
     + '87602601,87602602,87602603').split(','));
 
+// unità con i video nel sito: com'è il MOVE nel loro video "default" (idle, idle, MOVE, attacco), controllato fotogramma per fotogramma
+//   d = scatto in avanti (l'unità resta visibile)   t = teletrasporto (l'unità sparisce)   s = resta al suo posto (nel video non c'è MOVE)
+//   poi inizio e fine del MOVE dentro il video default (millisecondi). Per queste unità vale questo, non le due liste qui sopra
+//   (che restano per le unità con le animazioni di library.bravefrontier.jp, dove il MOVE non c'è).
+const UNIT_MOVE = new Map(('10011:d:1534:1550,10012:d:1600:1800,10013:d:1600:1800,10014:d:1600:1800,10015:d:1600:1800,10016:d:1600:1800,'
+    + '10017:d:1600:1800,10021:d:1600:1766,10022:d:1600:1800,10023:d:1600:1800,10024:d:1600:1800,10025:d:2000:2200,'
+    + '10030:d:1400:1900,10031:d:1200:1867,10032:d:3200:3300,10040:s,10041:s,10042:s,10050:d:1334:2000,'
+    + '10051:d:1334:2000,10052:d:1600:2267,10061:d:2000:2167,10062:d:2000:2167,10063:d:2000:2167,10071:d:2234:2767,'
+    + '10072:d:1600:2133,10073:d:1600:2133,10081:s,10082:s,10083:s,10092:s,10093:s,10094:s,10095:s,10102:d:2666:3167,'
+    + '10103:d:2666:3167,10104:d:2666:3167,10105:d:1866:2000,10112:d:2400:2533,10113:d:2266:2400,10114:d:2666:2800,'
+    + '10115:d:2666:2800,10116:d:3200:3400,10122:d:2000:2150,10123:d:2000:2150,10124:d:2000:2150,10125:d:4000:4150,'
+    + '10126:d:1866:1950,10127:d:1600:1683,10130:s,10131:s,10132:s,10133:s,10141:d:1600:1800,10142:d:1600:1800,'
+    + '10143:d:1600:1800,10144:d:1600:1700,10145:d:3734:3900,10152:d:1334:1533,10153:d:1534:1734,10154:d:1334:1533,'
+    + '10155:d:1866:2067,10162:d:1200:1300,10163:d:1200:1300,10164:d:1200:1300,10165:d:2400:2500,10171:d:2000:2666,'
+    + '10172:d:1500:2100,10181:d:2000:2200,10182:d:2000:2200,10191:s,10202:d:934:1400,10203:d:1334:1933,'
+    + '10204:d:1600:2200,10212:d:1600:1800,10213:d:1600:1800,10214:d:1600:1800,10215:d:2000:2200,10222:s,10223:s,'
+    + '10233:d:1600:1700,10234:d:1600:1700,10235:d:1600:1800,10236:d:1600:1683,10243:d:1866:2200,10244:d:1866:2200,'
+    + '10245:d:1866:2200,10253:d:2334:2500,10254:d:2334:2500,10255:d:2000:2150,10256:d:1800:1950,10257:d:1966:2066,'
+    + '10261:d:1866:2933,10262:d:1600:2667,10273:d:4000:5333,10274:d:4000:5333,10275:d:4000:4250,10283:d:1734:1867,'
+    + '10284:d:1734:1834,10285:d:1734:1833,10286:d:1600:1800,10293:d:1866:2100,10294:d:1866:2100,10295:d:1866:2100,'
+    + '10302:t:1600:2367,10312:d:6400:7200,10323:s,10324:s,10333:d:1600:1683,10334:d:1600:1684,10335:d:1600:1684,'
+    + '10336:d:2134:2217,10363:d:1600:1650,10364:d:1600:1650,10365:d:1600:1650,10366:d:2134:2183,10373:s,10374:s,'
+    + '10375:s,10443:d:1600:1700,10444:d:1600:1700,10445:d:1600:1700,10452:s,10463:d:1800:1984,10464:d:1800:1984,'
+    + '10465:d:1734:1917,10466:d:1734:1917,10483:d:3200:3300,10484:d:3200:3300,10493:d:1866:2050,10494:d:1866:2050,'
+    + '10495:d:1866:2050,10503:d:2000:2650,10504:d:2000:2650,10505:d:2000:2650,10522:s,20011:d:1600:1800,'
+    + '20012:d:1600:1800,20013:d:1600:1800,20014:d:1600:1800,20015:d:1600:1800,20016:d:4266:4316,20017:d:1866:1917,'
+    + '20021:d:1600:1800,20022:d:1600:1800,20023:d:1600:1800,20024:d:1600:1800,20025:d:1600:1800,20030:d:1400:1900,'
+    + '20031:d:1200:1867,20032:d:3200:3300,20040:s,20041:s,20042:s,20050:d:1334:1416,20051:d:1334:1417,'
+    + '20052:d:1334:1416,20061:d:1334:1866,20062:d:1334:2000,20063:d:1334:2000,20071:d:1600:1800,20072:d:1334:1533,'
+    + '20073:d:1334:1500,20081:s,20082:s,20083:s,20092:s,20093:s,20094:s,20095:s,20102:d:1334:1666,20103:d:1334:1666,'
+    + '20104:d:1334:1667,20105:d:1734:1950,20112:s,20113:s,20114:s,20115:s,20122:d:2000:2150,20123:d:2000:2150,'
+    + '20124:d:4000:4150,20125:d:4000:4150,20126:d:2534:2616,20130:s,20131:s,20132:s,20133:s,20141:d:1600:1800,'
+    + '20142:d:1600:1800,20143:d:1600:1800,20144:d:1600:1800,20145:d:1600:1800,20152:s,20153:s,20154:s,20155:s,'
+    + '20156:s,20157:s,20162:s,20163:s,20164:s,20165:s,20171:d:1400:1567,20172:d:2200:2367,20181:d:1600:1800,'
+    + '20182:d:1600:1800,20191:s,20202:d:934:1400,20203:d:1334:1933,20204:d:1600:2200,20212:s,20213:s,20214:s,'
+    + '20215:s,20217:s,20222:d:2000:2250,20223:d:2000:2250,20233:d:1600:1800,20234:d:1600:1800,20235:d:4266:4600,'
+    + '20236:d:5066:5266,20243:d:1866:2200,20244:d:1866:2200,20245:d:2134:2400,20253:s,20254:s,20255:s,'
+    + '20261:d:2400:3733,20262:d:2400:3333,20273:s,20274:s,20275:s,20276:s,20283:d:1834:2000,20284:d:1834:2000,'
+    + '20285:d:1800:2400,20286:d:3000:3400,20293:d:1734:1950,20294:d:1734:1950,20295:d:1734:1950,20302:s,'
+    + '20313:d:4000:4167,20314:d:4000:4167,20323:d:2400:2483,20324:d:2400:2483,20325:d:2400:2484,20326:d:2466:2550,'
+    + '20327:d:2400:2450,20334:d:1600:2200,20353:d:2666:2867,20354:d:2666:2867,20355:d:2666:2867,20356:d:1600:1800,'
+    + '20363:d:1600:1800,20364:d:1600:1800,20365:t:1600:1750,20366:t:1600:1750,20433:s,20434:s,20435:s,20442:s,'
+    + '20453:d:2666:2767,20454:d:2666:2767,20455:d:2666:2766,20473:d:2666:2833,20474:d:4800:4966,20475:d:4800:4966,'
+    + '20483:d:1866:1983,20484:d:1866:1984,20485:d:1866:1984,30011:d:1600:1783,30012:d:1834:2016,30013:d:1834:2016,'
+    + '30014:d:1834:2016,30015:d:1834:2017,30016:d:3734:3817,30017:d:1600:1683,30021:s,30022:s,30023:s,30024:s,'
+    + '30025:s,30030:d:1400:1900,30031:d:1200:1850,30032:d:3200:3300,30040:s,30041:s,30042:s,30050:s,30051:s,30052:s,'
+    + '30061:d:1266:1350,30062:d:1266:1350,30063:d:1266:1350,30071:s,30072:s,30073:s,30081:s,30082:s,30083:s,30092:s,'
+    + '30093:s,30094:s,30095:s,30102:d:2000:2333,30103:d:2000:2333,30104:s,30105:d:3066:3867,30112:s,30113:s,30114:s,'
+    + '30115:s,30116:s,30122:s,30123:s,30124:s,30125:s,30130:s,30131:s,30132:s,30133:s,30141:d:1200:1300,'
+    + '30142:d:1200:1300,30143:d:1200:1300,30144:d:1200:1300,30145:d:2334:2466,30152:d:1200:1750,30153:d:1466:2017,'
+    + '30154:d:1866:2417,30155:d:2866:3367,30162:d:1600:1800,30163:d:1600:1800,30164:d:1600:1800,30165:d:2400:2500,'
+    + '30166:d:2400:2667,30167:d:1866:1934,30171:d:1600:1767,30172:d:1800:2050,30181:s,30182:s,30191:s,'
+    + '30202:d:934:1400,30203:d:1334:1933,30204:d:1600:2200,30212:d:1466:1867,30213:d:1466:1866,30214:d:1466:1866,'
+    + '30215:d:1466:1866,30222:d:2000:2250,30223:d:2000:2250,30233:d:3200:3400,30234:d:3200:3400,30235:d:2134:2267,'
+    + '30236:d:2134:2267,30243:d:2334:2667,30244:d:2334:2666,30245:d:3200:3266,30253:d:1600:1784,30254:d:1600:1784,'
+    + '30255:d:1600:1783,30261:d:2666:4000,30262:d:2666:4000,30273:d:3334:4667,30274:d:3266:4866,30275:d:3000:4733,'
+    + '30276:d:3066:5600,30283:d:1600:1733,30284:d:1334:1467,30285:d:1600:1734,30293:s,30294:s,30295:s,30304:s,'
+    + '30313:s,30314:s,30315:s,30316:s,30324:d:1600:2200,30343:d:1600:1683,30344:d:1600:1683,30345:d:1600:1684,'
+    + '30346:d:1600:1683,30353:d:4000:6000,30354:d:4000:6166,30355:d:4000:6166,30423:d:2200:2367,30424:t:2200:2450,'
+    + '30425:t:2334:2600,30432:s,30443:d:2134:2216,30444:d:2134:2217,30445:d:2134:2217,30446:d:3400:3533,'
+    + '30447:d:1600:1733,30463:d:1600:1783,30464:d:1600:1783,30465:d:1600:1784,30473:d:1866:1950,30474:d:1866:1950,'
+    + '30475:d:1866:1950,40011:d:1734:1950,40012:d:1734:1950,40013:d:1734:1950,40014:d:1734:1950,40015:d:1734:1950,'
+    + '40016:d:2000:2250,40017:d:2000:2050,40021:s,40022:s,40023:s,40024:s,40025:s,40030:d:1400:1900,'
+    + '40031:d:1200:1867,40032:d:3200:3300,40040:d:1600:1700,40041:d:1600:1700,40042:d:1600:1700,40050:d:2000:2167,'
+    + '40051:d:2200:2367,40052:d:2000:2267,40061:s,40062:s,40063:s,40071:d:2400:2567,40072:d:1334:1500,'
+    + '40073:d:1900:2067,40081:s,40082:s,40083:s,40092:s,40093:s,40094:s,40095:s,40102:d:2000:2150,40103:d:2000:2150,'
+    + '40104:d:1200:1350,40105:d:2000:2150,40112:d:2134:2800,40113:d:2134:2800,40114:d:1866:2467,40115:d:1866:2467,'
+    + '40117:d:1666:2134,40122:d:2000:2250,40123:d:2000:2250,40124:d:2000:2250,40125:d:3734:3983,40130:s,40131:s,'
+    + '40132:s,40133:s,40141:d:1334:1417,40142:d:1334:1417,40143:d:1334:1417,40144:d:1334:1417,40145:d:1334:1416,'
+    + '40152:d:1466:1633,40153:d:1466:1633,40154:d:1466:1633,40155:d:1200:1367,40162:s,40163:s,40164:s,40165:s,'
+    + '40166:s,40167:s,40171:d:1334:1434,40172:d:1734:1867,40181:d:1600:2133,40182:d:1600:2133,40191:s,'
+    + '40212:d:2000:2500,40213:d:2000:2500,40214:d:2000:2500,40215:d:2000:2500,40222:d:2000:2167,40223:d:2000:2166,'
+    + '40233:d:2000:2200,40234:d:2000:2200,40235:d:1600:1700,40236:t:1866:2350,40243:d:1866:2200,40244:d:1866:2200,'
+    + '40245:d:1866:2200,40253:d:1466:1550,40254:d:1734:1900,40255:d:1734:1883,40261:d:2666:3267,40262:s,'
+    + '40273:d:2400:2567,40274:d:2400:2567,40275:d:2400:2566,40276:d:1600:1683,40283:s,40284:s,40285:s,40293:s,'
+    + '40294:s,40295:s,40303:d:2400:2600,40304:d:2400:2600,40313:t:1334:2166,40314:t:1334:2166,40315:t:1334:2167,'
+    + '40316:t:1734:2367,40324:d:1600:2200,40343:s,40344:s,40345:s,40346:s,40353:s,40354:s,40355:s,40423:t:1600:2200,'
+    + '40424:t:1600:2200,40425:t:1600:1750,40432:s,40443:d:2134:2800,40444:d:2134:2800,40445:d:2134:2800,'
+    + '40446:d:2134:2800,40463:d:2134:2434,40464:d:2134:2433,40465:d:2400:2700,40473:t:1600:2033,40474:t:1600:2033,'
+    + '40475:t:1600:2033,50011:d:1600:1783,50012:d:1600:1783,50013:d:1834:2016,50014:d:1834:2016,50015:d:1834:2016,'
+    + '50016:d:3200:3250,50017:d:1600:1650,50021:d:1600:1800,50022:d:1600:1800,50023:d:1600:1800,50024:d:1600:1800,'
+    + '50025:d:4000:4100,50030:d:1400:1900,50031:d:1200:1850,50032:d:3200:3300,50040:s,50041:s,50042:s,'
+    + '50050:d:2400:2533,50051:d:2400:2534,50052:d:1600:1866,50060:d:1334:1733,50061:d:1334:1733,50063:d:4800:5600,'
+    + '50071:s,50072:s,50073:s,50082:d:2000:2084,50083:d:2000:2084,50084:d:3334:3417,50085:d:4266:4350,50092:s,'
+    + '50093:s,50094:s,50095:s,50102:s,50103:s,50104:s,50105:s,50106:s,50112:t:2000:2850,50113:t:2000:2850,'
+    + '50114:t:2000:2850,50115:t:2666:3516,50116:t:1866:2467,50120:s,50121:s,50122:s,50123:s,50131:d:1600:2400,'
+    + '50132:d:1600:2667,50133:d:2000:3000,50134:d:3600:5400,50141:d:2000:3783,50142:d:2000:3067,50143:d:2000:3067,'
+    + '50144:d:2000:2200,50145:d:2000:2200,50152:d:1600:1934,50153:d:1600:1934,50154:d:1600:2066,50155:d:3200:4000,'
+    + '50162:d:1866:2666,50163:d:1866:2667,50164:d:1866:2667,50165:d:2000:2533,50166:d:2400:2667,50167:d:1866:2133,'
+    + '50171:d:1466:1867,50172:d:1200:1600,50181:d:1600:2000,50182:d:1600:2000,50191:s,50202:d:934:1400,'
+    + '50203:d:1334:1933,50204:d:1600:2200,50242:s,50243:s,50253:s,50254:s,50255:s,50256:s,50263:t:1600:1850,'
+    + '50264:t:1600:1850,50265:t:1600:2034,50273:d:1334:1517,50274:d:1334:1517,50275:d:1334:1516,50276:d:2800:2867,'
+    + '50291:s,50292:s,50303:d:2134:2666,50304:d:2134:2666,50305:d:2134:2666,50313:d:1600:1800,50314:d:2000:2200,'
+    + '50315:d:1600:1800,50316:d:2134:2334,50317:d:2134:2333,50323:d:4000:4067,50324:d:4000:4067,50325:d:4000:4067,'
+    + '50333:s,50334:s,50344:s,50354:s,50364:d:1600:2200,50383:d:1866:2400,50384:d:1866:2400,50385:d:1866:2467,'
+    + '50386:d:1600:2050,50403:d:3200:3283,50404:d:3200:3283,50405:d:1600:1683,50406:d:4266:4350,50413:t:1600:1816,'
+    + '50414:t:3200:3417,50415:t:1600:1817,50473:d:2666:2750,50474:d:2666:2750,50475:d:2666:2750,50477:d:1666:1750,'
+    + '50483:d:3734:3866,50484:d:3734:3867,50485:d:3734:3867,50503:d:1600:1683,50504:d:1600:1683,50505:d:1600:1683,'
+    + '50513:d:1800:2000,50514:d:2934:3133,50515:d:2934:3133,50525:t:2666:2933,50534:d:1600:2200,50544:d:1600:2200,'
+    + '50553:d:2000:3000,50563:d:2000:2067,50564:d:2000:2067,50565:d:2000:2066,60011:d:3500:5167,60012:d:3500:5167,'
+    + '60013:d:3200:5200,60014:d:3134:5000,60015:d:3000:3800,60016:d:3200:4533,60017:d:2734:2817,60021:d:1600:2100,'
+    + '60022:d:1600:1850,60023:d:1600:1850,60024:d:1600:1850,60025:d:1600:1850,60027:d:1666:1750,60030:d:1400:1900,'
+    + '60031:d:1200:1850,60032:d:3200:3300,60040:s,60041:s,60042:s,60050:d:2000:2734,60051:d:1866:2400,'
+    + '60052:d:1400:1533,60061:s,60062:s,60063:s,60071:s,60072:s,60073:s,60082:d:2400:2533,60083:d:2400:2600,'
+    + '60084:t:1600:2000,60085:t:2000:2317,60092:s,60093:s,60094:s,60095:t:1600:1867,60096:t:1600:1866,'
+    + '60097:t:1934:2433,60102:d:934:1000,60103:d:1466:1533,60104:d:1866:1933,60105:d:2134:2200,60112:d:1334:1500,'
+    + '60113:d:1334:1500,60114:d:1334:1500,60115:d:1334:1500,60116:d:1866:1966,60117:d:1866:1967,60120:s,60121:s,'
+    + '60122:s,60123:s,60132:d:934:1400,60133:d:1334:1933,60134:d:1600:2200,60142:t:2240:4960,60143:t:2240:4840,'
+    + '60144:t:1600:2450,60151:d:1600:1700,60152:d:1600:1700,60153:d:1600:1800,60154:d:1600:1800,60155:t:3200:3633,'
+    + '60162:s,60163:s,60164:s,60165:s,60172:d:2666:2750,60173:d:2000:2083,60174:d:2000:2084,60175:t:4000:4133,'
+    + '60176:t:6400:6733,60177:t:1866:2383,60181:d:1200:1333,60182:d:1134:1267,60191:t:1600:1800,60192:t:1600:1800,'
+    + '60201:s,60212:d:2134:2333,60213:d:2134:2333,60224:s,60233:d:2666:2866,60234:d:3200:3400,60243:s,60244:s,'
+    + '60245:s,60253:d:1734:2266,60254:d:1600:2200,60255:d:1600:1900,60257:d:1600:2000,60261:d:3000:3083,'
+    + '60262:d:3000:3167,60273:t:1866:2534,60274:t:1866:2533,60275:t:1334:2000,60283:d:1600:1783,60284:d:1600:1784,'
+    + '60285:d:1600:1783,60286:d:1866:1950,60293:d:2400:3167,60294:d:2400:3167,60295:d:2400:3167,60303:s,60304:s,'
+    + '60313:d:1600:1700,60314:d:1600:1700,60315:d:1600:1700,60316:d:2400:2566,60317:d:1600:1783,60324:d:1866:2100,'
+    + '60325:d:2000:2033,60326:d:2000:2034,60334:d:1600:2200,60353:d:1334:1500,60354:d:1334:1500,60355:d:2000:2166,'
+    + '60356:d:2134:2216,60357:d:1600:1650,60363:d:2400:2500,60364:d:2400:2500,60365:d:2400:2500,60473:d:2400:2467,'
+    + '60474:d:2400:2467,60475:d:1600:1667,60476:d:2000:2200,60483:d:1600:1683,60484:d:1600:1683,60493:d:2400:2600,'
+    + '60494:d:2400:2600,60495:d:2400:2600,60497:d:2400:2600,60523:d:1600:1783,60524:d:1600:1784,60525:d:1600:1783,'
+    + '60526:d:1600:1783,60527:d:1600:1783,60533:t:1600:2167,60534:t:1600:2167,60535:t:1600:2183,60536:t:2000:2500,'
+    + '60543:d:1866:2000,60544:d:1866:2000,710013:s,710014:d:3000:3100,710015:d:7000:7133,710016:d:2800:2900,'
+    + '710113:d:2000:2100,710114:d:2800:2900,710115:d:2400:2500,710116:d:1866:1967,710147:d:2800:2900,'
+    + '720104:d:1334:1667,720105:d:1734:1950,720113:d:2800:2900,720114:d:2800:2900,720115:d:2800:2900,730113:s,'
+    + '730114:d:2800:3800,730115:d:2800:4200,730125:s,740113:d:2800:2900,740114:d:2800:2900,810134:d:1636:1748,'
+    + '810135:d:1644:1717,810146:d:2008:2083,810147:d:1996:2145,810148:d:2666:2750,820134:d:1600:1711,'
+    + '820135:d:1860:1997,820146:d:1500:1661,820147:d:3038:3113,820148:s,830134:s,830135:s,830146:s,830147:s,'
+    + '830148:s,840134:d:1600:1674,840135:d:1600:1674,840146:d:1978:2052,840147:d:1650:1686,840148:s,850134:s,'
+    + '850135:s,850146:s,850147:s,850148:s,860134:d:1600:1674,860135:d:1600:1711,860146:d:1078:1141,'
+    + '860147:d:2442:2504,860148:d:1600:1683').split(',').filter(Boolean).map(s => {
+    const [id, t, ms, me] = s.split(':');
+    return [id, { t, ms: +ms || 0, me: +me || 0 }];
+}));
+
 /* --------------------------------------------------------------------------
    EFFETTI DELLE ABILITÀ (abilità leader, extra skill, BB, SBB, UBB)
    Si leggono dalla descrizione in inglese della wiki, frase per frase.
@@ -1872,7 +2006,7 @@ function fxInit(a) {
 function slotBase(i) {
     const a = actors[i];
     const slot = team.slots[i];
-    return a ? unitStats(a.u, slot ? slot.type : DEFAULT_TYPE) : { hp: 0, atk: 0, def: 0, rec: 0 };
+    return a ? unitStats(a.u, slot ? slot.type : DEFAULT_TYPE, slot) : { hp: 0, atk: 0, def: 0, rec: 0 };
 }
 
 function teamUnits() {
@@ -1945,6 +2079,13 @@ function passiveSources(j) {
         flatFx(skillFx(u, 'extra')).forEach(f => {
             if (f.k === 'onburst') return;
             if (k === j || f.who === 'all') out.push({ f, src: 'es', from: k });
+        });
+        // abilità SP scelte: valgono come una extra skill dell'unità
+        // (quelle aggiunte all'abilità leader valgono per tutti, se l'unità è leader o amico)
+        spFx(k).forEach(f => {
+            if (f.k === 'onburst') return;
+            if (f.spLs) { if (k === team.leader || k === team.friend) out.push({ f, src: 'sp', from: k }); return; }
+            if (k === j || f.who === 'all') out.push({ f, src: 'sp', from: k });
         });
     });
     return out.filter(x => fitsUnit(x.f, j));
@@ -2222,9 +2363,13 @@ const ENEMY_KINDS = ['debuff', 'inflict', 'vspark', 'vcrit', 'velem', 'dot', 'en
 const buffKey = f => JSON.stringify([f.k, f.stats, f.els, f.ails, f.onAtk ? 1 : 0]);
 
 // effetti della BB di un'unità (con quelli che l'extra skill aggiunge a quella BB)
-function burstFx(u, kind) {
+function burstFx(u, kind, j) {
     const list = flatFx(skillFx(u, kind)).slice();
     flatFx(skillFx(u, 'extra')).forEach(f => {
+        if (f.k === 'onburst' && f.bursts.includes(kind) && staticCondOk(f.cond)) f.fx.forEach(x => list.push(x));
+    });
+    // abilità SP "Adds ... effect to BB/SBB/UBB" dell'unità di questo posto
+    if (j != null) spFx(j).forEach(f => {
         if (f.k === 'onburst' && f.bursts.includes(kind) && staticCondOk(f.cond)) f.fx.forEach(x => list.push(x));
     });
     return list;
@@ -2265,7 +2410,7 @@ function cureUnit(j, debuffsToo) {
 
 // gli effetti della BB che non sono colpi: aumenti, cure, barre, barriere, rianimare...
 function applyBurstEffects(i, a, kind) {
-    const list = burstFx(a.u, kind);
+    const list = burstFx(a.u, kind, i);
     const base = slotBase(i);
     const rec = unitFinal(i).final.rec || base.rec;
     // come nel gioco: sulle unità non sale nessuna scritta degli aumenti (si vedono le icone sopra l'unità);
@@ -2283,7 +2428,7 @@ function applyBurstEffects(i, a, kind) {
             });
         } else if (f.k === 'bc') targets.forEach(j => { fillGauge(j, f.v); note(j, 'BB+'); });
         else if (f.k === 'bbmax') targets.forEach(j => { fillGauge(j, 999); note(j, 'BB MAX'); });
-        else if (f.k === 'od') { od = Math.min(100, od + (f.v || 0)); updateOd(); }
+        else if (f.k === 'od') { addOd(f.v); updateOd(); }
         else if (f.k === 'cure') targets.forEach(j => { cureUnit(j, true); note(j, L2('CURA', 'CURE')); });
         else if (f.k === 'revive') {
             actors.forEach((x, j) => {
@@ -2437,7 +2582,20 @@ function updateCardGauge(i) {
 function updateOd() {
     $('odFill').style.setProperty('--p', (od / 100).toFixed(3));
     $('bfScreen').classList.toggle('is-od-full', od >= 100);
+    // Over Drive attivato e UBB non ancora usata: barra e scritta grigie (non si ricarica)
+    const bar = document.querySelector('.bf-od');
+    if (bar) bar.classList.toggle('is-locked', odLocked());
     actors.forEach((a, j) => { if (a) updateCardGauge(j); });
+}
+
+/* Over Drive: quando un'unità lo attiva la barra in basso si svuota e NON si ricarica più finché quell'unità
+   non usa la sua UBB (se va KO prima, la barra torna a caricarsi) */
+function odLocked() {
+    return actors.some(a => a && !a.dead && !a.removed && (a.ubbMode || a.odStarting));
+}
+function addOd(v) {
+    if (odLocked()) return;
+    od = Math.min(100, od + (v || 0));
 }
 
 /* ---------- vita della squadra ---------- */
@@ -2543,6 +2701,7 @@ function hurtUnit(i, dmg, opts) {
         a.dead = true;
         a.gauge = 0;
         a.ubbMode = false;
+        later(updateOd, 0);
         a.buffs = [];
         a.ails = {};
         a.debuffs = [];
@@ -2577,18 +2736,21 @@ function reviveTeam() {
 /* ---------- cristalli: più cristalli e più efficaci con le abilità ---------- */
 function dropCrystals(e, i, a, dc, spark) {
     const act = activeFx(i);
-    const bcRate = BC_DROP_CHANCE * (1 + (fxSum(act, 'bcdrop') + (spark ? fxSum(act, 'sparkbc') : 0)) / 100);
     const per = (1 + fxSum(act, 'bceff') / 100) * (1 + fxSum(act, 'bbfill') / 100);
+    // le abilità che aumentano la caduta di CB o di CC cambiano quanti sono di un tipo o dell'altro (il totale resta = DC)
+    const wBc = (1 - HC_SHARE) * (1 + (fxSum(act, 'bcdrop') + (spark ? fxSum(act, 'sparkbc') : 0)) / 100);
+    const wHc = HC_SHARE * (1 + fxSum(act, 'hcdrop') / 100);
+    const pHc = wHc / Math.max(0.0001, wHc + wBc);
     for (let k = 0; k < dc; k++) {
-        if (Math.random() >= bcRate) continue;
-        spawnCrystal('bc', e, i, () => {
-            if (actors[i] !== a || a.dead || !gaugeMax(a)) return;
-            a.bcGot += 1;
-            fillGauge(i, per);
-            fireTriggers(i, (c, x) => c.bcOver && x.bcGot >= c.bcOver && x.bcGot % c.bcOver === 0);
-        });
-    }
-    if (Math.random() < HC_DROP_CHANCE * (1 + fxSum(act, 'hcdrop') / 100)) {
+        if (Math.random() >= pHc) {
+            spawnCrystal('bc', e, i, () => {
+                if (actors[i] !== a || a.dead || !gaugeMax(a)) return;
+                a.bcGot += 1;
+                fillGauge(i, per);
+                fireTriggers(i, (c, x) => c.bcOver && x.bcGot >= c.bcOver && x.bcGot % c.bcOver === 0);
+            });
+            continue;
+        }
         const list = actors.map((x, j) => (x && !x.dead ? j : -1)).filter(j => j >= 0);
         const j = list[Math.floor(Math.random() * list.length)];
         if (j !== undefined) spawnCrystal('hc', e, j, () => {
@@ -2681,7 +2843,7 @@ function hitEnemy(e, i, a, kind, seg, spark, plan) {
         plan.bbOnHit = true;
         act.forEach(({ f }) => { if (f.k === 'bbonhit') fillGauge(i, f.v); });
     }
-    od = Math.min(100, od + OD_PER_HIT * (1 + fxSum(act, 'odfill') / 100));
+    addOd(OD_PER_HIT * (1 + fxSum(act, 'odfill') / 100));
     updateOd();
     dropCrystals(e, i, a, seg.dc || 1, spark);
     // indebolimenti e stati alterati: quelli della BB (una volta per nemico) e quelli "aggiunti all'attacco"
@@ -2689,7 +2851,7 @@ function hitEnemy(e, i, a, kind, seg, spark, plan) {
         plan.touched.add(e);
         plan.enemyFx.forEach(f => applyToEnemy(e, f));
         act.forEach(({ f, src }) => {
-            if (ENEMY_KINDS.includes(f.k) && (f.onAtk || src === 'ls' || src === 'fls' || src === 'es')) applyToEnemy(e, f);
+            if (ENEMY_KINDS.includes(f.k) && (f.onAtk || src === 'ls' || src === 'fls' || src === 'es' || src === 'sp')) applyToEnemy(e, f);
         });
     }
     // la striscia col drago NON cambia nemico: si aggiorna solo se il colpito è quello mostrato
@@ -2727,7 +2889,7 @@ function attackPlan(i, a, kind) {
         const all = act.some(x => x.f.k === 'hitall' && Math.random() * 100 < (x.f.chance == null ? 100 : x.f.chance));
         plan.segs.push({ hits, mode: all ? 'all' : 'single', els: [], dc: Math.max(1, num(b.dc) || 1) });
     } else {
-        const list = burstFx(u, kind);
+        const list = burstFx(u, kind, i);
         const bd = (battle[u.id] || {})[kind] || {};
         const dc = Math.max(1, num(bd.dc) || 1);
         const mod = list.find(f => f.k === 'attackmod') || {};
@@ -2860,12 +3022,7 @@ async function enemyAttack(e) {
     const still = 'translate(0px, 0px)';
     e.wrap.classList.add('is-busy');
     layoutScene();
-    if (move === 1) await animateTo(e.wrap, { transform: still }, { transform: away }, MOVE_GO, 'ease-out');
-    else if (move === 2) {
-        await animateTo(e.wrap, { opacity: 1 }, { opacity: 0 }, TELEPORT_FADE);
-        e.wrap.style.transform = away;
-        await animateTo(e.wrap, { opacity: 0 }, { opacity: 1 }, TELEPORT_FADE);
-    }
+    await goToSpot(e, move, still, away);
     let dur = UNKNOWN_ATK_TIME / speed;            // dur = secondi veri dell'animazione d'attacco
     if (atk && !e.removed) {
         e.wrap.classList.add('is-attacking');
@@ -2873,12 +3030,13 @@ async function enemyAttack(e) {
     }
     const info = burstInfo(e.u, 'atk');
     for (let k = 0; k < info.hits; k++) {
-        const f = info.hits === 1 ? (HIT_START + HIT_END) / 2 : HIT_START + (HIT_END - HIT_START) * k / (info.hits - 1);
-        setTimeout(() => { if (!e.dead && !e.ko) ti = enemyHit(e, ti, info.hits); }, f * dur * 1000);
+        const f = info.hits === 1 ? HIT_START : HIT_START + (HIT_END - HIT_START) * k / (info.hits - 1);
+        battleTimeout(() => { if (!e.dead && !e.ko) ti = enemyHit(e, ti, info.hits); }, f * dur * 1000);
     }
-    setTimeout(() => { if (!e.dead && !e.ko) enemyStatusAttack(e, ti); }, HIT_END * dur * 1000 + 50);
+    battleTimeout(() => { if (!e.dead && !e.ko) enemyStatusAttack(e, ti); }, HIT_END * dur * 1000 + 50);
     await waitReal(dur * 1000);
     e.wrap.classList.remove('is-attacking');
+    endAtkHold(e);
     if (atk && atk.video) atk.el.pause();
     if (move === 1) await animateTo(e.wrap, { transform: away }, { transform: still }, MOVE_BACK, 'ease-in-out');
     else if (move === 2) {
@@ -2967,7 +3125,7 @@ function newTurn() {
             if (f.k === 'regen') healUnit(j, f.full ? a.maxHp : f.pctv ? a.maxHp * f.pctv / 100 : rec * f.v * (0.95 + Math.random() * 0.1));
             else if (f.k === 'hpturn') healUnit(j, f.pctv ? a.maxHp * f.pctv / 100 : rec * f.v * (0.95 + Math.random() * 0.1));
             else if (f.k === 'bbturn') fillGauge(j, f.v);
-            else if (f.k === 'odturn') od = Math.min(100, od + (f.v || 0));
+            else if (f.k === 'odturn') addOd(f.v);
         });
         updateCardGauge(j);
     });
@@ -3078,7 +3236,7 @@ function renderEffects() {
         }).join('');
         html += `<details class="fx-unit" data-key="${key}"${fxOpen.has(key) ? ' open' : ''}><summary><img class="fx-thumb" src="${esc(u.image || '')}" alt="" loading="lazy"><span class="fx-name notranslate">${esc(unitName(u))}</span><span class="fx-live ${fxIt() ? 'notranslate' : ''}">${liveChips(j)}</span></summary>
             <table class="fx-stats notranslate"><thead><tr><th></th><th>${esc(L2('base', 'base'))}</th><th>${esc(L2('adesso', 'now'))}</th><th></th></tr></thead><tbody>${rows}</tbody></table>
-            ${skillBlock(u, 'extra', 'Extra skill', j)}${skillBlock(u, 'bb', 'BB', j)}${skillBlock(u, 'sbb', 'SBB', j)}${skillBlock(u, 'ubb', 'UBB', j)}</details>`;
+            ${skillBlock(u, 'extra', 'Extra skill', j)}${spBlock(j)}${skillBlock(u, 'bb', 'BB', j)}${skillBlock(u, 'sbb', 'SBB', j)}${skillBlock(u, 'ubb', 'UBB', j)}</details>`;
     });
     box.innerHTML = html;
 }
@@ -3142,6 +3300,8 @@ function playSam(folders, x, y, opts) {
     const play = { anims: [], x, y, ax: anchor[0], ay: anchor[1], t0: 0, loop: !!(opts && opts.loop), scale: (opts && opts.scale) || 1, fps: (opts && opts.fps) || 0, stopped: false,
         real: !!(opts && opts.loop),                  // le guide (in loop) vanno sempre a velocità normale; il resto segue la velocità della battaglia
         under: (opts && opts.under) || null, over: (opts && opts.over) || null,   // disegni in più (in pixel della scena .sam) sotto e sopra l'animazione
+        ui: !!(opts && opts.ui),                      // lama delle illustrazioni: orologio delle illustrazioni
+        field: !!(opts && opts.field),                // scritte del campo (SPARK, CRITICAL, GUARD): sotto alle illustrazioni
         custom: (opts && opts.custom) || null };                                     // disegno speciale al posto dell'animazione (guida OVER DRIVE)
     play.stop = () => { play.stopped = true; };
     Promise.all(folders.map(loadSam)).then(list => {
@@ -3151,7 +3311,7 @@ function playSam(folders, x, y, opts) {
         const main = play.anims.find(an => !an.add);
         if (play.loop && main) play.loopEnd = samLoopEnd(main);
         if (!play.anims.length) return;
-        play.t0 = (opts && opts.start) || (play.real ? performance.now() : gameNow());
+        play.t0 = (opts && opts.start) || (play.real ? performance.now() : (play.ui ? uiNow() : gameNow()));
         samPlays.push(play);
         if (!samRaf) samRaf = requestAnimationFrame(drawSamPlays);
     });
@@ -3184,22 +3344,38 @@ function samLoopEnd(anim) {
     return anim.loopEnd;
 }
 
+// tele delle scritte del campo (SPARK, CRITICAL, GUARD): sotto alle illustrazioni, sopra a tutto il resto del campo
+function fieldFxCanvases(screen) {
+    let cv = screen.querySelector('.field-fx'), cvAdd = screen.querySelector('.field-fx-add');
+    if (!cv) {
+        cv = document.createElement('canvas');
+        cv.className = 'field-fx';
+        cvAdd = document.createElement('canvas');
+        cvAdd.className = 'field-fx-add';
+        const before = screen.querySelector('.ui-fx');
+        screen.insertBefore(cv, before);
+        screen.insertBefore(cvAdd, before);
+    }
+    return [cv, cvAdd];
+}
 function drawSamPlays(now) {
     samRaf = 0;
-    const gNow = gameNow();
+    const gNow = gameNow(), uNow = uiNow();
     const screen = $('bfScreen');
-    const cv = screen.querySelector('.ui-fx'), cvAdd = screen.querySelector('.ui-fx-add');
-    if (!cv || !cvAdd) return;
+    const cvUi = screen.querySelector('.ui-fx'), cvUiAdd = screen.querySelector('.ui-fx-add');
+    if (!cvUi || !cvUiAdd) return;
+    const [cvField, cvFieldAdd] = fieldFxCanvases(screen);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const W = screen.clientWidth, H = screen.clientHeight;
     const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
-    [cv, cvAdd].forEach(c => { if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; } });
-    const ctx = cv.getContext('2d'), ctxAdd = cvAdd.getContext('2d');
-    [ctx, ctxAdd].forEach(c => { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, cw, ch); });
+    [cvUi, cvUiAdd, cvField, cvFieldAdd].forEach(c => { if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; } });
+    const pairs = { ui: [cvUi.getContext('2d'), cvUiAdd.getContext('2d')], field: [cvField.getContext('2d'), cvFieldAdd.getContext('2d')] };
+    [...pairs.ui, ...pairs.field].forEach(c => { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, cw, ch); });
     const g = parseFloat(getComputedStyle(screen).getPropertyValue('--g')) || 1;
     for (let p = samPlays.length - 1; p >= 0; p--) {
         const play = samPlays[p];
-        const t = ((play.real ? now : gNow) - play.t0) / 1000;
+        const [ctx, ctxAdd] = play.field ? pairs.field : pairs.ui;
+        const t = ((play.real ? now : (play.ui ? uNow : gNow)) - play.t0) / 1000;
         let alive = false;
         const stage = () => {        // pixel della scena .sam -> pixel della tela
             const k = g * play.scale * dpr;
@@ -3246,13 +3422,14 @@ function drawSamPlays(now) {
         if (!alive) samPlays.splice(p, 1);
     }
     if (samPlays.length) samRaf = requestAnimationFrame(drawSamPlays);
-    else [ctx, ctxAdd].forEach(c => { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cw, ch); });
+    else [...pairs.ui, ...pairs.field].forEach(c => { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cw, ch); });
 }
 
 /* ---------- tenere premuto: BB / SBB / UBB in alto e guida della difesa sul riquadro ---------- */
 let holdPlay = null;
 function showHold(i, clientX, clientY) {
     const a = actors[i];
+    if (cardLocked(i)) { hideHold(); return; }
     const u = a ? a.u : (team.slots[i] && unitById.get(team.slots[i].id));
     if (!u) return;
     const box = $('skillInfo');
@@ -3300,7 +3477,7 @@ function guardUnit(i) {
     const b = unitBody(i);
     const g = parseFloat(getComputedStyle($('bfScreen')).getPropertyValue('--g')) || 1;
     // la scritta GUARD resta dentro lo schermo anche per le unità vicino al bordo
-    playSam(['Guard/Guard', 'Guard/GuardAdd'], Math.max(95 * g, Math.min(545 * g, b.x)), b.y);
+    playSam(['Guard/Guard', 'Guard/GuardAdd'], Math.max(95 * g, Math.min(545 * g, b.x)), b.y, { field: true });
     // effetti "quando si difende" (abilità leader, extra skill e BB attive): barra BB e cure
     activeFx(i).forEach(({ f }) => {
         if (!f.cond || !f.cond.guard) return;
@@ -3383,8 +3560,8 @@ async function cutinNow(i, kind) {
     const img = fullartImage(u);
     const path = CUTINS[kind] || CUTINS.bb;
     // si aspetta (poco) che immagine e lama siano pronte
-    await Promise.race([Promise.all([imgReady(img), loadSam(path), loadSam(path + 'Add')]), waitReal(800)]);
-    const face = await Promise.race([findFace(u), waitReal(400).then(() => null)]);
+    await Promise.race([Promise.all([imgReady(img), loadSam(path), loadSam(path + 'Add')]), waitUi(800)]);
+    const face = await Promise.race([findFace(u), waitUi(400).then(() => null)]);
     const screen = $('bfScreen');
     const g = parseFloat(getComputedStyle(screen).getPropertyValue('--g')) || 1;
     const cardsTop = $('teamCards').offsetTop / g || 465;
@@ -3394,10 +3571,11 @@ async function cutinNow(i, kind) {
     name.style.left = `${(CUTIN_NAME_X * g).toFixed(1)}px`;
     name.style.opacity = '0';
     name.hidden = false;
-    const t0 = gameNow();
-    playSam([path, path + 'Add'], 320 * g, (cardsTop - CUTIN_WEDGE_UP) * g, { scale: CUTIN_STAGE, fps: CUTIN_FPS, start: t0 });
+    const t0 = uiNow();
+    playSam([path, path + 'Add'], 320 * g, (cardsTop - CUTIN_WEDGE_UP) * g, { scale: CUTIN_STAGE, fps: CUTIN_FPS, start: t0, ui: true });
     return new Promise(resolve => {
         cutin.run = { t0, img: img.naturalWidth ? img : null, art: img.naturalWidth ? cutinArtBox(img, face) : null, cardsTop, kind, resolve, noRays: kind === 'ubb' && !!ubbTimelineOf(u) };
+        freezeBattle(true);         // da qui la battaglia è ferma, dietro all'illustrazione
         startCutinLoop();
     });
 }
@@ -3516,7 +3694,7 @@ function cutinArtX(f, art) {
 
 function drawCutin() {
     cutin.raf = 0;
-    const now = gameNow();          // orologio della battaglia (più veloce alle velocità 2 e 3)
+    const now = uiNow();            // orologio delle illustrazioni (più veloce alle velocità 2 e 3; non si ferma)
     const box = $('cutin');
     const cv = box.querySelector('canvas');
     const screen = $('bfScreen');
@@ -3542,6 +3720,7 @@ function drawCutin() {
             $('cutinName').hidden = true;
             cutin.tailUntil = now + (run.noRays ? 0 : CUTIN_TAIL);   // UBB del gioco: subito i suoi raggi
             if (run.kind === 'ubb' && !run.noRays) cutin.rays = { t0: now, list: makeUbbRays() };   // solo se mancano le animazioni UBB del gioco
+            freezeBattle(false);    // l'illustrazione se n'è andata: la battaglia riparte da dov'era
             run.resolve();
         } else {
             // campo scuro
@@ -3891,6 +4070,7 @@ async function overDrive(i) {
     const a = actors[i];
     if (!canOverDrive(a) || a.busy) return;
     a.busy = true;
+    a.odStarting = true;      // da subito la barra OVERDRIVE è ferma (grigia)
     setCardState(i);
     od = 0;
     updateOd();
@@ -3899,7 +4079,9 @@ async function overDrive(i) {
         a.ubbMode = true;     // da adesso la barra BB è quella rossa della UBB, vuota: va ricaricata
         a.gauge = 0;
     }
+    a.odStarting = false;
     a.busy = false;
+    updateOd();
     updateCardGauge(i);
     setCardState(i);
     layoutScene();
@@ -4138,7 +4320,7 @@ function playHitText(kind, owner, x, y) {
     if (now - (hitTextLast.get(key) || -1e9) < HIT_TEXT_GAP) return;
     if (samPlays.filter(p => p.hitText).length >= HIT_TEXT_MAX) return;
     hitTextLast.set(key, now);
-    const play = playSam(hitTextPaths(kind), x, y, { scale: HIT_TEXT_SCALE });
+    const play = playSam(hitTextPaths(kind), x, y, { scale: HIT_TEXT_SCALE, field: true });
     play.hitText = true;
 }
 // sopra il nemico colpito (lo Spark un po' più su del critico, così si vedono tutti e due)
@@ -4653,8 +4835,8 @@ const TT = {
     autoLabel: { it: 'AUTO', en: 'AUTO', es: 'AUTO', fr: 'AUTO', 'zh-CN': '自动', ja: 'オート' },
     changeUnits: { it: 'Cambio unità', en: 'Change units', es: 'Cambiar unidades', fr: 'Changer les unités', 'zh-CN': '更换单位', ja: 'ユニット変更' },
     changeUnitsHint: {
-        it: 'Tocca ⇄ per cambiare un\'unità, ✕ per toglierla, + per aggiungerla. Qui scegli anche il tipo, il leader (L) e se hanno gli imp al massimo.',
-        en: 'Tap ⇄ to change a unit, ✕ to remove it, + to add one. Here you can also pick the type, the leader (L) and whether they have max imps.'
+        it: 'Tocca ⇄ per cambiare un\'unità, ✕ per toglierla, + per aggiungerla. Qui scegli anche il tipo, il leader (L), se hanno gli imp al massimo e, per le unità Omni, le abilità SP (SP).',
+        en: 'Tap ⇄ to change a unit, ✕ to remove it, + to add one. Here you can also pick the type, the leader (L), whether they have max imps and, for Omni units, their SP enhancements (SP).'
     },
     back: { it: 'Indietro', en: 'Back', es: 'Atrás', fr: 'Retour', 'zh-CN': '返回', ja: '戻る' },
     prev: { it: 'Precedente', en: 'Previous', es: 'Anterior', fr: 'Précédent', 'zh-CN': '上一个', ja: '前へ' },
@@ -4819,10 +5001,12 @@ function baseStats(u, type) {
     return s;
 }
 
-function unitStats(u, type) {
+function unitStats(u, type, slot) {
     const s = baseStats(u, type);
     const b = battle[u.id] || {};
     if (team.imp && b.imp) ['hp', 'atk', 'def', 'rec'].forEach(k => { s[k] += num(b.imp[k]); });
+    // Omni+ (scelto nella finestra delle abilità SP)
+    if (slot && slot.op) { const g = omniPlusStats(slot); ['hp', 'atk', 'def', 'rec'].forEach(k => { s[k] += g[k]; }); }
     return s;
 }
 
@@ -4856,6 +5040,399 @@ function idleSrc(u) {
     return pickAnimationSrc(a.idle || '') || pickAnimationSrc(a.default || '');
 }
 
+/* ==========================================================================
+   ABILITÀ SP (unità Omni e Dream Evolution), come nel gioco
+   I dati sono gli stessi della scheda delle unità: data/unit-sp.json
+     "830137": [ [categoria, costo in SP, descrizione in inglese, posizione dell'abilità richiesta (-1 = nessuna)], ... ]
+   Traduzioni: data/sp-text/<lingua>.json  { "testo inglese": "traduzione" }
+   Si scelgono con il bottone "SP" nell'elenco della squadra. Quelle scelte contano in battaglia:
+   - aumenti dei parametri, Spark, critici, riduzioni dei danni, barra BB, cure... = come una extra skill dell'unità
+   - "Adds ... effect to BB/SBB/UBB" = l'effetto si aggiunge quando l'unità usa quella BB
+   - "Enhances ...", "Allows ... to last", "from 40% to 60%"... = solo scritte (il gioco non dice di quanto)
+   Limite: 100 SP. Le unità Omni possono avere Omni+ (+5, +5, +10 SP = fino a 120) che alza anche le statistiche.
+   Nell'indirizzo della pagina: sp=<abilità scelte in base 36>.<livello Omni+>,...  (una voce per posto)
+   ========================================================================== */
+const SP_DATA_URL = '../data/unit-sp.json';
+const SP_TEXT_URL = l => `../data/sp-text/${l}.json`;
+const SP_LIMIT = 100;
+// Omni+: quanto dà ogni livello (come nella scheda delle unità); i livelli si sommano
+const OMNI_PLUS = [
+    { sp: 5, hp: 150, atk: 60, def: 60, rec: 60 },
+    { sp: 5, hp: 300, atk: 120, def: 120, rec: 120 },
+    { sp: 10, hp: 450, atk: 180, def: 180, rec: 180 }
+];
+const SP_CATEGORY_ORDER = ['param', 'attack', 'spark', 'critical', 'reduction', 'bbgauge', 'heal', 'ailres', 'ailinf', 'drop', 'special'];
+const SP_CATEGORIES = {
+    param: { it: 'Potenziamento parametri', en: 'Parameter Boost', es: 'Mejora de parámetros', fr: 'Bonus de paramètres', 'zh-CN': '能力提升', ja: 'ステアップ系' },
+    attack: { it: 'Potenziamento attacco', en: 'Attack Boost', es: 'Mejora de ataque', fr: "Bonus d'attaque", 'zh-CN': '攻击强化', ja: '攻撃強化系' },
+    spark: { it: 'Scintilla', en: 'Spark', es: 'Chispa', fr: 'Étincelle', 'zh-CN': '火花', ja: 'スパーク系' },
+    critical: { it: 'Colpo critico', en: 'Critical Hit', es: 'Golpe crítico', fr: 'Coup critique', 'zh-CN': '暴击', ja: 'クリティカル系' },
+    reduction: { it: 'Riduzione danni', en: 'Damage Reduction', es: 'Reducción de daño', fr: 'Réduction des dégâts', 'zh-CN': '伤害减轻', ja: 'ダメージ軽減系' },
+    bbgauge: { it: 'Barra BB', en: 'BB Gauge', es: 'Barra de BB', fr: 'Jauge de BB', 'zh-CN': 'BB槽', ja: 'ＢＢゲージ系' },
+    heal: { it: 'Recupero PS', en: 'HP Recovery', es: 'Recuperación de PV', fr: 'Récupération de PV', 'zh-CN': 'HP回复', ja: 'ＨＰ回復系' },
+    ailres: { it: 'Resistenza alle anomalie', en: 'Ailment Resistance', es: 'Resistencia a estados', fr: 'Résistance aux altérations', 'zh-CN': '异常抗性', ja: '異常耐性系' },
+    ailinf: { it: 'Infliggere anomalie', en: 'Ailment Infliction', es: 'Infligir estados', fr: 'Infliger des altérations', 'zh-CN': '附加异常状态', ja: '状態異常付与系' },
+    drop: { it: 'Ricompense', en: 'Drops', es: 'Botín', fr: 'Butin', 'zh-CN': '掉落', ja: 'ドロップ系' },
+    special: { it: 'Speciale', en: 'Special', es: 'Especial', fr: 'Spécial', 'zh-CN': '特殊', ja: '特殊' }
+};
+const SP_T = {
+    title: { it: 'Abilità SP', en: 'SP Enhancements', es: 'Mejoras SP', fr: 'Améliorations SP', 'zh-CN': 'SP强化', ja: 'SP強化' },
+    button: { it: 'Abilità SP (potenziamenti dell\'unità)', en: 'SP Enhancements (unit upgrades)', es: 'Mejoras SP (mejoras de la unidad)', fr: "Améliorations SP (bonus de l'unité)", 'zh-CN': 'SP强化（单位强化）', ja: 'SP強化（ユニット強化）' },
+    used: { it: 'SP usati', en: 'SP used', es: 'SP usados', fr: 'SP utilisés', 'zh-CN': '已用SP', ja: '使用SP' },
+    hint: {
+        it: 'Tocca un\'abilità per sceglierla o toglierla. Quelle scelte contano in battaglia e nelle statistiche. Se un\'abilità ne richiede un\'altra, viene scelta anche quella.',
+        en: 'Tap an enhancement to pick it or remove it. The ones you pick count in battle and in the stats. If an enhancement needs another one, that one is picked too.',
+        es: 'Toca una mejora para elegirla o quitarla. Las elegidas cuentan en la batalla y en las estadísticas. Si una mejora necesita otra, también se elige.',
+        fr: "Touchez une amélioration pour la choisir ou l'enlever. Celles choisies comptent en combat et dans les stats. Si une amélioration en demande une autre, celle-ci est choisie aussi.",
+        'zh-CN': '点击强化项即可选择或取消。选中的强化会计入战斗和能力值。如果某项需要另一项，会一起选择。',
+        ja: '強化をタップして選択・解除します。選んだ強化はバトルとステータスに反映されます。前提の強化が必要な場合は一緒に選ばれます。'
+    },
+    omni: { it: 'Livello', en: 'Level', es: 'Nivel', fr: 'Niveau', 'zh-CN': '等级', ja: 'レベル' },
+    omniGain: { it: 'limite {sp} SP · HP +{hp} · ATK +{atk} · DEF +{def} · REC +{rec}', en: 'SP limit {sp} · HP +{hp} · ATK +{atk} · DEF +{def} · REC +{rec}', es: 'límite {sp} SP · HP +{hp} · ATK +{atk} · DEF +{def} · REC +{rec}', fr: 'limite {sp} SP · HP +{hp} · ATK +{atk} · DEF +{def} · REC +{rec}', 'zh-CN': 'SP上限 {sp} · HP +{hp} · ATK +{atk} · DEF +{def} · REC +{rec}', ja: 'SP上限 {sp} · HP +{hp} · ATK +{atk} · DEF +{def} · REC +{rec}' },
+    requires: { it: 'Richiede', en: 'Requires', es: 'Requiere', fr: 'Nécessite', 'zh-CN': '需要', ja: '必要' },
+    noRoom: { it: 'SP non bastano', en: 'Not enough SP', es: 'No hay SP suficientes', fr: 'Pas assez de SP', 'zh-CN': 'SP不足', ja: 'SP不足' },
+    textOnly: { it: 'solo scritto: non calcolato in battaglia', en: 'text only: not counted in battle', es: 'solo texto: no cuenta en la batalla', fr: 'texte seulement : non compté en combat', 'zh-CN': '仅文字：战斗中不计算', ja: '説明のみ：バトルでは計算されません' },
+    clear: { it: 'Togli tutte', en: 'Remove all', es: 'Quitar todas', fr: 'Tout enlever', 'zh-CN': '全部取消', ja: 'すべて解除' },
+    done: { it: 'Fatto', en: 'Done', es: 'Listo', fr: 'Terminé', 'zh-CN': '完成', ja: '完了' },
+    close: { it: 'Chiudi', en: 'Close', es: 'Cerrar', fr: 'Fermer', 'zh-CN': '关闭', ja: '閉じる' }
+};
+let spData = {};
+const spTextCache = {};
+let spTr = {};                  // traduzioni delle descrizioni nella lingua della pagina
+let spOpen = -1;                // posto della squadra con la finestra SP aperta
+
+function spList(u) {
+    const list = u && spData[String(u.realId)];
+    return list && list.length ? list : null;
+}
+const isOmni = u => /^omni$/i.test(String(u && u.rarity || '').trim());
+
+function spLimit(slot) {
+    let lim = SP_LIMIT;
+    for (let k = 0; k < (slot && slot.op || 0); k++) lim += OMNI_PLUS[k].sp;
+    return lim;
+}
+function spUsed(slot, list) {
+    if (!slot || !slot.sp || !list) return 0;
+    return slot.sp.reduce((t, n) => t + (list[n] ? Number(list[n][1]) || 0 : 0), 0);
+}
+// statistiche in più di Omni+ (livelli sommati)
+function omniPlusStats(slot) {
+    const out = { hp: 0, atk: 0, def: 0, rec: 0 };
+    for (let k = 0; k < (slot && slot.op || 0); k++) Object.keys(out).forEach(s => { out[s] += OMNI_PLUS[k][s]; });
+    return out;
+}
+// l'abilità e quelle che richiede (a catena)
+function spChain(list, n) {
+    const out = [];
+    let k = n;
+    while (k >= 0 && list[k] && !out.includes(k)) { out.push(k); k = Number(list[k][3]); }
+    return out;
+}
+
+// testo da mostrare (tradotto se c'è la traduzione) e se è già tradotto
+function spTextOf(en) {
+    const l = lang();
+    return { text: (l !== 'en' && spTr[en]) || en, done: l === 'en' || !!spTr[en] };
+}
+function spTextHtml(text) {
+    return String(text || '').split(/<br\s*\/?>/i).map(esc).join('<br>');
+}
+async function loadSpLang() {
+    const l = lang();
+    if (l === 'en') { spTr = {}; return; }
+    if (!spTextCache[l]) spTextCache[l] = fetch(SP_TEXT_URL(l)).then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+    const tr = await spTextCache[l];
+    if (lang() !== l) return;
+    spTr = tr || {};
+    if (spOpen >= 0) renderSpDialog();
+    renderEffects();
+}
+
+/* ---------- cosa fa in battaglia un'abilità SP ---------- */
+const spFxCache = new Map();
+// abilità che cambiano un effetto senza dire di quanto: si leggono soltanto
+// (anche "... BB/SBB's ... effect", "LS's ...": cambiano un effetto che l'unità ha già)
+const SP_TEXT_ONLY = /^\s*(?:further\s+)?enhance[sd]?\b|^\s*allows?\b|^\s*activates?\b|^\s*replaces?\b|^\s*removes?\s+(?:bb|sbb|ubb|ls|es)\b|\b(?:bb|sbb|ubb|ls|es)(?:\/(?:bb|sbb|ubb))*'s\b|\d+(?:\.\d+)?%[^%]*?\bto\s+\d+(?:\.\d+)?%|\bfrom\s+\d+(?:\.\d+)?%?\s+to\s+\d+/i;
+const SP_ADD_RX = /^\s*adds?\s+(?:an?\s+)?(.+?)\s*(?:effects?\s+)?to\s+(?:own\s+)?(bb\/sbb\/ubb|bb\/sbb|sbb\/ubb|bb\/ubb|bb and sbb|bb|sbb|ubb)\b\s*(?:\(([^)]*)\))?\s*\.?\s*$/i;
+const SP_ADD_RX2 = /^\s*add to (bb\/sbb\/ubb|bb\/sbb|sbb\/ubb|bb\/ubb|bb|sbb|ubb)\s*\((.*)\)\s*\.?\s*$/i;
+// "Adds ... effect to LS" / "Add to LS (...)": vale come l'abilità leader (solo se l'unità è leader o amico); "to ES" = extra skill
+const SP_SKILL_RX = /^\s*adds?\s+(?:an?\s+)?(.+?)\s*(?:effects?\s+)?to\s+(?:own\s+)?(ls|leader skill|es|extra skill)\b\s*(?:\(([^)]*)\))?\s*\.?\s*$/i;
+const SP_SKILL_RX2 = /^\s*add to (ls|leader skill|es|extra skill)\s*\((.*)\)\s*\.?\s*$/i;
+// "huge Atk, Def boost for 3 turns" -> "boosts huge Atk, Def for 3 turns" (come scrivono le BB)
+function spInner(t) {
+    return String(t).replace(/^(\s*(?:(?:probable|slight|great|huge|enormous|considerable|massive|powerful|incredible|hugely|greatly|enormously|considerably)\s+)*)((?:(?:atk|def|rec|max hp|hp)(?:,?\s*(?:and\s+|&\s+)?)?)+)\s+boosts?\b/i, 'boosts $1$2');
+}
+function spParse(desc) {
+    if (spFxCache.has(desc)) return spFxCache.get(desc);
+    let out = [];
+    // le note dopo un a capo ("(Prerequisite: ...)") non sono effetti
+    const d = String(desc || '').split(/<br\s*\/?>/i).filter(t => !/^\s*\(?\s*prerequisite/i.test(t)).join(' & ')
+        .replace(/(atk|def|rec) (?:reducing|reduction) effects? negation/gi, '$1 reduction negation')
+        .replace(/reducing effects?/gi, 'reduction effects')
+        .replace(/def ignore effects? negation/gi, 'negates def ignore')
+        .trim();
+    if (d && !SP_TEXT_ONLY.test(d)) {
+        try {
+            let what = null, which = null, skill = null, m = d.match(SP_ADD_RX);
+            if (m) { what = m[1] + (m[3] ? ` (${m[3]})` : ''); which = m[2]; }
+            else if ((m = d.match(SP_ADD_RX2))) { what = m[2]; which = m[1]; }
+            else if ((m = d.match(SP_SKILL_RX))) { skill = m[2]; what = m[1] + (m[3] ? ` (${m[3]})` : ''); }
+            else if ((m = d.match(SP_SKILL_RX2))) { skill = m[1]; what = m[2]; }
+            if (skill) {
+                // aggiunto all'abilità leader: lo prendono tutti, ma solo se l'unità è leader o amico
+                const toLs = /^l/i.test(skill);
+                out = flatFx(parseSkillFx(spInner(what))).filter(f => f.k !== 'onburst' && f.k !== 'attack' && f.k !== 'attackmod')
+                    .map(f => (toLs ? Object.assign({}, f, { spLs: true }) : f));
+            } else if (what) {
+                // "Adds ... effect to BB/SBB": l'effetto si aggiunge quando l'unità usa quella BB (anche un attacco in più)
+                const inner = flatFx(parseSkillFx(spInner(what))).filter(f => f.k !== 'onburst');
+                if (inner.length) out = [{ k: 'onburst', bursts: which.toLowerCase().split(/\/| and /), fx: inner }];
+            } else {
+                out = flatFx(parseSkillFx(d)).filter(f => f.k !== 'attack' && f.k !== 'attackmod');
+            }
+        } catch (err) { out = []; }
+    }
+    spFxCache.set(desc, out);
+    return out;
+}
+// effetti di un'abilità SP. "Raises Spark damage boost from 50% to 70%" (con l'abilità richiesta che dà il 50%)
+// = lo stesso effetto dell'abilità richiesta, con la differenza (+20%)
+function spItemFx(list, n) {
+    const r = list && list[n];
+    if (!r) return [];
+    const own = spParse(r[2]);
+    if (own.length) return own;
+    const m = String(r[2]).match(/(\d+(?:\.\d+)?)%[^%]*?\bto\s+(\d+(?:\.\d+)?)%/i);
+    let k = Number(r[3]);
+    if (!m || k < 0) return [];
+    let fx = [];
+    const seen = new Set();
+    while (k >= 0 && list[k] && !seen.has(k) && !(fx = spParse(list[k][2])).length) { seen.add(k); k = Number(list[k][3]); }
+    const delta = +m[2] - +m[1];
+    if (!(delta > 0)) return [];
+    return fx.filter(f => typeof f.v === 'number' && f.k !== 'onburst').map(f => Object.assign({}, f, { v: delta }));
+}
+// effetti delle abilità SP scelte per un posto della squadra
+function spFx(k) {
+    const s = team.slots[k];
+    const list = s && s.sp && s.sp.length ? spList(unitById.get(s.id)) : null;
+    if (!list) return [];
+    const out = [];
+    s.sp.forEach(n => spItemFx(list, n).forEach(f => out.push(f)));
+    return out;
+}
+
+// abilità SP valide per l'unità del posto (richieste presenti, limite rispettato)
+function spSanitize(slot) {
+    if (!slot) return;
+    const u = unitById.get(slot.id);
+    const list = spList(u);
+    slot.op = isOmni(u) ? Math.max(0, Math.min(3, slot.op | 0)) : 0;
+    if (!list) { slot.sp = []; return; }
+    let sel = [...new Set((slot.sp || []).filter(n => Number.isInteger(n) && n >= 0 && n < list.length))];
+    // senza l'abilità richiesta non si può avere
+    let changed = true;
+    while (changed) {
+        changed = false;
+        sel = sel.filter(n => {
+            const need = Number(list[n][3]);
+            if (need >= 0 && !sel.includes(need)) { changed = true; return false; }
+            return true;
+        });
+    }
+    sel.sort((a, b) => a - b);
+    // oltre il limite: si tolgono le ultime (con quelle che le richiedono)
+    const lim = spLimit(slot);
+    while (sel.length && sel.reduce((t, n) => t + (Number(list[n][1]) || 0), 0) > lim) {
+        const last = sel[sel.length - 1];
+        sel = sel.filter(n => n !== last && !spChain(list, n).includes(last));
+    }
+    slot.sp = sel;
+}
+
+// indirizzo: abilità scelte = bit in base 36 (abilità 0 = 1, abilità 1 = 2, ...), poi ".livello Omni+"
+function spToUrl(slot) {
+    if (!slot) return '';
+    const mask = (slot.sp || []).reduce((t, n) => t + Math.pow(2, n), 0);
+    if (!mask && !slot.op) return '';
+    return (mask ? mask.toString(36) : '0') + (slot.op ? '.' + slot.op : '');
+}
+function spFromUrl(slot, text) {
+    if (!slot || !text) return;
+    const [m, op] = String(text).split('.');
+    const mask = parseInt(m, 36) || 0;
+    const sel = [];
+    for (let n = 0; n < 40 && Math.pow(2, n) <= mask; n++) if (Math.floor(mask / Math.pow(2, n)) % 2 === 1) sel.push(n);
+    slot.sp = sel;
+    slot.op = parseInt(op, 10) || 0;
+    spSanitize(slot);
+}
+
+/* ---------- finestra delle abilità SP (sopra all'elenco della squadra) ---------- */
+function ensureSpDialog() {
+    let box = $('spDialog');
+    if (box) return box;
+    box = document.createElement('div');
+    box.id = 'spDialog';
+    box.className = 'picker team-dialog sp-dialog';
+    box.setAttribute('aria-hidden', 'true');
+    box.innerHTML = `<div class="picker-box team-dialog-box sp-box" role="dialog" aria-modal="true" aria-labelledby="spTitle">
+            <div class="picker-head">
+                <h3 id="spTitle" class="notranslate"></h3>
+                <button type="button" class="picker-close" data-sp="close">&times;</button>
+            </div>
+            <div id="spTop" class="sp-top"></div>
+            <div id="spBody" class="team-dialog-body sp-body"></div>
+            <div class="team-dialog-foot sp-foot">
+                <button type="button" class="team-btn notranslate" data-sp="clear"></button>
+                <button type="button" class="team-btn is-gold notranslate" data-sp="close"></button>
+            </div>
+        </div>`;
+    document.body.appendChild(box);
+    box.addEventListener('click', e => {
+        if (e.target === box) { closeSpDialog(); return; }
+        const btn = e.target.closest('[data-sp], [data-sp-n]');
+        if (!btn || btn.disabled) return;
+        if (btn.dataset.spN != null) spToggle(spOpen, +btn.dataset.spN);
+        else if (btn.dataset.sp === 'close') closeSpDialog();
+        else if (btn.dataset.sp === 'clear') { const s = team.slots[spOpen]; if (s) { s.sp = []; spChanged(); } }
+    });
+    box.addEventListener('change', e => {
+        const sel = e.target.closest('select[data-sp="op"]');
+        const s = team.slots[spOpen];
+        if (!sel || !s) return;
+        s.op = +sel.value || 0;
+        spSanitize(s);
+        spChanged();
+    });
+    return box;
+}
+
+function openSpDialog(i) {
+    const s = team.slots[i];
+    if (!s || !spList(unitById.get(s.id))) return;
+    const box = ensureSpDialog();
+    spOpen = i;
+    renderSpDialog();
+    box.classList.add('is-open');
+    box.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('dialog-open');
+    $('spBody').scrollTop = 0;
+}
+
+function closeSpDialog() {
+    const box = $('spDialog');
+    if (!box || spOpen < 0) return;
+    spOpen = -1;
+    box.classList.remove('is-open');
+    box.setAttribute('aria-hidden', 'true');
+    if (!openDialog) document.body.classList.remove('dialog-open');
+}
+
+function spToggle(i, n) {
+    const s = team.slots[i];
+    const list = s && spList(unitById.get(s.id));
+    if (!list || !list[n]) return;
+    const sel = new Set(s.sp || []);
+    if (sel.has(n)) {
+        // si toglie anche quello che la richiede
+        list.forEach((r, k) => { if (sel.has(k) && spChain(list, k).includes(n)) sel.delete(k); });
+    } else {
+        const need = spChain(list, n).filter(k => !sel.has(k));
+        const cost = need.reduce((t, k) => t + (Number(list[k][1]) || 0), 0);
+        if (spUsed(s, list) + cost > spLimit(s)) return;
+        need.forEach(k => sel.add(k));
+    }
+    s.sp = [...sel].sort((a, b) => a - b);
+    spChanged();
+}
+
+// abilità cambiate: statistiche, effetti, elenco della squadra, indirizzo
+function spChanged() {
+    renderAll();
+    if (spOpen >= 0) renderSpDialog();
+}
+
+function renderSpDialog() {
+    const i = spOpen;
+    const s = team.slots[i];
+    const u = s && unitById.get(s.id);
+    const list = spList(u);
+    if (!list) { closeSpDialog(); return; }
+    const used = spUsed(s, list), lim = spLimit(s);
+    $('spTitle').textContent = tx(SP_T.title);
+    const box = $('spDialog');
+    box.querySelector('.picker-close').setAttribute('aria-label', tx(SP_T.close));
+    box.querySelector('[data-sp="clear"]').textContent = tx(SP_T.clear);
+    box.querySelector('[data-sp="clear"]').disabled = !used;
+    box.querySelector('.sp-foot [data-sp="close"]').textContent = tx(SP_T.done);
+    // in alto: unità, SP usati, livello Omni+
+    let omni = '';
+    if (isOmni(u)) {
+        const opts = [0, 1, 2, 3].map(k => `<option value="${k}"${k === (s.op || 0) ? ' selected' : ''}>${k ? 'Omni+' + k : 'Omni'}</option>`).join('');
+        const g = omniPlusStats(s);
+        const gain = s.op ? tx(SP_T.omniGain, { sp: lim, hp: fmt(g.hp), atk: fmt(g.atk), def: fmt(g.def), rec: fmt(g.rec) }) : '';
+        omni = `<label class="sp-omni"><span>${esc(tx(SP_T.omni))}</span><select data-sp="op" class="te-type notranslate">${opts}</select></label>${gain ? `<span class="sp-omni-gain">${esc(gain)}</span>` : ''}`;
+    }
+    const pct = Math.min(100, used / lim * 100);
+    $('spTop').innerHTML = `<div class="sp-unit">
+            <img class="te-thumb" src="${esc(u.image || '')}" alt="" loading="lazy" draggable="false">
+            <span class="sp-unit-main">
+                <b class="sp-unit-name notranslate">${esc(unitName(u))}</b>
+                <span class="sp-meter-row notranslate"><span class="sp-meter"><span style="width:${pct.toFixed(1)}%"></span></span><b class="sp-count${used >= lim ? ' is-full' : ''}">${esc(tx(SP_T.used))}: ${used} / ${lim}</b></span>
+            </span>
+        </div>
+        <div class="sp-tools notranslate">${omni}</div>
+        <p class="sp-hint ${txClass(SP_T.hint)}">${esc(tx(SP_T.hint))}</p>`;
+    // abilità divise per tipo
+    const sel = new Set(s.sp || []);
+    const groups = SP_CATEGORY_ORDER.map(cat => {
+        const items = list.map((r, n) => ({ r, n })).filter(x => x.r[0] === cat);
+        if (!items.length) return '';
+        const rows = items.map(({ r, n }) => {
+            const on = sel.has(n);
+            const need = spChain(list, n).filter(k => !sel.has(k));
+            const cost = need.reduce((t, k) => t + (Number(list[k][1]) || 0), 0);
+            const room = on || used + cost <= lim;
+            const t = spTextOf(r[2]);
+            const dep = Number(r[3]) >= 0 && list[r[3]] ? spTextOf(list[r[3]][2]) : null;
+            const req = dep ? `<small class="sp-req"><span class="notranslate">${esc(tx(SP_T.requires))}:</span> <span${dep.done ? ' class="notranslate"' : ''}>${spTextHtml(dep.text)}</span></small>` : '';
+            const only = spItemFx(list, n).every(f => FX_SHOW_ONLY.includes(f.k)) ? `<small class="sp-only ${txClass(SP_T.textOnly)}">${esc(tx(SP_T.textOnly))}</small>` : '';
+            const full = !room ? `<small class="sp-full ${txClass(SP_T.noRoom)}">${esc(tx(SP_T.noRoom))}</small>` : '';
+            return `<button type="button" class="sp-item${on ? ' is-on' : ''}" data-sp-n="${n}" aria-pressed="${on}"${room ? '' : ' disabled'}>
+                    <span class="sp-check" aria-hidden="true"></span>
+                    <span class="sp-cost notranslate">${esc(String(r[1]))} SP</span>
+                    <span class="sp-desc"><span${t.done ? ' class="notranslate"' : ''}>${spTextHtml(t.text)}</span>${req}${only}${full}</span>
+                </button>`;
+        }).join('');
+        return `<div class="sp-group"><h4 class="notranslate">${esc(tx(SP_CATEGORIES[cat]))}</h4><div class="sp-list">${rows}</div></div>`;
+    }).join('');
+    const body = $('spBody');
+    const top = body.scrollTop;
+    body.innerHTML = groups;
+    body.scrollTop = top;
+}
+
+// nell'elenco "Effetti in battaglia": le abilità SP scelte dell'unità
+function spBlock(j) {
+    const s = team.slots[j];
+    const u = s && unitById.get(s.id);
+    const list = spList(u);
+    if (!list || !s.sp || !s.sp.length) return '';
+    const it = fxIt();
+    const rows = s.sp.filter(n => list[n]).map(n => {
+        const r = list[n];
+        const t = spTextOf(r[2]);
+        const lead = j === team.leader || j === team.friend;
+        const chips = spItemFx(list, n).map(f => (f.spLs && !lead
+            ? `<span class="fx-chip is-off">${esc(fxLabel(f))} <i>(${esc(L2('solo se è leader o amico', 'only as leader or friend'))})</i></span>`
+            : chipHtml(f, 'extra', j))).join('') || `<span class="fx-chip is-info">${esc(L2('solo scritto', 'text only'))}</span>`;
+        return `<li><span class="fx-chips ${it ? 'notranslate' : ''}">${chips}</span><span class="fx-src${t.done ? ' notranslate' : ''}">${spTextHtml(t.text)} <b class="notranslate">(${esc(String(r[1]))} SP)</b></span></li>`;
+    }).join('');
+    return `<div class="fx-skill"><div class="fx-skill-h"><b class="notranslate">${esc(tx(SP_T.title))}</b> <span class="notranslate">${spUsed(s, list)} / ${spLimit(s)} SP${s.op ? ' · Omni+' + s.op : ''}</span></div><ul class="fx-list">${rows}</ul></div>`;
+}
+
 /* ---------- squadra nell'indirizzo della pagina (link da condividere) ---------- */
 // esempio: team.html?u=10017-lord,30445-breaker,,,,&l=1&f=2&imp=1&bg=10100
 function teamToUrl() {
@@ -4863,6 +5440,7 @@ function teamToUrl() {
     if (team.slots.some(Boolean)) parts.push('u=' + team.slots.map(s => (s ? `${encodeURIComponent(s.id)}-${s.type}` : '')).join(','));
     if (team.leader >= 0) parts.push('l=' + (team.leader + 1));
     if (team.friend >= 0) parts.push('f=' + (team.friend + 1));
+    if (team.slots.some(s => spToUrl(s))) parts.push('sp=' + team.slots.map(spToUrl).join(','));
     if (team.imp) parts.push('imp=1');
     const bgId = dungeonIdFromBackground(team.bg);
     if (bgId) parts.push('bg=' + encodeURIComponent(bgId));
@@ -4895,6 +5473,9 @@ function teamFromUrl() {
         const unit = unitById.get(id);
         team.slots[i] = unit ? { id, type: availableTypes(unit).includes(type) ? type : defaultType(unit) } : null;
     }
+    // abilità SP e Omni+ di ogni posto
+    const sp = (p.get('sp') || '').split(',');
+    team.slots.forEach((s, i) => spFromUrl(s, sp[i]));
     const l = parseInt(p.get('l'), 10), f = parseInt(p.get('f'), 10);
     team.leader = l >= 1 && l <= 6 && team.slots[l - 1] ? l - 1 : -1;
     if (team.leader === FRIEND_SLOT) team.leader = -1;
@@ -5089,13 +5670,14 @@ const AOE_ROW_STEP = 0.035, AOE_COL_STEP = 0.04;   // più unità insieme al cen
 const MOVE_GO = 320;                      // millisecondi per andare verso il nemico
 const MOVE_BACK = 300;                    // millisecondi per tornare al proprio posto
 const TELEPORT_FADE = 130;                // millisecondi per sparire / ricomparire (teletrasporto)
-const HIT_START = 0.35;                   // i colpi arrivano tra il 35%...
-const HIT_END = 0.85;                     // ...e l'85% dell'animazione d'attacco
+const HIT_START = 0;                      // il primo colpo arriva appena l'unità è davanti al nemico...
+const HIT_END = 0.85;                     // ...gli altri si distribuiscono fino all'85% dell'animazione d'attacco
 const UNKNOWN_ATK_TIME = 1.5;             // secondi, se il file non dice quanto dura
 const SPARK_WINDOW = 0.06;                // secondi: colpi di unità diverse così vicini fanno Spark
 const DMG = { weak: 1.5, resist: 0.75, spark: 1.5, bb: 2.5, sbb: 4, ubb: 6, variance: 0.08 };
-const BC_DROP_CHANCE = 0.35;              // ogni DC del colpo ha questa probabilità di far cadere un cristallo di battaglia (1 CB)
-const HC_DROP_CHANCE = 0.12;              // probabilità che un colpo faccia cadere anche un cristallo di cura
+// cristalli: ogni colpo fa cadere ESATTAMENTE tanti cristalli quanti sono i suoi DC (2 colpi x 2 DC = 4 cristalli),
+// come il numero "CB max" della squadra; ognuno è di battaglia (CB) o di cura (CC)
+const HC_SHARE = 0.2;                     // parte dei cristalli che è di cura (cuore); il resto è di battaglia
 // cristalli: animazioni del gioco in img/Battle img/Crystal (Crystal Battle = 32x64, Crystal Heart = 32x32, 3 fotogrammi);
 // grandezza nel campo: il cristallo di battaglia è grande la metà (come nel gioco); il cuore un po' più piccolo del cristallo
 const CRYSTAL_SPRITES = { bc: { w: 32, h: 64, scale: 0.5 }, hc: { w: 32, h: 32, scale: 0.8 } };
@@ -5129,6 +5711,8 @@ function fullartSrc(u) {
 
 function unitMoveType(u) {
     const id = String(u && u.realId);
+    const mv = UNIT_MOVE.get(id);
+    if (mv) return mv.t === 's' ? 3 : (mv.t === 't' ? 2 : 1);
     if (ANIM_MOVE_STAY.has(id)) return 3;
     if (ANIM_MOVE_TELEPORT.has(id)) return 2;
     return 1;
@@ -5156,15 +5740,164 @@ const SPEED_KEY = 'bf_team_speed';
 let speed = 1;
 try { const v = +localStorage.getItem(SPEED_KEY); if (SPEEDS.includes(v)) speed = v; } catch (err) { /* niente */ }
 const gClock = { real: performance.now(), game: performance.now() };
+// illustrazione della BB / SBB / UBB sullo schermo: la battaglia è FERMA (colpi, numeri, cristalli, SPARK, unità, effetti)
+// e riparte appena l'illustrazione se n'è andata. La scena dell'illustrazione usa il suo orologio (uiNow)
+const freeze = { on: false, since: 0, total: 0, anims: [], videos: [], waiters: [] };
+const uiClock = { real: performance.now(), t: performance.now() };
 function gameNow() {
     const r = performance.now();
-    gClock.game += (r - gClock.real) * speed;
+    if (!freeze.on) gClock.game += (r - gClock.real) * speed;
     gClock.real = r;
     return gClock.game;
 }
-const wait = ms => new Promise(r => setTimeout(r, ms / speed));
-const waitReal = ms => new Promise(r => setTimeout(r, ms));
-const later = (fn, ms) => setTimeout(fn, ms / speed);
+// orologio delle illustrazioni (non si ferma mai)
+function uiNow() {
+    const r = performance.now();
+    uiClock.t += (r - uiClock.real) * speed;
+    uiClock.real = r;
+    return uiClock.t;
+}
+// tempo vero della battaglia: senza i momenti in cui era ferma
+function battleReal() {
+    const r = performance.now();
+    return r - freeze.total - (freeze.on ? r - freeze.since : 0);
+}
+// come setTimeout, ma mentre la battaglia è ferma il tempo non passa
+function battleTimeout(fn, ms) {
+    const due = battleReal() + Math.max(0, ms);
+    const tick = () => {
+        if (freeze.on) { setTimeout(tick, 40); return; }
+        const left = due - battleReal();
+        if (left > 1) setTimeout(tick, left);
+        else fn();
+    };
+    setTimeout(tick, Math.max(0, ms));
+}
+const wait = ms => new Promise(r => battleTimeout(r, ms / speed));
+const waitReal = ms => new Promise(r => battleTimeout(r, ms));
+const later = (fn, ms) => battleTimeout(fn, ms / speed);
+// attese delle illustrazioni stesse (non si fermano)
+const waitUi = ms => new Promise(r => setTimeout(r, ms));
+// niente parte (movimenti, attacchi) mentre la battaglia è ferma: si aspetta che riparta
+const battleGo = () => (freeze.on ? new Promise(r => freeze.waiters.push(r)) : Promise.resolve());
+
+// ferma / fa ripartire tutto quello che si muove nel campo (video, movimenti, numeri, cristalli...)
+function freezeBattle(on) {
+    if (on === freeze.on) return;
+    const scene = $('teamScene');
+    if (on) {
+        gameNow();
+        freeze.on = true;
+        const since = freeze.since = performance.now();
+        // per sicurezza: la battaglia non resta mai ferma per sempre
+        setTimeout(() => { if (freeze.on && freeze.since === since) freezeBattle(false); }, 8000);
+        freeze.videos = scene ? [...scene.querySelectorAll('video')].filter(v => !v.paused) : [];
+        freeze.videos.forEach(v => { try { v.pause(); } catch (err) { /* niente */ } });
+        freeze.anims = (document.getAnimations ? document.getAnimations() : []).filter(an => {
+            const t = an.effect && an.effect.target;
+            return t && scene && scene.contains(t) && an.playState === 'running';
+        });
+        freeze.anims.forEach(an => { try { an.pause(); } catch (err) { /* niente */ } });
+        holdWebpAttacks();
+        return;
+    }
+    const r = performance.now();
+    gameNow();
+    freeze.total += r - freeze.since;
+    freeze.on = false;
+    gClock.real = r;
+    freeze.videos.forEach(v => { if (v.isConnected) v.play().catch(() => {}); });
+    freeze.anims.forEach(an => { try { an.play(); } catch (err) { /* niente */ } });
+    freeze.videos = [];
+    freeze.anims = [];
+    resumeWebpAttacks();
+    freeze.waiters.splice(0).forEach(r => r());
+}
+
+/* iPhone: le animazioni d'attacco sono immagini .webp, che non si possono fermare. Se un'unità sta attaccando quando
+   arriva un'illustrazione, la sua animazione continua su una tela, dal punto in cui era, ferma finché la battaglia è ferma */
+const atkHolds = new Set();
+function holdWebpAttacks() {
+    [...actors, ...enemies].forEach(a => {
+        if (!a || !a.wrap || !a.wrap.classList.contains('is-attacking')) return;
+        const m = a.atk;
+        if (!m || m.video || !m.el || !m.playStart || !m.m || a.atkHold) return;
+        const hold = { a, media: m, at: battleReal() - m.playStart, el: null, seq: null, k: 0, t: 0, run: 0 };
+        a.atkHold = hold;
+        atkHolds.add(hold);
+        webpSequence(m.src).then(seq => {
+            if (a.atkHold !== hold || !seq) return;
+            hold.seq = seq;
+            const el = document.createElement('canvas');
+            el.width = seq.W;
+            el.height = seq.H;
+            el.className = 'scene-media media-atk-hold';
+            hold.el = el;
+            hold.g = el.getContext('2d');
+            a.wrap.appendChild(el);
+            hold.at = battleReal() - m.playStart;            // dov'era l'animazione quando la battaglia si è fermata
+            atkHoldDrawTo(hold, hold.at);
+            a.wrap.classList.add('is-atk-hold');
+            layoutScene();
+            if (!freeze.on) atkHoldPlay(hold);
+        }).catch(() => {});
+    });
+}
+function resumeWebpAttacks() {
+    atkHolds.forEach(h => { if (h.seq) atkHoldPlay(h); });
+}
+// disegna i fotogrammi fino al tempo t (millisecondi dall'inizio dell'animazione)
+function atkHoldDrawTo(h, t) {
+    const fr = h.seq.frames;
+    while (h.k < fr.length && h.t + fr[h.k].dur <= t) atkHoldStep(h);
+    if (h.k < fr.length && h.k === 0) atkHoldStep(h);
+}
+function atkHoldStep(h) {
+    const fr = h.seq.frames;
+    const f = fr[h.k];
+    const prev = h.k ? fr[h.k - 1] : null;
+    if (prev && (prev.fl & 1)) h.g.clearRect(prev.x, prev.y, prev.w, prev.h);
+    if (f.fl & 2) h.g.clearRect(f.x, f.y, f.w, f.h);
+    h.g.drawImage(f.img, f.x, f.y);
+    h.t += f.dur;
+    h.k++;
+}
+function atkHoldPlay(h) {
+    const run = ++h.run;
+    const next = () => {
+        if (h.run !== run || h.a.atkHold !== h) return;
+        const fr = h.seq.frames;
+        if (h.k >= fr.length) return;                    // ultimo fotogramma: resta lì fino alla fine dell'attacco
+        const now = battleReal() - h.media.playStart;
+        if (now >= h.t) atkHoldStep(h);
+        battleTimeout(next, Math.max(5, h.t - (battleReal() - h.media.playStart)));
+    };
+    next();
+}
+function endAtkHold(a) {
+    const h = a && a.atkHold;
+    if (!h) return;
+    a.atkHold = null;
+    h.run++;
+    atkHolds.delete(h);
+    if (h.el) h.el.remove();
+    a.wrap.classList.remove('is-atk-hold');
+}
+// tutti i fotogrammi di una .webp animata, già pronti da disegnare (una volta sola per file)
+const webpSeqCache = new Map();
+function webpSequence(src) {
+    const key = String(src).split('#')[0];
+    if (!webpSeqCache.has(key)) webpSeqCache.set(key, loadWebpSequence(key).catch(() => null));
+    return webpSeqCache.get(key);
+}
+async function loadWebpSequence(src) {
+    const r = await fetch(src);
+    if (!r.ok) return null;
+    const anim = webpFrames(await r.arrayBuffer());
+    if (!anim.frames.length) return null;
+    for (const f of anim.frames) f.img = await blobImage(webpStill(f));
+    return anim;
+}
 // i video (webm) vanno alla velocità scelta; le immagini animate (.webp, iPhone) non si possono accelerare
 function applySpeedTo(el) {
     if (!el || el.tagName !== 'VIDEO') return;
@@ -5189,6 +5922,7 @@ function setSpeed(v) {
 
 // sposta / fa sparire un elemento in modo fluido; alla fine lo lascia dove è arrivato
 function animateTo(el, from, to, ms, easing) {
+    if (freeze.on) return battleGo().then(() => animateTo(el, from, to, ms, easing));
     if (!el.animate) { Object.assign(el.style, to); return Promise.resolve(); }
     const anim = el.animate([from, to], { duration: ms / speed, easing: easing || 'ease-in-out', fill: 'forwards' });
     return anim.finished.catch(() => { }).then(() => { Object.assign(el.style, to); anim.cancel(); });
@@ -5310,7 +6044,7 @@ function createActor(u, mirror) {
     fxInit(actor);
     idle.ready.then(() => {
         layoutScene();
-        ensureAtk(actor);
+        ensureAtk(actor).then(() => ensureMove(actor));
     });
     return actor;
 }
@@ -5339,9 +6073,220 @@ function ensureAtk(a) {
 }
 
 function removeActor(a) {
+    endAtkHold(a);
     if (!a) return;
     a.removed = true;
     a.wrap.remove();
+}
+
+/* ---------- MOVE: lo scatto in avanti (o il teletrasporto) preso dal video "default" dell'unità ----------
+   Nel video default c'è: idle, idle, MOVE, attacco. Il pezzo MOVE (tempi in UNIT_MOVE) si vede mentre l'unità va dal nemico:
+   - scatto in avanti: l'unità scivola verso il nemico con la posa del MOVE
+   - teletrasporto: al suo posto fa l'animazione in cui sparisce, poi ricompare davanti al nemico
+   PC: si usa il .webm del default (si salta al pezzo giusto). iPhone: dalla .webp del default si ricavano i fotogrammi del pezzo. */
+const MOVE_SLIDE_MAX = 800;      // millisecondi al massimo per lo scatto, se il pezzo MOVE è lungo
+
+function ensureMove(a) {
+    if (a.movePromise) return a.movePromise;
+    const info = UNIT_MOVE.get(String(a.u && a.u.realId));
+    const anim = (a.u && a.u.animations) || {};
+    const src = pickAnimationSrc(anim.default || '');
+    if (!info || info.t === 's' || info.me - info.ms < 1 || !src || a.idle.failed || a.idle.icon || !a.idle.m) {
+        a.movePromise = Promise.resolve(null);
+        return a.movePromise;
+    }
+    a.movePromise = (isVideoFile(src) ? moveFromVideo(a, src, info) : moveFromWebp(a, src, info))
+        .catch(() => null)
+        .then(mv => {
+            if (mv && !a.removed) { a.move = mv; layoutScene(); return mv; }
+            return null;
+        });
+    return a.movePromise;
+}
+
+function seekVideo(el, t) {
+    return new Promise(resolve => {
+        let timer = 0;
+        const done = () => { clearTimeout(timer); resolve(); };
+        timer = setTimeout(done, 1500);
+        el.addEventListener('seeked', done, { once: true });
+        try { el.currentTime = t; } catch (err) { done(); }
+    });
+}
+
+// PC: il video default, fermo all'inizio del MOVE
+function moveFromVideo(a, src, info) {
+    const media = createMedia(src, { loop: false, cls: 'media-move' });
+    a.wrap.appendChild(media.el);
+    return media.ready.then(async m => {
+        if (m.failed || !m.m) { media.el.remove(); return null; }
+        const im = a.idle.m;
+        if (im && im.w === m.m.w && im.h === m.m.h) { m.m.gx = im.gx; m.m.gy = im.gy; m.scale = a.idle.scale; }
+        m.ms = info.ms;
+        m.me = info.me;
+        await seekVideo(m.el, info.ms / 1000 + 0.004);
+        return m;
+    });
+}
+
+// .webp animata: fotogrammi (blocchi ANMF) con posizione, grandezza, durata e regole di disegno
+function webpFrames(buf) {
+    const b = new Uint8Array(buf), v = new DataView(buf);
+    const u24 = q => b[q] | (b[q + 1] << 8) | (b[q + 2] << 16);
+    let p = 12, W = 0, H = 0;
+    const frames = [];
+    while (p + 8 <= b.length) {
+        const id = String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]);
+        const size = v.getUint32(p + 4, true);
+        if (id === 'VP8X') { W = 1 + u24(p + 12); H = 1 + u24(p + 15); }
+        else if (id === 'ANMF') {
+            const q = p + 8;
+            frames.push({ x: 2 * u24(q), y: 2 * u24(q + 3), w: 1 + u24(q + 6), h: 1 + u24(q + 9), dur: u24(q + 12), fl: b[q + 15], data: b.subarray(q + 16, q + size) });
+        }
+        p += 8 + size + (size & 1);
+    }
+    return { W, H, frames };
+}
+
+// un fotogramma della .webp animata come immagine .webp normale (ferma)
+function webpStill(f) {
+    const d = f.data;
+    let body = d;
+    if (String.fromCharCode(d[0], d[1], d[2], d[3]) !== 'VP8L') {
+        // fotogramma VP8 con la trasparenza a parte (ALPH): serve l'intestazione VP8X
+        const x = new Uint8Array(18);
+        x.set([86, 80, 56, 88, 10, 0, 0, 0, 0x10, 0, 0, 0]);
+        const w1 = f.w - 1, h1 = f.h - 1;
+        x.set([w1 & 255, (w1 >> 8) & 255, (w1 >> 16) & 255, h1 & 255, (h1 >> 8) & 255, (h1 >> 16) & 255], 12);
+        body = new Uint8Array(18 + d.length);
+        body.set(x, 0);
+        body.set(d, 18);
+    }
+    const out = new Uint8Array(12 + body.length);
+    out.set([82, 73, 70, 70], 0);
+    new DataView(out.buffer).setUint32(4, 4 + body.length, true);
+    out.set([87, 69, 66, 80], 8);
+    out.set(body, 12);
+    return new Blob([out], { type: 'image/webp' });
+}
+
+function blobImage(blob) {
+    return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('webp')); };
+        img.src = url;
+    });
+}
+
+// iPhone: i fotogrammi del MOVE ricavati dalla .webp del default, su una tela grande come l'animazione ferma
+async function moveFromWebp(a, src, info) {
+    const r = await fetch(String(src).split('#')[0]);
+    if (!r.ok) return null;
+    const anim = webpFrames(await r.arrayBuffer());
+    const im = a.idle.m;
+    if (!anim.frames.length || !im || im.w !== anim.W || im.h !== anim.H) return null;
+    const big = document.createElement('canvas');
+    big.width = anim.W;
+    big.height = anim.H;
+    const g = big.getContext('2d');
+    const shots = [];
+    let t = 0, prev = null;
+    for (const f of anim.frames) {
+        if (t >= info.me - 1) break;
+        if (prev && (prev.fl & 1)) g.clearRect(prev.x, prev.y, prev.w, prev.h);   // il fotogramma prima va cancellato
+        if (f.fl & 2) g.clearRect(f.x, f.y, f.w, f.h);                            // questo non si fonde con quello sotto
+        g.drawImage(await blobImage(webpStill(f)), f.x, f.y);
+        if (t + f.dur > info.ms + 1) {
+            const c = document.createElement('canvas');
+            c.width = anim.W;
+            c.height = anim.H;
+            c.getContext('2d').drawImage(big, 0, 0);
+            shots.push({ c, dur: Math.min(t + f.dur, info.me) - Math.max(t, info.ms) });
+        }
+        t += f.dur;
+        prev = f;
+    }
+    if (!shots.length || a.removed) return null;
+    const el = document.createElement('canvas');
+    el.width = anim.W;
+    el.height = anim.H;
+    el.className = 'scene-media media-move';
+    el.getContext('2d').drawImage(shots[0].c, 0, 0);
+    a.wrap.appendChild(el);
+    return { el, m: Object.assign({}, im), scale: a.idle.scale, video: false, shots, ms: info.ms, me: info.me };
+}
+
+// fa vedere il pezzo MOVE una volta sola, poi resta fermo sull'ultimo fotogramma; finisce quando il pezzo è finito
+async function playMove(mv) {
+    const len = mv.me - mv.ms;                    // millisecondi del gioco
+    const run = mv.run = (mv.run || 0) + 1;      // se intanto il MOVE viene rimesso all'inizio, questo giro si ferma
+    await battleGo();
+    if (mv.run !== run) return;
+    if (mv.video) {
+        const el = mv.el;
+        applySpeedTo(el);
+        if (len < 80) return;                     // uno o due fotogrammi: sono già lì
+        try { await el.play(); } catch (err) { return; }
+        await new Promise(resolve => {
+            let done = false;
+            const stop = () => { if (done) return; done = true; if (mv.run === run) el.pause(); resolve(); };
+            const end = mv.me / 1000 - 0.02;
+            // mentre la battaglia è ferma il video è in pausa: si aspetta, non è finito
+            const tick = () => (done ? 0 : freeze.on ? requestAnimationFrame(tick)
+                : (mv.run !== run || el.currentTime >= end || el.paused || el.ended ? stop() : requestAnimationFrame(tick)));
+            battleTimeout(stop, len / speed + 400);
+            requestAnimationFrame(tick);
+        });
+        return;
+    }
+    const ctx = mv.el.getContext('2d');
+    for (const sh of mv.shots) {
+        if (mv.run !== run) return;
+        ctx.clearRect(0, 0, mv.el.width, mv.el.height);
+        ctx.drawImage(sh.c, 0, 0);
+        await wait(sh.dur);
+    }
+}
+
+// dopo: il MOVE torna all'inizio (pronto per la prossima volta)
+function resetMove(mv) {
+    if (!mv) return;
+    mv.run = (mv.run || 0) + 1;
+    if (mv.video) { mv.el.pause(); seekVideo(mv.el, mv.ms / 1000 + 0.004); return; }
+    const ctx = mv.el.getContext('2d');
+    ctx.clearRect(0, 0, mv.el.width, mv.el.height);
+    ctx.drawImage(mv.shots[0].c, 0, 0);
+}
+
+// l'unità va davanti al nemico: scatto in avanti (move 1) o teletrasporto (move 2), col pezzo MOVE del video default se c'è
+async function goToSpot(a, move, still, away) {
+    const mv = !a.removed ? a.move : null;
+    if (move === 1) {
+        const len = mv ? Math.min(MOVE_SLIDE_MAX, Math.max(MOVE_GO, mv.me - mv.ms)) : MOVE_GO;
+        if (mv) {
+            a.wrap.classList.add('is-moving');
+            playMove(mv);
+        }
+        await animateTo(a.wrap, { transform: still }, { transform: away }, len, 'ease-out');
+        a.wrap.classList.remove('is-moving');
+    } else if (move === 2) {
+        if (mv) {
+            // sparisce come nel video (fascio di luce, ombra...), poi lo stesso ultimo fotogramma compare davanti al nemico
+            // e da lì parte subito l'attacco (che nel gioco comincia proprio con l'unità che ricompare)
+            a.wrap.classList.add('is-moving');
+            await playMove(mv);
+            a.wrap.style.transform = away;
+            await wait(60);
+            a.wrap.classList.remove('is-moving');
+        } else {
+            await animateTo(a.wrap, { opacity: 1 }, { opacity: 0 }, TELEPORT_FADE);
+            a.wrap.style.transform = away;
+            await animateTo(a.wrap, { opacity: 0 }, { opacity: 1 }, TELEPORT_FADE);
+        }
+    }
+    if (mv) resetMove(mv);
 }
 
 /* le 6 unità della squadra */
@@ -5396,6 +6341,8 @@ function placeActor(a, spot) {
     const k = actorScale(a);
     sizeMedia(a.idle, k, a.mirror);
     sizeMedia(a.atk, k, a.mirror);
+    sizeMedia(a.move, k, a.mirror);
+    if (a.atkHold && a.atkHold.el && a.atk) sizeMedia({ el: a.atkHold.el, m: a.atk.m, scale: a.atk.scale, icon: false }, k, a.mirror);
 }
 
 function layoutScene() {
@@ -5854,6 +6801,7 @@ function showBanner(text) {
 }
 
 async function playMedia(media) {
+    await battleGo();
     const el = media.el;
     if (media.video) {
         try { el.currentTime = 0; } catch (err) { /* niente */ }
@@ -5864,6 +6812,7 @@ async function playMedia(media) {
     }
     // immagine animata: cambiando l'indirizzo (solo dopo il #) ricomincia dal primo fotogramma
     el.src = `${String(media.src).split('#')[0]}#a${++restartCount}`;
+    media.playStart = battleReal();
     return media.dur || UNKNOWN_ATK_TIME;
 }
 
@@ -5921,12 +6870,7 @@ async function attack(i, burst, again) {
     const away = `translate(${((spot.x - home.x) * W).toFixed(1)}px, ${((spot.y - home.y) * H).toFixed(1)}px)`;
     const still = 'translate(0px, 0px)';
     layoutScene();
-    if (move === 1) await animateTo(a.wrap, { transform: still }, { transform: away }, MOVE_GO, 'ease-out');
-    else if (move === 2) {
-        await animateTo(a.wrap, { opacity: 1 }, { opacity: 0 }, TELEPORT_FADE);
-        a.wrap.style.transform = away;
-        await animateTo(a.wrap, { opacity: 0 }, { opacity: 1 }, TELEPORT_FADE);
-    }
+    await goToSpot(a, move, still, away);
     let dur = UNKNOWN_ATK_TIME / speed;            // dur = secondi veri dell'animazione d'attacco
     if (atk && !a.removed) {
         a.wrap.classList.add('is-attacking');
@@ -5934,7 +6878,7 @@ async function attack(i, burst, again) {
     }
     // effetti della BB (aumenti, cure, barre, barriere...): a metà dell'animazione
     if (kind !== 'atk') {
-        setTimeout(() => {
+        battleTimeout(() => {
             if (actors[i] !== a || a.dead) return;
             applyBurstEffects(i, a, kind);
             if (!hits) enemies.filter(e => !e.dead && !e.ko).forEach(e => plan.enemyFx.forEach(f => applyToEnemy(e, f)));
@@ -5942,13 +6886,16 @@ async function attack(i, burst, again) {
     }
     for (let k = 0; k < hits; k++) {
         const seg = segOf(plan, k);
-        if (ubbRun) {
-            // UBB: i colpi arrivano nei fotogrammi del gioco
-            later(() => landHit(i, a, kind, seg, plan), Math.max(0, ubbRun.t0 + ubbRun.hitFrames[k] * 1000 / UBB_FPS - gameNow()));
+        if (ubbRun && ubbRun.hitFrames && ubbRun.hitFrames.length) {
+            // UBB: i colpi arrivano nei fotogrammi del gioco (quelli in più, es. un attacco aggiunto da un'abilità SP,
+            // un fotogramma dopo i colpi del gioco, così restano dentro l'animazione)
+            const hf = ubbRun.hitFrames;
+            const fr = k < hf.length ? hf[k] : hf[(k - hf.length) % hf.length] + 1;
+            later(() => landHit(i, a, kind, seg, plan), Math.max(0, ubbRun.t0 + fr * 1000 / UBB_FPS - gameNow()));
             continue;
         }
-        const f = hits === 1 ? (HIT_START + HIT_END) / 2 : HIT_START + (HIT_END - HIT_START) * k / (hits - 1);
-        setTimeout(() => landHit(i, a, kind, seg, plan), f * dur * 1000);
+        const f = hits === 1 ? HIT_START : HIT_START + (HIT_END - HIT_START) * k / (hits - 1);
+        battleTimeout(() => landHit(i, a, kind, seg, plan), f * dur * 1000);
     }
     await waitReal(dur * 1000);
     // UBB: l'unità resta lì finché la sequenza del gioco non è finita. L'animazione d'attacco si vede UNA volta sola:
@@ -5958,11 +6905,13 @@ async function attack(i, burst, again) {
         const left = ubbRun.t0 + ubbRun.end * 1000 / UBB_FPS - gameNow();
         if (left > 0) {
             a.wrap.classList.remove('is-attacking');
+            endAtkHold(a);
             if (atk && atk.video) atk.el.pause();
             await wait(left);
         }
     }
     a.wrap.classList.remove('is-attacking');
+    endAtkHold(a);
     if (atk && atk.video) atk.el.pause();
     if (move === 1) await animateTo(a.wrap, { transform: away }, { transform: still }, MOVE_BACK, 'ease-in-out');
     else if (move === 2) {
@@ -6045,7 +6994,7 @@ function renderCards() {
         }
         const u = unitById.get(slot.id);
         if (!u) return `<span class="bcard is-empty" data-slot="${i}" ${pos}></span>`;
-        const st = unitStats(u, slot.type);
+        const st = unitStats(u, slot.type, slot);
         const el = Math.max(0, ELEMENTS.indexOf(elementKey(u)));
         const lf = i === team.leader ? 'is-l' : (i === team.friend ? 'is-f' : '');
         return `<button type="button" class="bcard" data-slot="${i}" data-act="attack" ${pos} title="${esc(tx(TT.attackHint))}">
@@ -6187,9 +7136,26 @@ function setCardState(i) {
     card.classList.toggle('is-busy', !!(a && a.busy));
     card.classList.toggle('is-done', !!(a && !a.busy && !a.dead && acted.has(i)));
     card.classList.toggle('is-dead', !!(a && a.dead));
+    // unità già usata: niente scritta d'aiuto passandoci sopra
+    if (cardLocked(i)) card.removeAttribute('title');
+    else card.title = tx(TT.attackHint);
+}
+// riquadro di un'unità che in questo turno non può più fare niente (ha già attaccato o difeso, sta attaccando,
+// è KO, o tocca ai nemici): come nel gioco non si può più toccare, premendolo non si vede niente
+function cardLocked(i) {
+    const a = actors[i];
+    return !!a && (a.dead || a.busy || acted.has(i) || phase !== 'player');
 }
 
 /* ---------- elenco della squadra (a destra): tipo, leader, amico, cambia, togli ---------- */
+// bottone "SP" (solo unità con abilità SP): mostra quanti SP sono usati
+function spBtn(slot, u) {
+    const list = spList(u);
+    if (!list) return '';
+    const used = spUsed(slot, list);
+    return `<button type="button" class="tbtn te-sp notranslate${used || slot.op ? ' is-set' : ''}" data-act="sp" title="${esc(tx(SP_T.button))}" aria-label="${esc(tx(SP_T.button))}">SP${used ? `<small>${used}</small>` : ''}</button>`;
+}
+
 function renderEditor() {
     const box = $('teamEditor');
     box.innerHTML = team.slots.map((slot, i) => {
@@ -6198,7 +7164,7 @@ function renderEditor() {
             return `<div class="te-row is-empty" data-slot="${i}"><span class="te-num">${i + 1}</span>
                 <button type="button" class="te-add notranslate" data-act="pick">${esc(tx(TT.add))}</button></div>`;
         }
-        const st = unitStats(u, slot.type);
+        const st = unitStats(u, slot.type, slot);
         const statsHtml = actors[i] ? statLine(i) : `<span>HP <b>${fmt(st.hp)}</b></span><span>ATK <b>${fmt(st.atk)}</b></span><span>DEF <b>${fmt(st.def)}</b></span><span>REC <b>${fmt(st.rec)}</b></span>`;
         const types = availableTypes(u).map(t => `<option value="${t}"${t === slot.type ? ' selected' : ''}>${TYPE_LABELS[t]}</option>`).join('');
         return `<div class="te-row" data-slot="${i}">
@@ -6210,6 +7176,7 @@ function renderEditor() {
             </span>
             <span class="te-tools">
                 <select class="te-type notranslate" data-act="type" aria-label="${esc(tx(TT.type))}">${types}</select>
+                ${spBtn(slot, u)}
                 <button type="button" class="tbtn${i === team.leader ? ' active' : ''}" data-act="leader" title="${esc(tx(TT.leader))}"${i === FRIEND_SLOT ? ' disabled' : ''}>L</button>
                 <button type="button" class="tbtn${i === team.friend ? ' active' : ''}" data-act="friend" title="${esc(tx(TT.friend))}" disabled>F</button>
                 <button type="button" class="tbtn notranslate" data-act="pick" title="${esc(tx(TT.change))}" aria-label="${esc(tx(TT.change))}">&#8644;</button>
@@ -6227,7 +7194,7 @@ function renderTotals() {
     let hits = 0, bc = 0, cost = 0;
     list.forEach(({ s, u }) => {
         const k = team.slots.indexOf(s);
-        const st = actors[k] ? unitFinal(k).final : unitStats(u, s.type);
+        const st = actors[k] ? unitFinal(k).final : unitStats(u, s.type, s);
         Object.keys(tot).forEach(k => { tot[k] += st[k]; });
         const b = battle[u.id] || {};
         if (b.atk) { hits += num(b.atk.hits); bc += num(b.atk.hits) * num(b.atk.dc); }
@@ -6376,6 +7343,7 @@ function renderAll() {
     renderTotals();
     renderAdvice();
     renderEffects();
+    updateOd();
     saveUrl();
 }
 
@@ -6410,6 +7378,7 @@ function closePageDialog() {
     const dlg = PAGE_DIALOGS[openDialog];
     if (!dlg) return;
     if (pickSlot >= 0) closePicker();
+    closeSpDialog();
     dlg.parts.forEach(id => {
         const home = partHomes.get(id);
         if (home) home.parent.insertBefore($(id), home.next);
@@ -6694,11 +7663,14 @@ function choose(id) {
 /* ---------- avvio ---------- */
 async function start() {
     $('teamCards').innerHTML = `<p class="loading notranslate">${esc(tx(TT.loading))}</p>`;
-    const [raw, b, eu] = await Promise.all([
+    const [raw, b, eu, sp] = await Promise.all([
         fetch(UNITS_URL).then(r => r.json()).catch(() => []),
         fetch(BATTLE_URL).then(r => (r.ok ? r.json() : {})).catch(() => ({})),
-        fetch(EUROPE_IMG_URL).then(r => (r.ok ? r.json() : {})).catch(() => ({}))
+        fetch(EUROPE_IMG_URL).then(r => (r.ok ? r.json() : {})).catch(() => ({})),
+        fetch(SP_DATA_URL).then(r => (r.ok ? r.json() : {})).catch(() => ({}))
     ]);
+    spData = sp || {};
+    loadSpLang();
     battle = b || {};
     europeImg = { battle: (eu && eu.battle) || {}, full: (eu && eu.full) || {} };
     units = (raw || []).map(u => {
@@ -6739,11 +7711,14 @@ function initEvents() {
     $('teamCards').addEventListener('pointerdown', e => {
         const card = e.target.closest('.bcard[data-act="attack"]');
         clearTimeout(holdTimer);
+        hideHold();
+        // unità già usata in questo turno: il riquadro non risponde (niente BB in alto, niente guida)
+        if (card && cardLocked(+card.dataset.slot)) { swipe = null; return; }
         swipe = card ? { i: +card.dataset.slot, y: e.clientY, x: e.clientX, used: false, held: false } : null;
         if (!swipe) return;
         const s = swipe;
         holdTimer = setTimeout(() => {
-            if (swipe !== s || s.used) return;
+            if (swipe !== s || s.used || cardLocked(s.i)) return;
             s.held = true;
             showHold(s.i, s.x, s.y);
         }, LONG_PRESS);
@@ -6796,6 +7771,7 @@ function initEvents() {
         const i = +row.dataset.slot;
         const act = btn.dataset.act;
         if (act === 'pick') { openPicker(i); return; }
+        if (act === 'sp') { openSpDialog(i); return; }
         if (act === 'remove') {
             team.slots[i] = null;
             if (team.leader === i) team.leader = -1;
@@ -6954,7 +7930,8 @@ function initEvents() {
     // Esc: prima si chiude la scelta dell'unità, poi la finestra
     document.addEventListener('keydown', e => {
         if (e.key !== 'Escape') return;
-        if (pickSlot >= 0) closePicker();
+        if (spOpen >= 0) closeSpDialog();
+        else if (pickSlot >= 0) closePicker();
         else if (openDialog) closePageDialog();
         else if (blCur) closeBuffList();
     });
@@ -6963,6 +7940,7 @@ function initEvents() {
     if ('ResizeObserver' in window) new ResizeObserver(sizeScreen).observe($('teamContent'));
     window.addEventListener('sitelanguagechange', () => {
         renderTexts();
+        loadSpLang();
         if (blCur) { blHtml = ''; renderBuffList(); }
         renderCards();
         renderEditor();
