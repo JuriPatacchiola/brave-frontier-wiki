@@ -1604,7 +1604,7 @@ rule(/(?:ignor\w*|disregard\w*|bypass\w*|piercing)\s+(?:of\s+)?(?:an?\s+)?(?:ene
 rule(/^\s*(?:(?:fire|water|earth|thunder|light|dark)(?:,?\s*(?:and\s+|&\s+)?)?)+\s*elements?\b|adds? (?:all elements|(?:(?:fire|water|earth|thunder|light|dark)(?:,?\s*(?:and\s+|&\s+)?)?)+)\s*(?:elements?)?\s*(?:to (?:all allies'? )?(?:attacks?|bb|sbb|ubb))?|(?:fire|water|earth|thunder|light|dark) element added|elements? (?:added )?to attack|adds? element/i, (m) => ({ k: 'addel', els: /all elements/i.test(m[0]) ? ELEMENTS.slice() : fxElements(m[0]) }));
 rule(/(?:raises?|increases?|boosts?)?\s*(?:\w+\s+)?normal (?:hit|attack) (?:amount|count|number|hits?)|number of hits|hit count|extra hits? (?:to|for) normal|normal attacks? (?:hits?|deal) (?:\d+ )?(?:extra|additional) (?:hits?|times)/i, (m, c, ctx, near) => ({ k: 'hits', v: pct(near, FX_BASE.hits, c) }));
 rule(/normal attacks?\s+(?:may\s+|can\s+|will\s+)?(?:hits?|hitting|attacks?|damages?|deal damage to|on) all (?:foes|enemies)|(?:attack|hit) all (?:foes|enemies) with normal attacks?/i, (m, c) => ({ k: 'hitall', chance: /may|probab|chance/i.test(c) ? Math.round(FX_BASE.chance * fxWord(c)) : 100 }));
-rule(/(?:may|probab\w*|chance\w* (?:of|to)|activates?)\s+(?:\w+\s+)?(?:cast|activate|use|trigger)?\s*(?:bb\/sbb\/ubb|bb|sbb|ubb|brave burst)\s+(?:twice|double)|(?:bb\/sbb\/ubb|bb\/sbb|bb|sbb) twice|double (?:bb|brave burst)|cast double/i, (m, c, ctx, near) => ({ k: 'double', v: near != null ? near : /may|probab|chance/i.test(c) ? Math.round(FX_BASE.double * fxWord(c)) : 100 }));
+rule(/(?:may|probab\w*|chance\w* (?:of|to)|activates?)\s+(?:\w+\s+)?(?:cast|activate|use|trigger)?\s*(?:bb\/sbb\/ubb|bb|sbb|ubb|brave burst)\s+(?:twice|double)|(?:bb\/sbb\/ubb|bb\/sbb|bb|sbb) twice|double (?:bb|brave burst)|cast double|(?:bb|sbb|ubb)(?:\/(?:bb|sbb|ubb))*\s+double activation/i, (m, c, ctx, near) => ({ k: 'double', v: near != null ? near : /may|probab|chance/i.test(c) ? Math.round(FX_BASE.double * fxWord(c)) : 100 }));
 rule(/(\d+)?\s*extra action|additional action|act (?:twice|again)/i, (m, c) => ({ k: 'extraact', v: +(m[1] || 1) }));
 
 /* stati alterati e indebolimenti dei nemici */
@@ -6856,8 +6856,9 @@ async function attack(i, burst, again) {
         }
         updateCardGauge(i);
         fireTriggers(i, c => c.afterBurst);
-        // scena della BB / SBB / UBB (come nel gioco), poi l'unità attacca
-        if (!again) await playCutin(i, kind);
+        // scena della BB / SBB / UBB (come nel gioco), poi l'unità attacca.
+        // Anche quando la BB parte una seconda volta ("activates BB/SBB/UBB twice"): stessa scena di quando la attivi tu
+        await playCutin(i, kind);
     }
     // UBB: partono le animazioni del gioco (raggi, sfondo scuro, effetti...) subito dopo la scena
     const ubbRun = kind === 'ubb' ? startUbbTimeline(i, a, plan, target) : null;
@@ -6926,9 +6927,8 @@ async function attack(i, burst, again) {
     if (kind !== 'atk' && !again && !a.dead && actors[i] === a) {
         const dbl = Math.min(100, fxSum(activeFx(i), 'double'));
         if (dbl && Math.random() * 100 < dbl) {
-            floatOnUnit(i, 'x2!', 'is-buff');
             await wait(250);
-            await attack(i, true, kind);
+            await attack(i, true, kind);     // di nuovo con la sua scena (illustrazione), senza scritte
             return;
         }
     }
