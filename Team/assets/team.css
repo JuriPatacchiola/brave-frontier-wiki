@@ -705,6 +705,23 @@ body {
     background-image: url("../../img/Battle img/number/heal_badge_number.png");
 }
 
+/* danno preso dallo scudo (vita viola): stesse cifre, viola chiaro (img/Battle img/number/barrier_badge_number.png) */
+.dmg.is-num.is-barrier .dn {
+    background-image: url("../../img/Battle img/number/barrier_badge_number.png");
+}
+
+.dmg.is-num.is-barrier small {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    transform: translateX(-50%);
+    font-size: calc(var(--scene-h, 400px) * 0.021);
+    line-height: 1.2;
+    color: #fff;
+    -webkit-text-stroke: 0.08em #000;
+    paint-order: stroke fill;
+}
+
 @keyframes dmgPop {
     0% {
         opacity: 0;
@@ -1438,6 +1455,21 @@ body {
     animation: cardHurt calc(0.3s / var(--spd, 1)) linear;
 }
 
+/* colpo preso tutto dallo scudo: il riquadro trema e la barra viola si illumina */
+.bcard.is-shield-hit {
+    animation: cardHurt calc(0.3s / var(--spd, 1)) linear;
+}
+
+.bcard.is-shield-hit .bc-fill-wrap.is-shieldbar {
+    animation: shieldHit calc(0.4s / var(--spd, 1)) ease-out;
+}
+
+@keyframes shieldHit {
+    30% {
+        filter: brightness(1.8) drop-shadow(0 0 calc(3 * var(--u)) #d9a6ff);
+    }
+}
+
 @keyframes cardHurt {
     25% {
         translate: calc(-3 * var(--u)) 0;
@@ -1587,6 +1619,18 @@ body {
 .bc-fill.is-hp {
     --sx: 2;
     --sy: 545;
+}
+
+/* scudo ("barrier" in inglese): seconda barra della vita, viola, sopra a quella verde
+   (img/Battle img/barrier_bar.png = la barra verde del gioco rifatta viola, 176 x 11 pixel) */
+.bc-fill.is-shield {
+    background-image: url("../../img/Battle img/barrier_bar.png");
+    background-size: 100% 100%;
+    background-position: 0 0;
+}
+
+.bc-fill-wrap.is-shieldbar {
+    --p: 0;
 }
 
 .bc-fill.is-bb {
@@ -2806,22 +2850,6 @@ body.dialog-open .team-content {
     }
 }
 
-/* tablet e telefoni: elenco della squadra più compatto */
-@media (max-width: 700px) {
-    .te-row {
-        flex-wrap: wrap;
-    }
-
-    .te-tools {
-        width: 100%;
-        justify-content: flex-end;
-    }
-
-    .te-type {
-        margin-right: auto;
-    }
-}
-
 /* Mobile */
 @media (max-width: 600px) {
     .header-container {
@@ -3675,5 +3703,537 @@ body.dialog-open .team-content {
 
     .sp-item {
         padding: 7px 7px;
+    }
+}
+
+/* --- GESTISCI SQUADRA: come la schermata "Manage Squad" del gioco ---
+   5 unità a X sui piedistalli (img/Battle img/unit_table.png) con l'animazione idle, riquadro con le statistiche sotto
+   ogni piedistallo, l'unità amica a parte, la leader skill in basso.
+   --k = 1% della larghezza della schermata delle 5 unità: tutte le misure dipendono da questa,
+   così su PC e telefono tutto resta proporzionato e l'amico ha la stessa grandezza delle altre unità.
+   Su PC (elenco largo almeno 560 px) la squadra e l'amico stanno sulla stessa riga, più piccoli. */
+.team-editor {
+    display: block;
+}
+
+.sq {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+
+.sq-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.sq-cost {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 4px 14px;
+    border: 2px solid #8a7a52;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #2f4a63, #1b2c3d);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.sq-cost i,
+.sq-box .sq-c {
+    font-style: normal;
+    font-weight: 900;
+    background: linear-gradient(180deg, #fff3b0 0%, #f6c24a 55%, #d0781c 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-stroke: 0;
+    filter: drop-shadow(0 1px 0 #000) drop-shadow(0 0 1px #000);
+}
+
+.sq-cost b {
+    color: #fff;
+    font-size: 1.15rem;
+    text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+}
+
+.sq-btns {
+    display: inline-flex;
+    gap: 6px;
+}
+
+/* bottoni blu con il bordo d'oro, come nel gioco */
+.sq-btn {
+    padding: 6px 12px;
+    border: 2px solid #c9a64a;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #3d6fd8 0%, #1d3f9a 55%, #142c6e 100%);
+    color: #fff;
+    font: inherit;
+    font-weight: bold;
+    font-size: 0.85rem;
+    line-height: 1.15;
+    text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 2px 4px rgba(0, 0, 0, 0.6);
+    cursor: pointer;
+}
+
+.sq-btn:hover,
+.sq-btn:focus-visible {
+    filter: brightness(1.15);
+    outline: none;
+}
+
+.sq-btn.is-on {
+    background: linear-gradient(180deg, #f2cf5b 0%, #c8901f 60%, #93620e 100%);
+    border-color: #fff1b5;
+}
+
+/* TELEFONO (e PC con l'elenco stretto): i 6 posti in una griglia 2 x 3, come le file del campo
+   (in alto la fila dietro, poi quella in mezzo, poi quella davanti). Niente si sovrappone.
+   --k = 1% della larghezza di "metà schermata x 2,4": il piedistallo è il 60% della casella */
+.sq-field {
+    --k: 1.2cqw;
+    --u: calc(0.22 * var(--k));
+    position: relative;
+    container-type: inline-size;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 2%;
+    row-gap: 4px;
+}
+
+.sq-field .sq-ftitle {
+    display: none;
+}
+
+/* un posto: casella della griglia; dentro, il punto dei piedi (.sq-anchor) al centro, sotto lo spazio per l'unità */
+.sq-spot {
+    position: relative;
+    height: calc(52 * var(--k));
+    cursor: pointer;
+    border-radius: 8px;
+}
+
+.sq-anchor {
+    position: absolute;
+    left: 50%;
+    top: calc(28.6 * var(--k));
+    width: 0;
+    height: 0;
+}
+
+/* numero del posto (solo nella griglia) */
+.sq-num {
+    position: absolute;
+    left: 4px;
+    top: 2px;
+    color: #d4af37;
+    font-weight: bold;
+    font-size: 0.8rem;
+    opacity: 0.85;
+    pointer-events: none;
+}
+
+/* PC (elenco largo almeno 600 px): le 5 unità a X e il posto 4 a destra, come nella schermata del gioco.
+   --k = 1% della parte con la X (64% della larghezza) */
+@container (min-width: 600px) {
+    .sq-field {
+        --k: calc(1cqw * 0.64);
+        display: block;
+        aspect-ratio: 1 / 0.6528;
+    }
+
+    .sq-field .sq-ftitle {
+        display: block;
+        position: absolute;
+        left: 64%;
+        right: 0;
+        top: 4px;
+        text-align: center;
+        z-index: 4;
+    }
+
+    .sq-spot {
+        position: absolute;
+        left: calc(var(--x) * 100%);
+        top: calc(var(--y) * 100%);
+        width: 0;
+        height: 0;
+        border-radius: 0;
+    }
+
+    .sq-anchor {
+        left: 0;
+        top: 0;
+    }
+
+    .sq-num {
+        display: none;
+    }
+
+    /* riquadri delle unità a sinistra e a destra un po' verso l'esterno (--bx): si vede meglio l'unità al centro */
+    .sq-box {
+        left: calc((var(--bx, 0) - 20.5) * var(--k)) !important;
+    }
+}
+
+.sq-table {
+    position: absolute;
+    left: calc(calc(-25 * var(--k)) * 96 / 194);
+    top: calc(calc(-25 * var(--k)) * 37.5 / 194);
+    width: calc(25 * var(--k));
+    height: calc(calc(25 * var(--k)) * 104 / 194);
+    background: url("../../img/Battle img/unit_table.png") no-repeat 0 0 / 100% 100%;
+    filter: drop-shadow(0 calc(0.6 * var(--k)) calc(0.8 * var(--k)) rgba(0, 0, 0, 0.7));
+    transition: filter 0.2s;
+}
+
+/* zona che si può toccare: piedistallo e unità sopra */
+.sq-anchor::before {
+    content: '';
+    position: absolute;
+    left: calc(-13 * var(--k));
+    top: calc(-24 * var(--k));
+    width: calc(26 * var(--k));
+    height: calc(33 * var(--k));
+}
+
+.sq-unit {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+}
+
+.sq-unit .te-idle {
+    position: absolute;
+    max-width: none;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+.sq-plus {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: translate(-50%, -62%);
+    color: rgba(255, 230, 150, 0.85);
+    font-size: calc(8 * var(--k));
+    font-weight: bold;
+    line-height: 1;
+    text-shadow: 0 0 calc(1 * var(--k)) #000;
+}
+
+.sq-spot.is-empty .sq-table {
+    opacity: 0.5;
+    filter: grayscale(0.7) drop-shadow(0 calc(0.6 * var(--k)) calc(0.8 * var(--k)) rgba(0, 0, 0, 0.7));
+}
+
+.sq-spot.is-empty:hover .sq-table {
+    opacity: 0.8;
+}
+
+/* scritta LEADER / AMICO sul bordo del piedistallo */
+.sq-tag {
+    position: absolute;
+    left: 0;
+    top: calc(calc(25 * var(--k)) * 22 / 194);
+    transform: translateX(-50%);
+    font-family: 'Times New Roman', Georgia, serif;
+    font-style: italic;
+    font-weight: bold;
+    font-size: calc(3.6 * var(--k));
+    letter-spacing: calc(0.2 * var(--k));
+    white-space: nowrap;
+    background: linear-gradient(180deg, #fffbe0 0%, #f2d06b 50%, #b37a1c 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 calc(0.2 * var(--k)) 0 #000) drop-shadow(0 0 calc(0.2 * var(--k)) #000) drop-shadow(0 0 calc(0.2 * var(--k)) #000);
+    pointer-events: none;
+    z-index: 3;
+}
+
+.sq-tag.is-friend {
+    background-image: linear-gradient(180deg, #e9fbff 0%, #8fd6ff 50%, #2f7fd6 100%);
+}
+
+/* riquadro con le statistiche sotto il piedistallo */
+.sq-box {
+    position: absolute;
+    left: calc(-20.5 * var(--k));
+    top: calc(calc(25 * var(--k)) * (104 - 37.5) / 194 - calc(2.2 * var(--k)));
+    width: calc(41 * var(--k));
+    padding: calc(0.7 * var(--k)) calc(1.2 * var(--k)) calc(0.7 * var(--k)) calc(1.6 * var(--k));
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.2 * var(--k));
+    border: calc(0.3 * var(--k)) solid rgba(150, 130, 80, 0.8);
+    border-radius: calc(1.2 * var(--k));
+    background: linear-gradient(180deg, rgba(40, 36, 26, 0.92), rgba(14, 12, 8, 0.92));
+    box-shadow: 0 calc(0.4 * var(--k)) calc(1 * var(--k)) rgba(0, 0, 0, 0.6);
+    font-size: min(calc(2.75 * var(--k)), 15px);
+    line-height: 1.15;
+    z-index: 2;
+}
+
+.sq-r {
+    display: grid;
+    grid-template-columns: auto 1fr auto 1fr auto 1fr;
+    align-items: baseline;
+    column-gap: calc(0.6 * var(--k));
+    white-space: nowrap;
+}
+
+.sq-r i,
+.sq-r b {
+    font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: calc(0.15 * var(--k)) calc(0.15 * var(--k)) 0 #000, calc(-0.1 * var(--k)) calc(-0.1 * var(--k)) 0 #000;
+}
+
+.sq-r i {
+    font-style: normal;
+    color: #f1ead2;
+}
+
+/* "COSTO" dorato: niente ombra del testo (coprirebbe il colore), solo il contorno */
+.sq-r i.sq-c {
+    color: transparent;
+    text-shadow: none;
+}
+
+.sq-r b {
+    text-align: left;
+}
+
+/* comandi dell'unità sotto le statistiche: cambia (⇄), tipo, abilità SP, togli (✕) */
+.sq-tools {
+    display: flex;
+    align-items: center;
+    gap: max(calc(0.7 * var(--k)), 3px);
+    margin-top: calc(0.5 * var(--k));
+}
+
+.sq-tb,
+.sq-type {
+    height: max(calc(4.6 * var(--k)), 22px);
+    min-width: max(calc(4.6 * var(--k)), 22px);
+    padding: 0 max(calc(0.9 * var(--k)), 4px);
+    border: 1px solid #5a6a92;
+    border-radius: max(calc(0.9 * var(--k)), 4px);
+    background: linear-gradient(180deg, #34477a, #1d2a4d);
+    color: #fff;
+    font: inherit;
+    font-size: max(calc(2.4 * var(--k)), 11px);
+    font-weight: bold;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+}
+
+.sq-type {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-start;
+    padding-right: 0;
+}
+
+.sq-type option {
+    color: #111;
+    background: #fff;
+}
+
+.sq-tb:hover,
+.sq-tb:focus-visible,
+.sq-type:focus-visible {
+    border-color: #d4af37;
+    outline: none;
+    filter: brightness(1.15);
+}
+
+.sq-tb.te-sp {
+    color: #8fd3ff;
+}
+
+.sq-tb.te-sp small {
+    font-size: 0.85em;
+    color: #fff;
+    background: #2f7fd6;
+    border-radius: 3px;
+    padding: 1px 3px;
+}
+
+.sq-tb.is-x {
+    background: linear-gradient(180deg, #6a2a2a, #3d1414);
+    border-color: #8a4a4a;
+}
+
+/* elemento (cerchio colorato) sull'angolo del riquadro */
+.sq-elem {
+    --sx: calc(38 + 27 * var(--i));
+    --sy: 920;
+    left: calc(-3.4 * var(--k));
+    top: calc(-3 * var(--k));
+    width: calc(25 * var(--u));
+    height: calc(25 * var(--u));
+    filter: drop-shadow(0 0 calc(0.3 * var(--k)) #000);
+}
+
+/* unità scelta: il piedistallo si illumina */
+.sq-spot.is-sel .sq-table {
+    filter: brightness(1.2) drop-shadow(0 0 calc(1.2 * var(--k)) rgba(255, 228, 140, 0.95));
+}
+
+.sq-spot.is-sel .sq-box {
+    border-color: #f2d06b;
+}
+
+/* Cambia posizione / Cambia leader: i posti che si possono toccare pulsano */
+.sq-spot.can-swap .sq-table,
+.sq-spot.can-lead .sq-table {
+    animation: sqPulse 1.2s ease-in-out infinite;
+}
+
+.sq-spot.is-pick .sq-table {
+    animation: none;
+    filter: brightness(1.3) drop-shadow(0 0 calc(1.6 * var(--k)) rgba(110, 190, 255, 1));
+}
+
+.sq-spot.is-pick .sq-box {
+    border-color: #8fd3ff;
+}
+
+@keyframes sqPulse {
+    50% {
+        filter: brightness(1.25) drop-shadow(0 0 calc(1.2 * var(--k)) rgba(140, 200, 255, 0.85));
+    }
+}
+
+.sq-hint {
+    align-self: center;
+    max-width: 100%;
+    padding: 5px 14px;
+    border-radius: 20px;
+    background: rgba(10, 20, 45, 0.85);
+    border: 2px solid #5e8fe0;
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: bold;
+    text-align: center;
+    pointer-events: none;
+}
+
+.sq-hint.is-warn {
+    border-color: #e08a8a;
+    color: #ffd0c8;
+}
+
+.sq-friendbox {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.sq-ftitle {
+    color: #8fd3ff;
+    font-size: 0.85rem;
+    font-weight: bold;
+}
+
+/* leader skill in basso, come nel gioco */
+.sq-ls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 8px 10px;
+    border: 1px solid #3c4a66;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #1c2a44, #0f1626);
+}
+
+.sq-lspill {
+    padding: 2px 12px;
+    border-radius: 20px;
+    background: linear-gradient(180deg, #ff9a5a 0%, #e0401c 55%, #9e2408 100%);
+    color: #fff;
+    font-weight: bold;
+    font-size: 0.85rem;
+    text-shadow: 1px 1px 0 #000;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.sq-lsname {
+    color: #f6c24a;
+    font-size: 0.95rem;
+}
+
+.sq-lsdesc {
+    flex-basis: 100%;
+    margin: 0;
+    color: #fff;
+    font-size: 0.88rem;
+    line-height: 1.4;
+}
+
+/* comandi dell'unità scelta */
+.sq-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    padding: 8px 10px;
+    border: 1px solid #4a4030;
+    border-radius: 8px;
+    background: rgba(30, 30, 30, 0.85);
+}
+
+.sq-aname {
+    min-width: 0;
+    font-weight: bold;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sq-aname em {
+    font-style: normal;
+    color: #d4af37;
+    margin-right: 4px;
+}
+
+.sq-atools {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+
+.sq-taphint {
+    margin: 0;
+    color: #aaa;
+    font-size: 0.82rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sq-spot.can-swap .sq-table,
+    .sq-spot.can-lead .sq-table {
+        animation: none;
     }
 }

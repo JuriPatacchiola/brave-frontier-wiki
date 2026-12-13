@@ -211826,7 +211826,7 @@
         },
         "desc": {
           "en": "70 combo massive Light attack on all foes (uses all allies' BB gauge), adds Light Barrier & fills BB gauge to max",
-          "it": "Devastante combo di 70 attacchi di luce su tutti i nemici (consuma la barra BB di tutti gli alleati- vedi note per ulteriore effetto), aggiunge barriera(da 10000 PS fissi) di luce e riempie la barra BB",
+          "it": "Devastante combo di 70 attacchi di luce su tutti i nemici (consuma la barra BB di tutti gli alleati- vedi note per ulteriore effetto), aggiunge scudo(da 10000 PS fissi) di luce e riempie la barra BB",
           "es": "Combo grupal de 70 devastadores ataques lumínicos (usa el indicador BB de todos los aliados). Agrega Barrera lumínica y llena el indicador BB al máx.",
           "fr": "Combo de 70 attaques de Lumière dévastatrices sur tous les ennemis (utilise la jauge BB de tous les alliés), active une barrière de Lumière et remplit au maximum la jauge BB",
           "zh-CN": "对全体敌人发动超强力的光属性70连击（消耗我方全体BB槽），展开光属性屏障，并使BB槽充满",
@@ -221730,7 +221730,7 @@
         },
         "desc": {
           "en": "20 combo massive Thunder attack on all foes, enormously reduces Atk for 2 turns & activates Thunder barrier",
-          "it": "Combo di 20 attacchi di tuono enormi su tutti i nemici; riduce enormemente l'ATT per 2 turni e attiva una barriera di tuono",
+          "it": "Combo di 20 attacchi di tuono enormi su tutti i nemici; riduce enormemente l'ATT per 2 turni e attiva uno scudo di tuono",
           "es": "Combo grupal de 20 devastadores ataques eléctricos. Reduce enormemente el ATQ durante 2 turnos y activa una barrera eléctrica",
           "fr": "Combo de 20 attaques de Foudre dévastatrices sur tous les ennemis, baisse colossale de l'Atq pendant 2 tours et active une barrière de Foudre",
           "zh-CN": "对全体敌人发动超强力的雷属性20连击，2回合内极大幅降低攻击力，并展开雷属性屏障",
@@ -239218,7 +239218,7 @@
         },
         "desc": {
           "en": "Fully restores HP, high probability of raising allies from KO, considerably boosts max HP & activates Fire barrier",
-          "it": "Ripristina completamente i PS, alta probabilità di rianimare gli alleati KO, aumento considerevole dei PS max e attiva una barriera di fuoco",
+          "it": "Ripristina completamente i PS, alta probabilità di rianimare gli alleati KO, aumento considerevole dei PS max e attiva uno scudo di fuoco",
           "es": "Recupera por completo los PS, alta probabilidad de revivir a los aliados caídos, aumenta considerablemente los PS máx. y activa una barrera ígnea",
           "fr": "Restaure entièrement les PV, forte probabilité de ranimer les alliés K.O., hausse considérable des PV max et active une barrière de Feu",
           "zh-CN": "完全恢复我方全体HP，高几率复活战斗不能的同伴，较大幅提升最大HP，并附加炎属性屏障",
@@ -240085,7 +240085,7 @@
         },
         "desc": {
           "en": "23 combo massive Dark attack on all foes, boosts OD gauge, activates Dark barrier & hugely raises normal hit count for 3 turns",
-          "it": "Combo di 23 attacchi di oscurità enormi su tutti i nemici; aumenta la barra OD, attiva una barriera di oscurità e aumenta molto il numero di colpi degli attacchi normali per 3 turni",
+          "it": "Combo di 23 attacchi di oscurità enormi su tutti i nemici; aumenta la barra OD, attiva uno scudo di oscurità e aumenta molto il numero di colpi degli attacchi normali per 3 turni",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -244359,7 +244359,7 @@
         },
         "desc": {
           "en": "26 combo powerful Light, Dark attack on all foes, activates Dark barrier, adds Light, Dark elements to attack for 3 turns & boosts OD gauge fill rate",
-          "it": "Potente combo di 26 attacchi di luce e tenebra su tutti i nemici - Attiva la barriera delle tenebre - Aggiunge gli elementi luce e tenebra agli attacchi per 3 turni - Aumento della velocità di riempimento dell'indicatore OD",
+          "it": "Potente combo di 26 attacchi di luce e tenebra su tutti i nemici - Attiva lo scudo delle tenebre - Aggiunge gli elementi luce e tenebra agli attacchi per 3 turni - Aumento della velocità di riempimento dell'indicatore OD",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -251069,7 +251069,7 @@
         },
         "desc": {
           "en": "17 combo powerful Earth attack on all foes, 50% damage reduction for 1 turn & activates Earth barrier",
-          "it": "Combo di 17 attacchi di terra potenti su tutti i nemici; riduzione dei danni del 50% per 1 turno e attiva una barriera di terra",
+          "it": "Combo di 17 attacchi di terra potenti su tutti i nemici; riduzione dei danni del 50% per 1 turno e attiva uno scudo di terra",
           "es": "Combo grupal de 17 poderosos ataques térreos. Reduce un 50% el daño durante 1 turno y activa una barrera térrea",
           "fr": "Combo de 17 attaques de Terre puissantes sur tous les ennemis, réduction de 50 % des dégâts pendant 1 tour et active une barrière de Terre",
           "zh-CN": "对全体敌人发动强力的树属性17连击，1回合内伤害减轻50%，并展开树属性屏障",
@@ -252985,7 +252985,7 @@
         },
         "desc": {
           "en": "Enormously boosts BB gauge, fully recovers HP & activates Light barrier",
-          "it": "Aumento enorme della barra BB, ripristino completo dei PS e attiva una barriera di luce",
+          "it": "Aumento enorme della barra BB, ripristino completo dei PS e attiva uno scudo di luce",
           "es": "Aumenta enormemente el indicador BB, recupera por completo los PS y activa una barrera lumínica",
           "fr": "Hausse colossale de la jauge BB, restauration complète des PV et active une barrière de Lumière",
           "zh-CN": "极大幅增加BB槽，完全恢复HP，并展开光属性屏障",
@@ -254717,7 +254717,7 @@
         },
         "desc": {
           "en": "17 combo powerful Earth attack on all foes, removes status ailments, activates Earth barrier, negates 1 turn Atk, Def, Rec reduction & hugely boosts Def for 3 turns",
-          "it": "Combo di 17 attacchi di terra potenti su tutti i nemici; rimuove le alterazioni di stato, attiva una barriera di terra, annulla le riduzioni di ATT, DIF e REC per 1 turno e aumenta molto la DIF per 3 turni",
+          "it": "Combo di 17 attacchi di terra potenti su tutti i nemici; rimuove le alterazioni di stato, attiva uno scudo di terra, annulla le riduzioni di ATT, DIF e REC per 1 turno e aumenta molto la DIF per 3 turni",
           "es": "Combo grupal de 17 poderosos ataques térreos. Elimina las alteraciones, activa una barrera térrea, anula las reducciones de ATQ, DEF y REC durante 1 turno y aumenta muchísimo la DEF durante 3 turnos",
           "fr": "Combo de 17 attaques de Terre puissantes sur tous les ennemis, supprime les altérations d'état, active une barrière de Terre, annule les baisses d'Atq, de Déf et de Réc pendant 1 tour et hausse énorme de la Déf pendant 3 tours",
           "zh-CN": "对全体敌人发动强力的树属性17连击，解除异常状态，展开树属性屏障，1回合内无效化攻击力、防御力、回复力降低，3回合内大幅提升防御力",
@@ -256227,7 +256227,7 @@
         },
         "desc": {
           "en": "Negates all status ailments and elemental damage & adds Fire barrier effect to BB/SBB",
-          "it": "Annulla tutte le alterazioni di stato e i danni elementali e aggiunge a BB/SBB una barriera di fuoco",
+          "it": "Annulla tutte le alterazioni di stato e i danni elementali e aggiunge a BB/SBB uno scudo di fuoco",
           "es": "Anula todas las alteraciones de estado y el daño elemental y añade al BB/SBB una barrera ígnea",
           "fr": "Annule toutes les altérations d'état et les dégâts élémentaires et ajoute au BB/SBB une barrière de Feu",
           "zh-CN": "无效化全部异常状态与弱点属性伤害，BB/SBB附加炎属性屏障效果",
@@ -256889,7 +256889,7 @@
         },
         "desc": {
           "en": "22 massive Water attack on all foes, inflicts Spark vulnerability for 2 turns, 75% damage reduction for 3 turns, adds Spark critical for 3 turns & activates Water barrier",
-          "it": "22 attacchi d'acqua enormi su tutti i nemici; infligge vulnerabilità alla Scintilla per 2 turni, riduzione dei danni del 75% per 3 turni, aggiunge la Scintilla critica per 3 turni e attiva una barriera d'acqua",
+          "it": "22 attacchi d'acqua enormi su tutti i nemici; infligge vulnerabilità alla Scintilla per 2 turni, riduzione dei danni del 75% per 3 turni, aggiunge la Scintilla critica per 3 turni e attiva uno scudo d'acqua",
           "es": "Combo grupal de 22 devastadores ataques acuáticos. Causa vulnerabilidad a la Chispa durante 2 turnos, reduce un 75% el daño durante 3 turnos, añade críticos de Chispa durante 3 turnos y activa una barrera acuática",
           "fr": "Combo de 22 attaques d'Eau dévastatrices sur tous les ennemis, vulnérabilité aux Étincelles pendant 2 tours, réduction de 75 % des dégâts pendant 3 tours, ajoute des critiques d'Étincelle pendant 3 tours et active une barrière d'Eau",
           "zh-CN": "对全体敌人发动超强力的水属性22连击，2回合内提升敌方受到的火花伤害，3回合内伤害减轻75%，3回合内附加火花暴击，并展开水属性屏障",
@@ -257516,7 +257516,7 @@
         },
         "desc": {
           "en": "25 combo massive Earth attack on all foes, activates Earth barrier, enormously boosts all elemental damage for 3 turns & considerably raises normal hit amount for 3 turns",
-          "it": "Combo di 25 attacchi di terra devastanti su tutti i nemici, attiva una barriera di terra; per 3 turni aumento enorme di tutti i danni elementali e aumento considerevole dei colpi normali",
+          "it": "Combo di 25 attacchi di terra devastanti su tutti i nemici, attiva uno scudo di terra; per 3 turni aumento enorme di tutti i danni elementali e aumento considerevole dei colpi normali",
           "es": "Combo grupal de 25 devastadores ataques térreos. Activa una barrera térrea; durante 3 turnos aumenta enormemente todo el daño elemental y aumenta considerablemente los golpes normales",
           "fr": "Combo de 25 attaques de Terre dévastatrices sur tous les ennemis, active une barrière de Terre ; pendant 3 tours, hausse colossale de tous les dégâts élémentaires et hausse considérable du nombre de coups normaux",
           "zh-CN": "对全体敌人发动超强力的树属性25连击，展开树属性屏障，3回合内极大幅提升全属性弱点伤害，并较大幅增加普通攻击段数",
@@ -258143,7 +258143,7 @@
         },
         "desc": {
           "en": "23 combo massive Thunder attack on all foes, enormously boosts BB Atk and Spark damage for 3 turns & activates Thunder barrier",
-          "it": "Combo di 23 attacchi di tuono devastanti su tutti i nemici, aumento enorme dell'ATT BB e dei danni Scintilla per 3 turni e attiva una barriera di tuono",
+          "it": "Combo di 23 attacchi di tuono devastanti su tutti i nemici, aumento enorme dell'ATT BB e dei danni Scintilla per 3 turni e attiva uno scudo di tuono",
           "es": "Combo grupal de 23 devastadores ataques eléctricos. Aumenta enormemente el ATQ de BB y el daño por Chispa durante 3 turnos y activa una barrera eléctrica",
           "fr": "Combo de 23 attaques de Foudre dévastatrices sur tous les ennemis, hausse colossale de l'Atq BB et des dégâts d'Étincelle pendant 3 tours et active une barrière de Foudre",
           "zh-CN": "对全体敌人发动超强力的雷属性23连击，3回合内极大幅提升攻击BB威力与火花伤害，并展开雷属性屏障",
@@ -261423,7 +261423,7 @@
         },
         "desc": {
           "en": "Enormously boosts BB gauge, fully restores HP, activates Light barrier & boosts Def and Rec relative to max HP for 3 turns",
-          "it": "Aumento enorme della barra BB, ripristino completo dei PS, attiva una barriera di luce e aumento di DIF e REC in base ai PS max per 3 turni",
+          "it": "Aumento enorme della barra BB, ripristino completo dei PS, attiva uno scudo di luce e aumento di DIF e REC in base ai PS max per 3 turni",
           "es": "Aumenta enormemente el indicador BB, recupera por completo los PS, activa una barrera lumínica y aumenta la DEF y la REC según los PS máx. durante 3 turnos",
           "fr": "Hausse colossale de la jauge BB, restauration complète des PV, active une barrière de Lumière et hausse de la Déf et de la Réc selon les PV max pendant 3 tours",
           "zh-CN": "极大幅增加BB槽，完全恢复HP，展开光属性屏障，3回合内根据最大HP提升防御力与回复力",
@@ -264806,7 +264806,7 @@
         },
         "desc": {
           "en": "17 combo powerful Light attack on all foes, activates Light barrier, adds probable 1 turn Atk, Def reduction effect to attack for 3 turns, considerably boosts BC, HC drop rate and BC efficacy for 3 turns & adds Light, Dark elements to attack for 3 turns",
-          "it": "Combo di 17 attacchi di luce potenti su tutti i nemici; attiva una barriera di luce, aggiunge all'attacco una probabile riduzione di ATT e DIF per 1 turno per 3 turni, aumenta considerevolmente la frequenza di rilascio di CB e CC e l'efficacia dei CB per 3 turni e aggiunge gli elementi luce e oscurità all'attacco per 3 turni",
+          "it": "Combo di 17 attacchi di luce potenti su tutti i nemici; attiva uno scudo di luce, aggiunge all'attacco una probabile riduzione di ATT e DIF per 1 turno per 3 turni, aumenta considerevolmente la frequenza di rilascio di CB e CC e l'efficacia dei CB per 3 turni e aggiunge gli elementi luce e oscurità all'attacco per 3 turni",
           "es": "Combo grupal de 17 poderosos ataques lumínicos. Activa una barrera lumínica; durante 3 turnos añade una posible reducción de ATQ y DEF de 1 turno, aumenta considerablemente la aparición de CB y CC y la eficacia de los CB y añade los elementos lumínico y oscuro",
           "fr": "Combo de 17 attaques de Lumière puissantes sur tous les ennemis, active une barrière de Lumière ; pendant 3 tours, ajoute une baisse probable de l'Atq et de la Déf d'1 tour, hausse considérable des CB, CC et de l'efficacité des CB et ajoute les éléments Lumière et Ténèbres",
           "zh-CN": "对全体敌人发动强力的光属性17连击，展开光属性屏障，3回合内攻击附加有几率降低攻击力与防御力1回合的效果，较大幅提升BC与HC掉落率及BC获得时的BB槽增加量，并攻击附加光、暗属性",
@@ -265027,7 +265027,7 @@
         },
         "desc": {
           "en": "20 combo powerful Light attack on all foes, activates Light barrier, adds probable 1 turn Atk, Def reduction effect to attack for 3 turns, considerably boosts BC, HC drop rate and hugely boosts BC efficacy for 3 turns & adds Light, Dark elements to attack for 3 turns",
-          "it": "Combo di 20 attacchi di luce potenti su tutti i nemici; attiva una barriera di luce, aggiunge all'attacco una probabile riduzione di ATT e DIF per 1 turno per 3 turni, aumenta considerevolmente la frequenza di rilascio di CB e CC e aumenta molto l'efficacia dei CB per 3 turni e aggiunge gli elementi luce e oscurità all'attacco per 3 turni",
+          "it": "Combo di 20 attacchi di luce potenti su tutti i nemici; attiva uno scudo di luce, aggiunge all'attacco una probabile riduzione di ATT e DIF per 1 turno per 3 turni, aumenta considerevolmente la frequenza di rilascio di CB e CC e aumenta molto l'efficacia dei CB per 3 turni e aggiunge gli elementi luce e oscurità all'attacco per 3 turni",
           "es": "Combo grupal de 20 poderosos ataques lumínicos. Activa una barrera lumínica; durante 3 turnos añade una posible reducción de ATQ y DEF de 1 turno, aumenta considerablemente la aparición de CB y CC, aumenta muchísimo la eficacia de los CB y añade los elementos lumínico y oscuro",
           "fr": "Combo de 20 attaques de Lumière puissantes sur tous les ennemis, active une barrière de Lumière ; pendant 3 tours, ajoute une baisse probable de l'Atq et de la Déf d'1 tour, hausse considérable des CB et CC, hausse énorme de l'efficacité des CB et ajoute les éléments Lumière et Ténèbres",
           "zh-CN": "对全体敌人发动强力的光属性20连击，展开光属性屏障，3回合内攻击附加有几率降低攻击力与防御力1回合的效果，较大幅提升BC与HC掉落率，大幅提升BC获得时的BB槽增加量，并攻击附加光、暗属性",
@@ -270423,7 +270423,7 @@
         },
         "desc": {
           "en": "35 combo powerful Light attack on all foes (damage relative to remaining HP), greatly restores HP, activates Light barrier, hugely boosts Atk for 3 turns & considerably boosts OD gauge fill rate for 3 turns",
-          "it": "Combo di 35 attacchi di luce potenti su tutti i nemici (danni in base ai PS rimanenti), ripristina molti PS, attiva una barriera di luce; per 3 turni aumento enorme dell'ATT e aumento considerevole del riempimento della barra OD",
+          "it": "Combo di 35 attacchi di luce potenti su tutti i nemici (danni in base ai PS rimanenti), ripristina molti PS, attiva uno scudo di luce; per 3 turni aumento enorme dell'ATT e aumento considerevole del riempimento della barra OD",
           "es": "Combo grupal de 35 poderosos ataques lumínicos (daño según los PS restantes). Recupera notablemente los PS, activa una barrera lumínica; durante 3 turnos aumenta muchísimo el ATQ y considerablemente el llenado del indicador OD",
           "fr": "Combo de 35 attaques de Lumière puissantes sur tous les ennemis (dégâts selon les PV restants), restaure grandement les PV, active une barrière de Lumière ; pendant 3 tours, hausse énorme de l'Atq et hausse considérable du remplissage de la jauge OD",
           "zh-CN": "对全体敌人发动强力的光属性35连击（剩余HP越多伤害越高），大量恢复HP，展开光属性屏障，3回合内大幅提升攻击力，并较大幅提升OD槽积累速度",
@@ -274214,7 +274214,7 @@
         },
         "desc": {
           "en": "Negates all status ailments & adds Water barrier to BB/SBB",
-          "it": "Annulla tutte le alterazioni di stato e aggiunge a BB/SBB una barriera d'acqua",
+          "it": "Annulla tutte le alterazioni di stato e aggiunge a BB/SBB uno scudo d'acqua",
           "es": "Anula todas las alteraciones de estado y añade al BB/SBB una barrera acuática",
           "fr": "Annule toutes les altérations d'état et ajoute au BB/SBB une barrière d'Eau",
           "zh-CN": "无效化全部异常状态，BB/SBB附加水属性屏障效果",
@@ -287160,7 +287160,7 @@
         },
         "desc": {
           "en": "Adds Water barrier for all allies effect to BB/SBB, reduces BB gauge required for BB & probable 20% damage reduction",
-          "it": "Aggiunge a BB/SBB una barriera d'acqua per tutti gli alleati, riduce la barra BB necessaria per il BB e probabile riduzione del 20% dei danni",
+          "it": "Aggiunge a BB/SBB uno scudo d'acqua per tutti gli alleati, riduce la barra BB necessaria per il BB e probabile riduzione del 20% dei danni",
           "es": "Añade al BB/SBB una barrera acuática para todos los aliados, reduce el indicador BB necesario para el BB y puede reducir un 20% el daño",
           "fr": "Ajoute au BB/SBB une barrière d'Eau pour tous les alliés, réduit la jauge BB requise pour le BB et réduction probable de 20 % des dégâts",
           "zh-CN": "BB/SBB附加我方全体水属性屏障效果，减少发动BB所需的BB槽，有几率减轻20%伤害",
@@ -302035,7 +302035,7 @@
         },
         "desc": {
           "en": "18 combo massive Water attack on all foes, activates Water barrier, enormously boosts Fire, Water elemental damage for 3 turns, huge damage reduction from Fire, Water types for 3 turns & fully restores HP for 3 turns",
-          "it": "Combo di 18 attacchi d'acqua enormi su tutti i nemici; attiva una barriera d'acqua, aumenta enormemente i danni elementali di fuoco e acqua per 3 turni, forte riduzione dei danni dai tipi fuoco e acqua per 3 turni e ripristina completamente i PS per 3 turni",
+          "it": "Combo di 18 attacchi d'acqua enormi su tutti i nemici; attiva uno scudo d'acqua, aumenta enormemente i danni elementali di fuoco e acqua per 3 turni, forte riduzione dei danni dai tipi fuoco e acqua per 3 turni e ripristina completamente i PS per 3 turni",
           "es": "Combo grupal de 18 devastadores ataques acuáticos. Activa una barrera acuática; durante 3 turnos aumenta enormemente el daño elemental ígneo y acuático, reduce muchísimo el daño de unidades ígneas y acuáticas y recupera por completo los PS",
           "fr": "Combo de 18 attaques d'Eau dévastatrices sur tous les ennemis, active une barrière d'Eau ; pendant 3 tours, hausse colossale des dégâts élémentaires de Feu et d'Eau, réduction énorme des dégâts des unités de Feu et d'Eau et restauration complète des PV",
           "zh-CN": "对全体敌人发动超强力的水属性18连击，展开水属性屏障，3回合内极大幅提升炎、水属性弱点伤害，大幅减轻受到炎、水属性单位的伤害，并完全恢复HP",
@@ -302256,7 +302256,7 @@
         },
         "desc": {
           "en": "20 combo massive Water attack on all foes, activates Water barrier, enormously boosts Fire, Water elemental damage for 3 turns, huge damage reduction from Fire, Water types for 3 turns & fully restores HP for 3 turns",
-          "it": "Combo di 20 attacchi d'acqua enormi su tutti i nemici; attiva una barriera d'acqua, aumenta enormemente i danni elementali di fuoco e acqua per 3 turni, forte riduzione dei danni dai tipi fuoco e acqua per 3 turni e ripristina completamente i PS per 3 turni",
+          "it": "Combo di 20 attacchi d'acqua enormi su tutti i nemici; attiva uno scudo d'acqua, aumenta enormemente i danni elementali di fuoco e acqua per 3 turni, forte riduzione dei danni dai tipi fuoco e acqua per 3 turni e ripristina completamente i PS per 3 turni",
           "es": "Combo grupal de 20 devastadores ataques acuáticos. Activa una barrera acuática; durante 3 turnos aumenta enormemente el daño elemental ígneo y acuático, reduce muchísimo el daño de unidades ígneas y acuáticas y recupera por completo los PS",
           "fr": "Combo de 20 attaques d'Eau dévastatrices sur tous les ennemis, active une barrière d'Eau ; pendant 3 tours, hausse colossale des dégâts élémentaires de Feu et d'Eau, réduction énorme des dégâts des unités de Feu et d'Eau et restauration complète des PV",
           "zh-CN": "对全体敌人发动超强力的水属性20连击，展开水属性屏障，3回合内极大幅提升炎、水属性弱点伤害，大幅减轻受到炎、水属性单位的伤害，并完全恢复HP",
@@ -304723,7 +304723,7 @@
         },
         "desc": {
           "en": "Adds Dark barrier effect to BB and SBB, probable 20% damage reduction & damage taken may restore HP",
-          "it": "Aggiunge a BB e SBB una barriera oscura, probabile riduzione del 20% dei danni e i danni subiti possono ripristinare PS",
+          "it": "Aggiunge a BB e SBB uno scudo oscuro, probabile riduzione del 20% dei danni e i danni subiti possono ripristinare PS",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -312398,7 +312398,7 @@
         },
         "desc": {
           "en": "20 combo massive Earth attack on all foes, enormous 2 turn Atk reduction, activates Earth barrier, enormously boosts Atk, Def, Rec for 3 turns, enormously boosts Atk, Def relative to Rec for 3 turns & fully restores HP for 3 turns",
-          "it": "Combo di 20 attacchi di terra enormi su tutti i nemici; enorme riduzione dell'ATT per 2 turni, attiva una barriera di terra, aumenta enormemente ATT, DIF e REC per 3 turni, aumenta enormemente ATT e DIF in relazione alla REC per 3 turni e ripristina completamente i PS per 3 turni",
+          "it": "Combo di 20 attacchi di terra enormi su tutti i nemici; enorme riduzione dell'ATT per 2 turni, attiva uno scudo di terra, aumenta enormemente ATT, DIF e REC per 3 turni, aumenta enormemente ATT e DIF in relazione alla REC per 3 turni e ripristina completamente i PS per 3 turni",
           "es": "Combo grupal de 20 devastadores ataques térreos. Reduce enormemente el ATQ durante 2 turnos, activa una barrera térrea; durante 3 turnos aumenta enormemente el ATQ, la DEF y la REC y el ATQ y la DEF según la REC, y recupera por completo los PS",
           "fr": "Combo de 20 attaques de Terre dévastatrices sur tous les ennemis, baisse colossale de l'Atq pendant 2 tours, active une barrière de Terre ; pendant 3 tours, hausse colossale de l'Atq, de la Déf et de la Réc et de l'Atq et de la Déf selon la Réc et restauration complète des PV",
           "zh-CN": "对全体敌人发动超强力的树属性20连击，2回合内极大幅降低攻击力，展开树属性屏障，3回合内极大幅提升攻击力、防御力、回复力，根据回复力极大幅提升攻击力与防御力，并完全恢复HP",
@@ -312619,7 +312619,7 @@
         },
         "desc": {
           "en": "22 combo massive Earth attack on all foes, enormous 3 turn Atk reduction, activates Earth barrier, enormously boosts Atk, Def, Rec for 3 turns, enormously boosts Atk, Def relative to Rec for 3 turns & fully restores HP for 3 turns",
-          "it": "Combo di 22 attacchi di terra enormi su tutti i nemici; enorme riduzione dell'ATT per 3 turni, attiva una barriera di terra, aumenta enormemente ATT, DIF e REC per 3 turni, aumenta enormemente ATT e DIF in relazione alla REC per 3 turni e ripristina completamente i PS per 3 turni",
+          "it": "Combo di 22 attacchi di terra enormi su tutti i nemici; enorme riduzione dell'ATT per 3 turni, attiva uno scudo di terra, aumenta enormemente ATT, DIF e REC per 3 turni, aumenta enormemente ATT e DIF in relazione alla REC per 3 turni e ripristina completamente i PS per 3 turni",
           "es": "Combo grupal de 22 devastadores ataques térreos. Reduce enormemente el ATQ durante 3 turnos, activa una barrera térrea; durante 3 turnos aumenta enormemente el ATQ, la DEF y la REC y el ATQ y la DEF según la REC, y recupera por completo los PS",
           "fr": "Combo de 22 attaques de Terre dévastatrices sur tous les ennemis, baisse colossale de l'Atq pendant 3 tours, active une barrière de Terre ; pendant 3 tours, hausse colossale de l'Atq, de la Déf et de la Réc et de l'Atq et de la Déf selon la Réc et restauration complète des PV",
           "zh-CN": "对全体敌人发动超强力的树属性22连击，3回合内极大幅降低攻击力，展开树属性屏障，3回合内极大幅提升攻击力、防御力、回复力，根据回复力极大幅提升攻击力与防御力，并完全恢复HP",
@@ -314483,7 +314483,7 @@
         },
         "desc": {
           "en": "20 combo massive Thunder attack on all foes, inflicts enormous Spark vulnerability for 2 turns, activates Thunder barrier, enormously boosts Spark damage for 3 turns & adds probable Spark critical for 3 turns",
-          "it": "Combo di 20 attacchi di tuono enormi su tutti i nemici; infligge un'enorme vulnerabilità alla Scintilla per 2 turni, attiva una barriera di tuono, aumenta enormemente i danni Scintilla per 3 turni e aggiunge una probabile Scintilla critica per 3 turni",
+          "it": "Combo di 20 attacchi di tuono enormi su tutti i nemici; infligge un'enorme vulnerabilità alla Scintilla per 2 turni, attiva uno scudo di tuono, aumenta enormemente i danni Scintilla per 3 turni e aggiunge una probabile Scintilla critica per 3 turni",
           "es": "Combo grupal de 20 devastadores ataques eléctricos. Causa una enorme vulnerabilidad a la Chispa durante 2 turnos, activa una barrera eléctrica; durante 3 turnos aumenta enormemente el daño por Chispa y puede provocar críticos de Chispa",
           "fr": "Combo de 20 attaques de Foudre dévastatrices sur tous les ennemis, vulnérabilité colossale aux Étincelles pendant 2 tours, active une barrière de Foudre ; pendant 3 tours, hausse colossale des dégâts d'Étincelle et critique d'Étincelle probable",
           "zh-CN": "对全体敌人发动超强力的雷属性20连击，2回合内使敌方极大幅提升受到的火花伤害，展开雷属性屏障，3回合内极大幅提升火花伤害，并有几率触发火花暴击",
@@ -315761,7 +315761,7 @@
         },
         "desc": {
           "en": "80 combo massive Light attack on all foes (uses all allies' BB gauge), fills all allies' BB gauge to max, hugely boosts max HP, activates Light barrier, adds all elements to attack for 3 turns & enormously boosts Spark damage for 3 turns",
-          "it": "Combo di 80 attacchi di luce devastanti su tutti i nemici (usa la barra BB di tutti gli alleati), riempie al massimo la barra BB di tutti gli alleati, aumento enorme dei PS max, attiva una barriera di luce; per 3 turni aggiunge tutti gli elementi e aumento enorme dei danni Scintilla",
+          "it": "Combo di 80 attacchi di luce devastanti su tutti i nemici (usa la barra BB di tutti gli alleati), riempie al massimo la barra BB di tutti gli alleati, aumento enorme dei PS max, attiva uno scudo di luce; per 3 turni aggiunge tutti gli elementi e aumento enorme dei danni Scintilla",
           "es": "Combo grupal de 80 devastadores ataques lumínicos (usa el indicador BB de todos los aliados). Llena al máximo el indicador BB de todos los aliados, aumenta muchísimo los PS máx., activa una barrera lumínica; durante 3 turnos añade todos los elementos y aumenta enormemente el daño por Chispa",
           "fr": "Combo de 80 attaques de Lumière dévastatrices sur tous les ennemis (utilise la jauge BB de tous les alliés), remplit au maximum la jauge BB de tous les alliés, hausse énorme des PV max, active une barrière de Lumière ; pendant 3 tours, ajoute tous les éléments et hausse colossale des dégâts d'Étincelle",
           "zh-CN": "对全体敌人发动超强力的光属性80连击（消耗我方全体BB槽），使我方全体BB槽充满，大幅提升最大HP，展开光属性屏障，3回合内攻击附加全部属性，并极大幅提升火花伤害",
@@ -319476,7 +319476,7 @@
         },
         "desc": {
           "en": "26 combo massive Earth attack on all foes, activates Earth barrier, enormously boosts Def for 3 turns, 75% damage reduction for 3 turns, hugely boosts Atk, Def, Rec for Earth types for 3 turns & negates critical damage and elemental damage for 3 turns",
-          "it": "Combo di 26 attacchi di terra devastanti su tutti i nemici, attiva una barriera di terra; per 3 turni aumento enorme della DIF, riduzione del 75% dei danni, aumento enorme di ATT, DIF e REC delle unità di terra e annulla i danni critici ed elementali",
+          "it": "Combo di 26 attacchi di terra devastanti su tutti i nemici, attiva uno scudo di terra; per 3 turni aumento enorme della DIF, riduzione del 75% dei danni, aumento enorme di ATT, DIF e REC delle unità di terra e annulla i danni critici ed elementali",
           "es": "Combo grupal de 26 devastadores ataques térreos. Activa una barrera térrea; durante 3 turnos aumenta enormemente la DEF, reduce un 75% el daño, aumenta muchísimo el ATQ, la DEF y la REC de las unidades térreas y anula el daño crítico y elemental",
           "fr": "Combo de 26 attaques de Terre dévastatrices sur tous les ennemis, active une barrière de Terre ; pendant 3 tours, hausse colossale de la Déf, réduction de 75 % des dégâts, hausse énorme de l'Atq, de la Déf et de la Réc des unités de Terre et annule les dégâts critiques et élémentaires",
           "zh-CN": "对全体敌人发动超强力的树属性26连击，展开树属性屏障，3回合内极大幅提升防御力，伤害减轻75%，大幅提升树属性单位攻击力、防御力、回复力，并无效化暴击伤害与弱点属性伤害",
@@ -319697,7 +319697,7 @@
         },
         "desc": {
           "en": "28 combo massive Earth attack on all foes, activates Earth barrier, enormously boosts Atk, Def, Rec for Earth types for 3 turns, 75% damage reduction for 3 turns, enormously boosts Def for 5 turns & negates critical damage and elemental damage for 5 turns",
-          "it": "Combo di 28 attacchi di terra devastanti su tutti i nemici, attiva una barriera di terra; per 3 turni aumento enorme di ATT, DIF e REC delle unità di terra e riduzione del 75% dei danni; per 5 turni aumento enorme della DIF e annulla i danni critici ed elementali",
+          "it": "Combo di 28 attacchi di terra devastanti su tutti i nemici, attiva uno scudo di terra; per 3 turni aumento enorme di ATT, DIF e REC delle unità di terra e riduzione del 75% dei danni; per 5 turni aumento enorme della DIF e annulla i danni critici ed elementali",
           "es": "Combo grupal de 28 devastadores ataques térreos. Activa una barrera térrea; durante 3 turnos aumenta enormemente el ATQ, la DEF y la REC de las unidades térreas y reduce un 75% el daño; durante 5 turnos aumenta enormemente la DEF y anula el daño crítico y elemental",
           "fr": "Combo de 28 attaques de Terre dévastatrices sur tous les ennemis, active une barrière de Terre ; pendant 3 tours, hausse colossale de l'Atq, de la Déf et de la Réc des unités de Terre et réduction de 75 % des dégâts ; pendant 5 tours, hausse colossale de la Déf et annule les dégâts critiques et élémentaires",
           "zh-CN": "对全体敌人发动超强力的树属性28连击，展开树属性屏障，3回合内极大幅提升树属性单位攻击力、防御力、回复力，伤害减轻75%，5回合内极大幅提升防御力，并无效化暴击伤害与弱点属性伤害",
@@ -329440,7 +329440,7 @@
         },
         "desc": {
           "en": "24 combo massive Light attack on all foes, activates Light barrier, enormously boosts Rec for 3 turns, enormously boosts OD gauge fill rate for 3 turns, enormously boosts BB gauge each turn for 3 turns & fully restores HP for 3 turns",
-          "it": "Combo di 24 attacchi di luce devastanti su tutti i nemici, attiva una barriera di luce; per 3 turni aumento enorme della REC e del riempimento della barra OD, aumento enorme della barra BB a ogni turno e ripristino completo dei PS",
+          "it": "Combo di 24 attacchi di luce devastanti su tutti i nemici, attiva uno scudo di luce; per 3 turni aumento enorme della REC e del riempimento della barra OD, aumento enorme della barra BB a ogni turno e ripristino completo dei PS",
           "es": "Combo grupal de 24 devastadores ataques lumínicos. Activa una barrera lumínica; durante 3 turnos aumenta enormemente la REC y el llenado del indicador OD, aumenta enormemente el indicador BB cada turno y recupera por completo los PS",
           "fr": "Combo de 24 attaques de Lumière dévastatrices sur tous les ennemis, active une barrière de Lumière ; pendant 3 tours, hausse colossale de la Réc et du remplissage de la jauge OD, hausse colossale de la jauge BB à chaque tour et restauration complète des PV",
           "zh-CN": "对全体敌人发动超强力的光属性24连击，展开光属性屏障，3回合内极大幅提升回复力与OD槽积累速度，每回合极大幅增加BB槽，并完全恢复HP",
@@ -329936,7 +329936,7 @@
         },
         "desc": {
           "en": "Greatly restores HP, removes all status ailments, activates Water barrier, adds all elements to attack for 3 turns, negates all status ailments for 3 turns & greatly restores HP for 3 turns",
-          "it": "Ripristina molti PS, rimuove tutte le anomalie di stato, attiva una barriera d'acqua e per 3 turni aggiunge tutti gli elementi agli attacchi, annulla tutte le anomalie e ripristina molti PS",
+          "it": "Ripristina molti PS, rimuove tutte le anomalie di stato, attiva uno scudo d'acqua e per 3 turni aggiunge tutti gli elementi agli attacchi, annulla tutte le anomalie e ripristina molti PS",
           "es": "Recupera notablemente los PS, elimina todas las alteraciones, activa una barrera acuática y durante 3 turnos añade todos los elementos a los ataques, anula todas las alteraciones y recupera notablemente los PS",
           "fr": "Restaure grandement les PV, supprime toutes les altérations d'état, active une barrière d'Eau et, pendant 3 tours, ajoute tous les éléments aux attaques, annule toutes les altérations et forte récupération de PV",
           "zh-CN": "大量恢复HP并解除全部异常状态，展开水属性屏障，3回合内攻击附加全部属性，无效化全部异常状态，并大量恢复HP",
@@ -330157,7 +330157,7 @@
         },
         "desc": {
           "en": "Greatly restores HP, removes all status ailments, activates Water barrier, adds all elements to attack for 3 turns, negates all status ailments for 3 turns & greatly restores HP for 3 turns",
-          "it": "Ripristina molti PS, rimuove tutte le anomalie di stato, attiva una barriera d'acqua e per 3 turni aggiunge tutti gli elementi agli attacchi, annulla tutte le anomalie e ripristina molti PS",
+          "it": "Ripristina molti PS, rimuove tutte le anomalie di stato, attiva uno scudo d'acqua e per 3 turni aggiunge tutti gli elementi agli attacchi, annulla tutte le anomalie e ripristina molti PS",
           "es": "Recupera notablemente los PS, elimina todas las alteraciones, activa una barrera acuática y durante 3 turnos añade todos los elementos a los ataques, anula todas las alteraciones y recupera notablemente los PS",
           "fr": "Restaure grandement les PV, supprime toutes les altérations d'état, active une barrière d'Eau et, pendant 3 tours, ajoute tous les éléments aux attaques, annule toutes les altérations et forte récupération de PV",
           "zh-CN": "大量恢复HP并解除全部异常状态，展开水属性屏障，3回合内攻击附加全部属性，无效化全部异常状态，并大量恢复HP",
@@ -331937,7 +331937,7 @@
         },
         "desc": {
           "en": "22 combo massive Water attack on all foes, activates Water barrier, enormously boosts Atk and Def for 3 turns, enormously boosts BB Atk for 3 turns, 75% damage reduction for 3 turns & enormously boosts BB gauge for 3 turns",
-          "it": "Combo di 22 attacchi d'acqua enormi su tutti i nemici; attiva una barriera d'acqua, aumenta enormemente ATT e DIF per 3 turni, aumenta enormemente l'ATT BB per 3 turni, riduzione dei danni del 75% per 3 turni e aumenta enormemente la barra BB per 3 turni",
+          "it": "Combo di 22 attacchi d'acqua enormi su tutti i nemici; attiva uno scudo d'acqua, aumenta enormemente ATT e DIF per 3 turni, aumenta enormemente l'ATT BB per 3 turni, riduzione dei danni del 75% per 3 turni e aumenta enormemente la barra BB per 3 turni",
           "es": "Combo grupal de 22 devastadores ataques acuáticos. Activa una barrera acuática; durante 3 turnos aumenta enormemente el ATQ, la DEF y el ATQ de BB, reduce un 75% el daño y aumenta enormemente el indicador BB",
           "fr": "Combo de 22 attaques d'Eau dévastatrices sur tous les ennemis, active une barrière d'Eau ; pendant 3 tours, hausse colossale de l'Atq, de la Déf et de l'Atq BB, réduction de 75 % des dégâts et hausse colossale de la jauge BB",
           "zh-CN": "对全体敌人发动超强力的水属性22连击，展开水属性屏障，3回合内极大幅提升攻击力、防御力与攻击BB威力，伤害减轻75%，并极大幅增加BB槽",
@@ -335417,7 +335417,7 @@
         },
         "desc": {
           "en": "Enormously boosts BB gauge, fully restores HP, removes all status ailments, boosts max HP, activates Earth barrier & adds low probable resistance against 1 KO attack",
-          "it": "Aumento enorme della barra BB, ripristino completo dei PS, rimuove tutte le anomalie, aumenta i PS max, attiva una barriera di terra e aggiunge una bassa probabilità di resistere a 1 attacco da KO",
+          "it": "Aumento enorme della barra BB, ripristino completo dei PS, rimuove tutte le anomalie, aumenta i PS max, attiva uno scudo di terra e aggiunge una bassa probabilità di resistere a 1 attacco da KO",
           "es": "Aumenta enormemente el indicador BB, recupera por completo los PS, elimina todas las alteraciones, aumenta los PS máx., activa una barrera térrea y añade una baja probabilidad de resistir 1 ataque letal",
           "fr": "Hausse colossale de la jauge BB, restauration complète des PV, supprime toutes les altérations d'état, hausse des PV max, active une barrière de Terre et ajoute une faible probabilité de résister à 1 attaque fatale",
           "zh-CN": "极大幅增加BB槽，完全恢复HP，解除全部异常状态，提升最大HP，展开树属性屏障，并附加低几率抵御1次致命攻击的效果",
@@ -335638,7 +335638,7 @@
         },
         "desc": {
           "en": "15 combo powerful Earth attack on all foes, enormously boosts BB gauge, fully restores HP, removes all status ailments, considerably boosts max HP, activates Earth barrier & adds low probable resistance against 1 KO attack",
-          "it": "Combo di 15 attacchi di terra potenti su tutti i nemici; aumenta enormemente la barra BB, ripristina completamente i PS, rimuove tutte le alterazioni di stato, aumenta considerevolmente i PS max, attiva una barriera di terra e aggiunge una bassa probabilità di resistere a 1 attacco da KO",
+          "it": "Combo di 15 attacchi di terra potenti su tutti i nemici; aumenta enormemente la barra BB, ripristina completamente i PS, rimuove tutte le alterazioni di stato, aumenta considerevolmente i PS max, attiva uno scudo di terra e aggiunge una bassa probabilità di resistere a 1 attacco da KO",
           "es": "Combo grupal de 15 poderosos ataques térreos. Aumenta enormemente el indicador BB, recupera por completo los PS, elimina todas las alteraciones, aumenta considerablemente los PS máx., activa una barrera térrea y añade una baja probabilidad de resistir 1 ataque letal",
           "fr": "Combo de 15 attaques de Terre puissantes sur tous les ennemis, hausse colossale de la jauge BB, restauration complète des PV, supprime toutes les altérations d'état, hausse considérable des PV max, active une barrière de Terre et ajoute une faible probabilité de résister à 1 attaque fatale",
           "zh-CN": "对全体敌人发动强力的树属性15连击，极大幅增加BB槽，完全恢复HP，解除全部异常状态，较大幅提升最大HP，展开树属性屏障，并附加低几率抵御1次致命攻击的效果",
@@ -377628,7 +377628,7 @@
         },
         "desc": {
           "en": "18 combo massive Light attack on all foes, boosts OD gauge, fills all allies' BB gauge to max & adds Light barrier",
-          "it": "Combo di 18 attacchi di luce enormi su tutti i nemici; aumenta la barra OD, riempie al massimo la barra BB di tutti gli alleati e aggiunge una barriera di luce",
+          "it": "Combo di 18 attacchi di luce enormi su tutti i nemici; aumenta la barra OD, riempie al massimo la barra BB di tutti gli alleati e aggiunge uno scudo di luce",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -378070,7 +378070,7 @@
         },
         "desc": {
           "en": "Adds Light barrier effect to BB/SBB for 3 turns & boosts Rec relative to how low HP is",
-          "it": "Aggiunge a BB/SBB una barriera di luce per 3 turni e aumenta la REC in base a quanto sono bassi i PS",
+          "it": "Aggiunge a BB/SBB uno scudo di luce per 3 turni e aumenta la REC in base a quanto sono bassi i PS",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -378124,7 +378124,7 @@
         },
         "desc": {
           "en": "21 combo massive Light attack on all foes, fully restores HP for 3 turns, great probability of raising allies from KO & activates Light barrier",
-          "it": "Combo di 21 attacchi di luce enormi su tutti i nemici; ripristina completamente i PS per 3 turni, alta probabilità di rianimare gli alleati KO e attiva una barriera di luce",
+          "it": "Combo di 21 attacchi di luce enormi su tutti i nemici; ripristina completamente i PS per 3 turni, alta probabilità di rianimare gli alleati KO e attiva uno scudo di luce",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -378315,7 +378315,7 @@
         },
         "desc": {
           "en": "Adds Light barrier effect to BB/SBB for 3 turns, greatly boosts Rec relative to amount of HP lost, boosts Atk, Def each turn (up to 3 turns) & damage taken slightly boosts BB gauge",
-          "it": "Aggiunge a BB/SBB una barriera di luce per 3 turni, aumenta notevolmente la REC in base ai PS persi, aumenta ATT e DIF a ogni turno (fino a 3 turni) e i danni subiti aumentano leggermente la barra BB",
+          "it": "Aggiunge a BB/SBB uno scudo di luce per 3 turni, aumenta notevolmente la REC in base ai PS persi, aumenta ATT e DIF a ogni turno (fino a 3 turni) e i danni subiti aumentano leggermente la barra BB",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -383714,7 +383714,7 @@
         },
         "desc": {
           "en": "10 combo powerful Water attack on all foes, damage taken boosts BB gauge for 3 turns, greatly boosts Def for 3 turns & activates Water barrier",
-          "it": "Combo di 10 attacchi d'acqua su tutti i nemici - Aumenta la barra BB (4-6 CB) quando sotto attacco e DIF (110%) per 3 turni e attiva barriera d'acqua (2000 PS)",
+          "it": "Combo di 10 attacchi d'acqua su tutti i nemici - Aumenta la barra BB (4-6 CB) quando sotto attacco e DIF (110%) per 3 turni e attiva scudo d'acqua (2000 PS)",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -385203,7 +385203,7 @@
         },
         "desc": {
           "en": "12 combo powerful Light attack on all foes, absorbs HP when attacking, damage taken may restore HP for 3 turns, probable slight HP absorption when attacking for 3 turns & activates Light barrier",
-          "it": "Combo di 12 attacchi di luce su tutti i nemici (assorbe PS 8-10%) - Poss. di curare danni subiti sotto attacco (20% chance 20-30%) e assorbire PS (50% chance 4-6%) x 3 turni - Attiva barriera di luce (2500 PS) - Aggiunge elemento luce agli ATT x 3 turni",
+          "it": "Combo di 12 attacchi di luce su tutti i nemici (assorbe PS 8-10%) - Poss. di curare danni subiti sotto attacco (20% chance 20-30%) e assorbire PS (50% chance 4-6%) x 3 turni - Attiva scudo di luce (2500 PS) - Aggiunge elemento luce agli ATT x 3 turni",
           "es": "16 combo powerful Light attack on all foes, absorbs HP when attacking, damage taken may restore HP for 3 turns, probable slight HP absorption when attacking for 3 turns & activates Light barrier",
           "fr": "",
           "zh-CN": "",
@@ -388690,7 +388690,7 @@
         },
         "desc": {
           "en": "17 combo powerful Dark attack on all foes (or 5% damage of foes' max HP), greatly boosts BB gauge, considerably boosts Atk relative to Def for 3 turns, slightly boosts OD gauge & activates Dark barrier",
-          "it": "Combo di 17 attacchi di oscurità potenti su tutti i nemici (o danni pari al 5% dei PS max dei nemici); aumenta notevolmente la barra BB, aumenta considerevolmente l'ATT in relazione alla DIF per 3 turni, aumenta leggermente la barra OD e attiva una barriera di oscurità",
+          "it": "Combo di 17 attacchi di oscurità potenti su tutti i nemici (o danni pari al 5% dei PS max dei nemici); aumenta notevolmente la barra BB, aumenta considerevolmente l'ATT in relazione alla DIF per 3 turni, aumenta leggermente la barra OD e attiva uno scudo di oscurità",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -388708,7 +388708,7 @@
         },
         "desc": {
           "en": "20 combo massive Dark attack on all foes (with additional 5% damage of foes' max HP), high probability of raising allies from KO, enormously boosts Atk relative to Def for 3 turns, enormous damage reduction for 1 turn & activates Dark barrier",
-          "it": "Combo di 20 attacchi di oscurità enormi su tutti i nemici (con danni aggiuntivi pari al 5% dei PS max dei nemici); alta probabilità di rianimare gli alleati KO, aumenta enormemente l'ATT in relazione alla DIF per 3 turni, enorme riduzione dei danni per 1 turno e attiva una barriera di oscurità",
+          "it": "Combo di 20 attacchi di oscurità enormi su tutti i nemici (con danni aggiuntivi pari al 5% dei PS max dei nemici); alta probabilità di rianimare gli alleati KO, aumenta enormemente l'ATT in relazione alla DIF per 3 turni, enorme riduzione dei danni per 1 turno e attiva uno scudo di oscurità",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -388912,7 +388912,7 @@
         },
         "desc": {
           "en": "21 combo powerful Dark attack on all foes (or 5% damage of foes' max HP), enormously boosts BB gauge, hugely boosts Atk relative to Def for 3 turns, slightly boosts OD gauge & activates Dark barrier",
-          "it": "Combo di 21 attacchi di oscurità potenti su tutti i nemici (o danni pari al 5% dei PS max dei nemici); aumenta enormemente la barra BB, aumenta molto l'ATT in relazione alla DIF per 3 turni, aumenta leggermente la barra OD e attiva una barriera di oscurità",
+          "it": "Combo di 21 attacchi di oscurità potenti su tutti i nemici (o danni pari al 5% dei PS max dei nemici); aumenta enormemente la barra BB, aumenta molto l'ATT in relazione alla DIF per 3 turni, aumenta leggermente la barra OD e attiva uno scudo di oscurità",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -391502,7 +391502,7 @@
         },
         "desc": {
           "en": "18 combo powerful Earth and Water attack on all foes, activates Water barrier, probable status ailment counter for 3 turns, negates all status ailment for 3 turns & removes all status ailments",
-          "it": "Combo di 18 attacchi di terra e acqua potenti su tutti i nemici; attiva una barriera d'acqua, probabile contrattacco con alterazione di stato per 3 turni, annulla tutte le alterazioni di stato per 3 turni e rimuove tutte le alterazioni di stato",
+          "it": "Combo di 18 attacchi di terra e acqua potenti su tutti i nemici; attiva uno scudo d'acqua, probabile contrattacco con alterazione di stato per 3 turni, annulla tutte le alterazioni di stato per 3 turni e rimuove tutte le alterazioni di stato",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -391724,7 +391724,7 @@
         },
         "desc": {
           "en": "21 combo Water, Earth attack on all foes, probable random status ailments infliction counter for 3 turns, removes and negates all status ailments and Atk, Def, Rec reduction for 3 turns & adds Water barrier",
-          "it": "Combo di 21 attacchi d'acqua e terra su tutti i nemici; probabile contrattacco con alterazioni di stato casuali per 3 turni, rimuove e annulla tutte le alterazioni di stato e le riduzioni di ATT, DIF e REC per 3 turni e aggiunge una barriera d'acqua",
+          "it": "Combo di 21 attacchi d'acqua e terra su tutti i nemici; probabile contrattacco con alterazioni di stato casuali per 3 turni, rimuove e annulla tutte le alterazioni di stato e le riduzioni di ATT, DIF e REC per 3 turni e aggiunge uno scudo d'acqua",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -391928,7 +391928,7 @@
         },
         "desc": {
           "en": "20% boost to Def, Rec and max HP for all allies, probable HP restoration when attacked, probable damage reduction to 1 & adds Earth barrier effect to BB/SBB",
-          "it": "Aumento del 20% di DIF, REC e PS massimi per tutti gli alleati, probabile recupero di PS quando viene attaccato, probabile riduzione dei danni a 1 e aggiunge a BB/SBB una barriera di terra",
+          "it": "Aumento del 20% di DIF, REC e PS massimi per tutti gli alleati, probabile recupero di PS quando viene attaccato, probabile riduzione dei danni a 1 e aggiunge a BB/SBB uno scudo di terra",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -393195,7 +393195,7 @@
         },
         "desc": {
           "en": "17 combo powerful Dark attack on all foes, boosts Atk, Def of Dark types for 3 turns, activates Dark barrier & gradually restores HP for 3 turns",
-          "it": "Combo di 17 attacchi di oscurità potenti su tutti i nemici; aumenta ATT e DIF dei tipi oscurità per 3 turni, attiva una barriera di oscurità e ripristina gradualmente i PS per 3 turni",
+          "it": "Combo di 17 attacchi di oscurità potenti su tutti i nemici; aumenta ATT e DIF dei tipi oscurità per 3 turni, attiva uno scudo di oscurità e ripristina gradualmente i PS per 3 turni",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -393213,7 +393213,7 @@
         },
         "desc": {
           "en": "18 combo massive Dark attack on all foes, negates elemental damage for 3 turns, enormously boosts BB gauge for 3 turns & activates Dark barrier",
-          "it": "Combo di 18 attacchi di oscurità enormi su tutti i nemici; annulla i danni elementali per 3 turni, aumenta enormemente la barra BB per 3 turni e attiva una barriera di oscurità",
+          "it": "Combo di 18 attacchi di oscurità enormi su tutti i nemici; annulla i danni elementali per 3 turni, aumenta enormemente la barra BB per 3 turni e attiva uno scudo di oscurità",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -393455,7 +393455,7 @@
         },
         "desc": {
           "en": "20 combo powerful Dark attack on all foes, boosts Atk, Def of Dark types for 3 turns, activates Dark barrier, gradually restores HP for 3 turns & probable huge 1 turn Atk reduction",
-          "it": "Combo di 20 attacchi di oscurità potenti su tutti i nemici; aumenta ATT e DIF dei tipi oscurità per 3 turni, attiva una barriera di oscurità, ripristina gradualmente i PS per 3 turni e probabile forte riduzione dell'ATT per 1 turno",
+          "it": "Combo di 20 attacchi di oscurità potenti su tutti i nemici; aumenta ATT e DIF dei tipi oscurità per 3 turni, attiva uno scudo di oscurità, ripristina gradualmente i PS per 3 turni e probabile forte riduzione dell'ATT per 1 turno",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -393919,7 +393919,7 @@
         },
         "desc": {
           "en": "20 combo Water, Dark attack on all foes, damage taken fills BB gauge and may restore HP for 3 turns, 50% damage reduction for 3 turns & adds Water barrier",
-          "it": "Combo di 20 attacchi d'acqua e oscurità su tutti i nemici; i danni subiti riempiono la barra BB e possono ripristinare i PS per 3 turni, riduzione dei danni del 50% per 3 turni e aggiunge una barriera d'acqua",
+          "it": "Combo di 20 attacchi d'acqua e oscurità su tutti i nemici; i danni subiti riempiono la barra BB e possono ripristinare i PS per 3 turni, riduzione dei danni del 50% per 3 turni e aggiunge uno scudo d'acqua",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -399499,7 +399499,7 @@
         },
         "desc": {
           "en": "20 combo massive Water, Earth, Light attack on all foes, fills all allies' BB gauge to max, activates Light barrier & hugely boosts OD gauge",
-          "it": "Combo di 20 attacchi d'acqua, terra e luce enormi su tutti i nemici; riempie al massimo la barra BB di tutti gli alleati, attiva una barriera di luce e aumenta molto la barra OD",
+          "it": "Combo di 20 attacchi d'acqua, terra e luce enormi su tutti i nemici; riempie al massimo la barra BB di tutti gli alleati, attiva uno scudo di luce e aumenta molto la barra OD",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -404083,7 +404083,7 @@
         },
         "desc": {
           "en": "50% Atk (Light) for all allies, 0-100% Atk, Def relative to remaining HP, 30% all parameters & add to BB/SBB (Adds Light barrier)<br>25% Light elemental damage for all allies, 40% Atk, Def each turn (3 times) & raises normal hit amount in Guild Raid",
-          "it": "Aumento del 50% dell'ATT (luce) per tutti gli alleati, aumento dello 0-100% di ATT e DIF in base ai PS rimanenti, aumento del 30% di tutti i parametri e aggiunge a BB/SBB una barriera di luce<br>Nei Raid di Gilda: aumento del 25% dei danni elementali di luce per tutti gli alleati, aumento del 40% di ATT e DIF a ogni turno (3 volte) e aumenta il numero di colpi normali",
+          "it": "Aumento del 50% dell'ATT (luce) per tutti gli alleati, aumento dello 0-100% di ATT e DIF in base ai PS rimanenti, aumento del 30% di tutti i parametri e aggiunge a BB/SBB uno scudo di luce<br>Nei Raid di Gilda: aumento del 25% dei danni elementali di luce per tutti gli alleati, aumento del 40% di ATT e DIF a ogni turno (3 volte) e aumenta il numero di colpi normali",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -404528,7 +404528,7 @@
         },
         "desc": {
           "en": "50% Atk (Earth) for all allies, 30% all parameters, 100% Atk when BB gauge is above 50% & add to BB/SBB (Adds Earth barrier)<br>25% Earth elemental damage for all allies, raises normal hit amount & add to SBB (19 combo Earth attack on Thunder foes) in Guild Raid",
-          "it": "Aumento del 50% dell'ATT (terra) per tutti gli alleati, aumento del 30% di tutti i parametri, aumento del 100% dell'ATT quando la barra BB è sopra il 50% e aggiunge a BB/SBB una barriera di terra<br>Nei Raid di Gilda: aumento del 25% dei danni elementali di terra per tutti gli alleati, aumenta il numero di colpi normali e aggiunge all'SBB un attacco di terra da 19 colpi sui nemici di tuono",
+          "it": "Aumento del 50% dell'ATT (terra) per tutti gli alleati, aumento del 30% di tutti i parametri, aumento del 100% dell'ATT quando la barra BB è sopra il 50% e aggiunge a BB/SBB uno scudo di terra<br>Nei Raid di Gilda: aumento del 25% dei danni elementali di terra per tutti gli alleati, aumenta il numero di colpi normali e aggiunge all'SBB un attacco di terra da 19 colpi sui nemici di tuono",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -404787,7 +404787,7 @@
         },
         "desc": {
           "en": "14 combo powerful Earth attack on all foes (damage relative to remaining HP), hugely boosts Spark damage for 3 turns, hugely boosts Atk, Def, Rec for 3 turns, considerably boosts Atk relative to Def and Def relative to Atk for 3 turns & activates Earth barrier",
-          "it": "Combo di 14 attacchi di terra potenti su tutti i nemici (danni in base ai PS rimanenti); aumenta molto i danni Scintilla per 3 turni, aumenta molto ATT, DIF e REC per 3 turni, aumenta considerevolmente l'ATT in relazione alla DIF e la DIF in relazione all'ATT per 3 turni e attiva una barriera di terra",
+          "it": "Combo di 14 attacchi di terra potenti su tutti i nemici (danni in base ai PS rimanenti); aumenta molto i danni Scintilla per 3 turni, aumenta molto ATT, DIF e REC per 3 turni, aumenta considerevolmente l'ATT in relazione alla DIF e la DIF in relazione all'ATT per 3 turni e attiva uno scudo di terra",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -404805,7 +404805,7 @@
         },
         "desc": {
           "en": "17 combo powerful Earth attack on all foes (damage relative to remaining HP), enormously boosts Spark damage for 3 turns, enormously boosts Atk, Def, Rec for 3 turns, enormous damage reduction for 1 turn & activates Earth barrier",
-          "it": "Combo di 17 attacchi di terra potenti su tutti i nemici (danni in base ai PS rimanenti); aumenta enormemente i danni Scintilla per 3 turni, aumenta enormemente ATT, DIF e REC per 3 turni, enorme riduzione dei danni per 1 turno e attiva una barriera di terra",
+          "it": "Combo di 17 attacchi di terra potenti su tutti i nemici (danni in base ai PS rimanenti); aumenta enormemente i danni Scintilla per 3 turni, aumenta enormemente ATT, DIF e REC per 3 turni, enorme riduzione dei danni per 1 turno e attiva uno scudo di terra",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -405009,7 +405009,7 @@
         },
         "desc": {
           "en": "18 combo powerful Earth attack on all foes (damage relative to remaining HP), enormously boosts Spark damage for 3 turns, hugely boosts Atk, Def, Rec for 3 turns, hugely boosts Atk relative to Def for 3 turns, Spark damage slightly restores HP for 3 turns & activates Earth barrier",
-          "it": "Combo di 18 attacchi di terra potenti su tutti i nemici (danni in base ai PS rimanenti); aumenta enormemente i danni Scintilla per 3 turni, aumenta molto ATT, DIF e REC per 3 turni, aumenta molto l'ATT in relazione alla DIF per 3 turni, i danni Scintilla ripristinano leggermente i PS per 3 turni e attiva una barriera di terra",
+          "it": "Combo di 18 attacchi di terra potenti su tutti i nemici (danni in base ai PS rimanenti); aumenta enormemente i danni Scintilla per 3 turni, aumenta molto ATT, DIF e REC per 3 turni, aumenta molto l'ATT in relazione alla DIF per 3 turni, i danni Scintilla ripristinano leggermente i PS per 3 turni e attiva uno scudo di terra",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -405027,7 +405027,7 @@
         },
         "desc": {
           "en": "22 combo powerful Earth attack on all foes (damage relative to remaining HP), enormously boosts Spark damage for 3 turns, enormously boosts Atk, Def, Rec for 3 turns, 100% damage reduction for 3 turns, Spark damage hugely restores HP for 3 turns & activates Earth barrier",
-          "it": "Combo di 22 attacchi di terra potenti su tutti i nemici (danni in base ai PS rimanenti); aumenta enormemente i danni Scintilla per 3 turni, aumenta enormemente ATT, DIF e REC per 3 turni, riduzione dei danni del 100% per 3 turni, i danni Scintilla ripristinano molto i PS per 3 turni e attiva una barriera di terra",
+          "it": "Combo di 22 attacchi di terra potenti su tutti i nemici (danni in base ai PS rimanenti); aumenta enormemente i danni Scintilla per 3 turni, aumenta enormemente ATT, DIF e REC per 3 turni, riduzione dei danni del 100% per 3 turni, i danni Scintilla ripristinano molto i PS per 3 turni e attiva uno scudo di terra",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -405418,7 +405418,7 @@
         },
         "desc": {
           "en": "50% Atk (Fire) for all allies, 30% all parameters, negates all status ailments and Atk, Def, Rec reduction & add to BB/SBB (Adds Fire barrier)<br>50% Rec (Fire), 25% Fire elemental damage for all allies & add to SBB (25 combo Fire attack on Earth foes) in Guild Raid",
-          "it": "Aumento del 50% dell'ATT (fuoco) per tutti gli alleati, aumento del 30% di tutti i parametri, annulla tutte le alterazioni di stato e le riduzioni di ATT, DIF e REC e aggiunge a BB/SBB una barriera di fuoco<br>Nei Raid di Gilda: aumento del 50% della REC (fuoco) e del 25% dei danni elementali di fuoco per tutti gli alleati e aggiunge all'SBB un attacco di fuoco da 25 colpi sui nemici di terra",
+          "it": "Aumento del 50% dell'ATT (fuoco) per tutti gli alleati, aumento del 30% di tutti i parametri, annulla tutte le alterazioni di stato e le riduzioni di ATT, DIF e REC e aggiunge a BB/SBB uno scudo di fuoco<br>Nei Raid di Gilda: aumento del 50% della REC (fuoco) e del 25% dei danni elementali di fuoco per tutti gli alleati e aggiunge all'SBB un attacco di fuoco da 25 colpi sui nemici di terra",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -406386,7 +406386,7 @@
         },
         "desc": {
           "en": "50% boost to Atk, 15% boosts critical hit rate of Water types, critical damage boosts BB gauge, adds activates Water barrier effect to BB/SBB & 20% boost to all parameters<br>Boosts Atk, Def when BB gauge is over 50%, adds 26 combo massive Water attack on Fire types effect to SBB & boosts Water elemental damage for all allies in Guild Raid.",
-          "it": "Aumento del 50% dell'ATT e del 15% della probabilità di colpo critico delle unità d'acqua, i danni critici aumentano la barra BB, aggiunge a BB/SBB una barriera d'acqua e aumento del 20% di tutti i parametri<br>Nei Raid di Gilda: aumenta ATT e DIF quando la barra BB è sopra il 50%, aggiunge all'SBB un massiccio attacco d'acqua da 26 colpi sulle unità di fuoco e aumenta i danni elementali d'acqua per tutti gli alleati.",
+          "it": "Aumento del 50% dell'ATT e del 15% della probabilità di colpo critico delle unità d'acqua, i danni critici aumentano la barra BB, aggiunge a BB/SBB uno scudo d'acqua e aumento del 20% di tutti i parametri<br>Nei Raid di Gilda: aumenta ATT e DIF quando la barra BB è sopra il 50%, aggiunge all'SBB un massiccio attacco d'acqua da 26 colpi sulle unità di fuoco e aumenta i danni elementali d'acqua per tutti gli alleati.",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -408439,7 +408439,7 @@
         },
         "desc": {
           "en": "50% Atk (Thunder) for all allies, 30% all parameters, 150% damage against status afflicted foes & add to BB/SBB (Adds Thunder barrier)<br>25% Thunder elemental damage for all allies, 150% critical damage & add to SBB (23 combo Thunder attack on Water foes) in Guild Raid",
-          "it": "Aumento del 50% dell'ATT (tuono) per tutti gli alleati, aumento del 30% di tutti i parametri, aumento del 150% dei danni contro i nemici con alterazioni di stato e aggiunge a BB/SBB una barriera di tuono<br>Nei Raid di Gilda: aumento del 25% dei danni elementali di tuono per tutti gli alleati, aumento del 150% dei danni critici e aggiunge all'SBB un attacco di tuono da 23 colpi sui nemici d'acqua",
+          "it": "Aumento del 50% dell'ATT (tuono) per tutti gli alleati, aumento del 30% di tutti i parametri, aumento del 150% dei danni contro i nemici con alterazioni di stato e aggiunge a BB/SBB uno scudo di tuono<br>Nei Raid di Gilda: aumento del 25% dei danni elementali di tuono per tutti gli alleati, aumento del 150% dei danni critici e aggiunge all'SBB un attacco di tuono da 23 colpi sui nemici d'acqua",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -410836,7 +410836,7 @@
         },
         "desc": {
           "en": "18 combo massive Earth attack on all foes, enormously boosts Spark damage for 3 turns, enormously boosts Atk, Def, Rec for 3 turns & activates Earth barrier",
-          "it": "Combo di 18 attacchi di terra enormi su tutti i nemici; aumenta enormemente i danni Scintilla per 3 turni, aumenta enormemente ATT, DIF e REC per 3 turni e attiva una barriera di terra",
+          "it": "Combo di 18 attacchi di terra enormi su tutti i nemici; aumenta enormemente i danni Scintilla per 3 turni, aumenta enormemente ATT, DIF e REC per 3 turni e attiva uno scudo di terra",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -411097,7 +411097,7 @@
         },
         "desc": {
           "en": "20 combo Earth attack on all foes, adds Earth barrier, boosts spark damage for 3 turns, boosts Atk, Def, Rec for 3 turns, 3 turns Atk, Def, Rec reduction infliction & probable spark critical for 3 turns",
-          "it": "Combo di 20 attacchi di terra su tutti i nemici; aggiunge una barriera di terra, aumenta i danni Scintilla per 3 turni, aumenta ATT, DIF e REC per 3 turni, infligge riduzione di ATT, DIF e REC per 3 turni e probabile Scintilla critica per 3 turni",
+          "it": "Combo di 20 attacchi di terra su tutti i nemici; aggiunge uno scudo di terra, aumenta i danni Scintilla per 3 turni, aumenta ATT, DIF e REC per 3 turni, infligge riduzione di ATT, DIF e REC per 3 turni e probabile Scintilla critica per 3 turni",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -411527,7 +411527,7 @@
         },
         "desc": {
           "en": "50% Atk (Dark) for all allies, 100% critical, elemental damage reduction, 100% spark damage & add to BB/SBB (Adds Dark barrier)<br>25% Dark elemental damage for all allies, 75% Atk, Def when BB gauge is above 50% & add to SBB (22 combo Dark attack on Light foes) in Guild Raid",
-          "it": "Aumento del 50% dell'ATT (oscurità) per tutti gli alleati, riduzione del 100% dei danni critici ed elementali, aumento del 100% dei danni da Scintilla e aggiunge a BB/SBB una barriera oscura<br>Nei Raid di Gilda: aumento del 25% dei danni elementali di oscurità per tutti gli alleati, aumento del 75% di ATT e DIF quando la barra BB è sopra il 50% e aggiunge all'SBB un attacco oscuro da 22 colpi sui nemici di luce",
+          "it": "Aumento del 50% dell'ATT (oscurità) per tutti gli alleati, riduzione del 100% dei danni critici ed elementali, aumento del 100% dei danni da Scintilla e aggiunge a BB/SBB uno scudo oscuro<br>Nei Raid di Gilda: aumento del 25% dei danni elementali di oscurità per tutti gli alleati, aumento del 75% di ATT e DIF quando la barra BB è sopra il 50% e aggiunge all'SBB un attacco oscuro da 22 colpi sui nemici di luce",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -413036,7 +413036,7 @@
         },
         "desc": {
           "en": "15 combo powerful Fire, Dark attack on all foes, 8 combo powerful Fire attack on all foes (damage relative to remaining HP), activates Fire barrier, hugely boosts max HP, fully restores HP for 3 turns & enormously boosts Atk, Def, Rec for 3 turns",
-          "it": "Combo di 15 attacchi di fuoco e oscurità potenti su tutti i nemici, combo di 8 attacchi di fuoco potenti su tutti i nemici (danni in base ai PS rimanenti); attiva una barriera di fuoco, aumenta molto i PS max, ripristina completamente i PS per 3 turni e aumenta enormemente ATT, DIF e REC per 3 turni",
+          "it": "Combo di 15 attacchi di fuoco e oscurità potenti su tutti i nemici, combo di 8 attacchi di fuoco potenti su tutti i nemici (danni in base ai PS rimanenti); attiva uno scudo di fuoco, aumenta molto i PS max, ripristina completamente i PS per 3 turni e aumenta enormemente ATT, DIF e REC per 3 turni",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -415176,7 +415176,7 @@
         },
         "desc": {
           "en": "18 combo massive Light attack on all foes, activates Light barrier, enormously boosts Atk relative to max HP for 3 turns & adds evasion for 1 turn",
-          "it": "Combo di 18 attacchi di luce enormi su tutti i nemici; attiva una barriera di luce, aumenta enormemente l'ATT in relazione ai PS max per 3 turni e aggiunge la schivata per 1 turno",
+          "it": "Combo di 18 attacchi di luce enormi su tutti i nemici; attiva uno scudo di luce, aumenta enormemente l'ATT in relazione ai PS max per 3 turni e aggiunge la schivata per 1 turno",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -415398,7 +415398,7 @@
         },
         "desc": {
           "en": "20 combo Light attack on all foes, adds Light barrier, boosts Atk relative to max HP for 3 turns, evasion for 1 turn, probable KO resistance & boosts BB Atk for 3 turns",
-          "it": "Combo di 20 attacchi di luce su tutti i nemici; aggiunge una barriera di luce, aumenta l'ATT in relazione ai PS max per 3 turni, schivata per 1 turno, probabile resistenza al KO e aumenta l'ATT BB per 3 turni",
+          "it": "Combo di 20 attacchi di luce su tutti i nemici; aggiunge uno scudo di luce, aumenta l'ATT in relazione ai PS max per 3 turni, schivata per 1 turno, probabile resistenza al KO e aumenta l'ATT BB per 3 turni",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -419274,7 +419274,7 @@
         },
         "desc": {
           "en": "Adds Water barrier to BB/SBB & boosts Atk, Def, Rec when BB gauge is over 50%",
-          "it": "Aggiunge a BB/SBB una barriera d'acqua e aumenta ATT, DIF e REC quando la barra BB è sopra il 50%",
+          "it": "Aggiunge a BB/SBB uno scudo d'acqua e aumenta ATT, DIF e REC quando la barra BB è sopra il 50%",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -422773,7 +422773,7 @@
         },
         "desc": {
           "en": "22 combo Water attack on all foes (damage relative to remaining HP), damage taken fills BB gauge for 4 turns, fully restores HP for 4 turns, boosts Atk, Def, Rec and critical rate for 4 turns, boosts Atk relative to Def for 3 turns & adds Water barrier",
-          "it": "Combo di 22 attacchi d'acqua su tutti i nemici (danni in base ai PS rimanenti); i danni subiti riempiono la barra BB per 4 turni, ripristina completamente i PS per 4 turni, aumenta ATT, DIF, REC e probabilità di critico per 4 turni, aumenta l'ATT in relazione alla DIF per 3 turni e aggiunge una barriera d'acqua",
+          "it": "Combo di 22 attacchi d'acqua su tutti i nemici (danni in base ai PS rimanenti); i danni subiti riempiono la barra BB per 4 turni, ripristina completamente i PS per 4 turni, aumenta ATT, DIF, REC e probabilità di critico per 4 turni, aumenta l'ATT in relazione alla DIF per 3 turni e aggiunge uno scudo d'acqua",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -422978,7 +422978,7 @@
         },
         "desc": {
           "en": "16 combo powerful Light attack on all foes (damage relative to remaining HP), adds all elements to attack for 3 turns, hugely boosts all elemental weakness damage for 3 turns, greatly restores HP, slightly boosts OD gauge & activates Light barrier",
-          "it": "Combo di 16 attacchi di luce potenti su tutti i nemici (danni in base ai PS rimanenti); aggiunge tutti gli elementi all'attacco per 3 turni, aumenta molto tutti i danni da debolezza elementale per 3 turni, ripristina notevolmente i PS, aumenta leggermente la barra OD e attiva una barriera di luce",
+          "it": "Combo di 16 attacchi di luce potenti su tutti i nemici (danni in base ai PS rimanenti); aggiunge tutti gli elementi all'attacco per 3 turni, aumenta molto tutti i danni da debolezza elementale per 3 turni, ripristina notevolmente i PS, aumenta leggermente la barra OD e attiva uno scudo di luce",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -423262,7 +423262,7 @@
         },
         "desc": {
           "en": "21 combo massive Fire attack on all foes, adds probability of performing 1 extra action within the same turn, enormous 3 turn Atk, Def reduction, enormously boosts Spark damage for 3 turns & activates Fire barrier",
-          "it": "Combo di 21 attacchi di fuoco enormi su tutti i nemici; aggiunge la probabilità di eseguire 1 azione extra nello stesso turno, enorme riduzione di ATT e DIF per 3 turni, aumenta enormemente i danni Scintilla per 3 turni e attiva una barriera di fuoco",
+          "it": "Combo di 21 attacchi di fuoco enormi su tutti i nemici; aggiunge la probabilità di eseguire 1 azione extra nello stesso turno, enorme riduzione di ATT e DIF per 3 turni, aumenta enormemente i danni Scintilla per 3 turni e attiva uno scudo di fuoco",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -425099,7 +425099,7 @@
         },
         "desc": {
           "en": "15 combo powerful Light attack on all foes, hugely boosts Def, Rec for 3 turns, 10% damage reduction from Light and Dark Types for 3 turns, greatly restores HP & activates Light barrier",
-          "it": "Combo di 15 attacchi di luce potenti su tutti i nemici; aumenta molto DIF e REC per 3 turni, riduzione del 10% dei danni dai tipi luce e oscurità per 3 turni, ripristina notevolmente i PS e attiva una barriera di luce",
+          "it": "Combo di 15 attacchi di luce potenti su tutti i nemici; aumenta molto DIF e REC per 3 turni, riduzione del 10% dei danni dai tipi luce e oscurità per 3 turni, ripristina notevolmente i PS e attiva uno scudo di luce",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -425135,7 +425135,7 @@
         },
         "desc": {
           "en": "19 combo massive Light attack on all foes (uses all allies' BB gauge), enormously boosts Atk, Def and slightly reduces Rec for 5 turns, enormously boosts OD gauge fill rate for 5 turns, activates Light barrier & enormous additional damage reduction for 2 turns",
-          "it": "Combo di 19 attacchi di luce enormi su tutti i nemici (usa la barra BB di tutti gli alleati); aumenta enormemente ATT e DIF e riduce leggermente la REC per 5 turni, aumenta enormemente la velocità di riempimento della barra OD per 5 turni, attiva una barriera di luce ed enorme ulteriore riduzione dei danni per 2 turni",
+          "it": "Combo di 19 attacchi di luce enormi su tutti i nemici (usa la barra BB di tutti gli alleati); aumenta enormemente ATT e DIF e riduce leggermente la REC per 5 turni, aumenta enormemente la velocità di riempimento della barra OD per 5 turni, attiva uno scudo di luce ed enorme ulteriore riduzione dei danni per 2 turni",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -425322,7 +425322,7 @@
         },
         "desc": {
           "en": "17 combo powerful Light attack on all foes, hugely boosts Def, Rec for 3 turns, 15% damage reduction from Light and Dark Types for 3 turns, greatly restores HP, activates Light barrier & purges additional damage effect from one random ally",
-          "it": "Combo di 17 attacchi di luce potenti su tutti i nemici; aumenta molto DIF e REC per 3 turni, riduzione del 15% dei danni dai tipi luce e oscurità per 3 turni, ripristina notevolmente i PS, attiva una barriera di luce e rimuove l'effetto di danni aggiuntivi da un alleato casuale",
+          "it": "Combo di 17 attacchi di luce potenti su tutti i nemici; aumenta molto DIF e REC per 3 turni, riduzione del 15% dei danni dai tipi luce e oscurità per 3 turni, ripristina notevolmente i PS, attiva uno scudo di luce e rimuove l'effetto di danni aggiuntivi da un alleato casuale",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -426411,7 +426411,7 @@
         },
         "desc": {
           "en": "10 combo powerful Thunder, Dark, Light attack on all foes, considerably boosts max HP, activates Thunder barrier, damage taken hugely boosts BB gauge for 3 turns, greatly restores HP & negates all status ailments for 3 turns",
-          "it": "Combo di 10 attacchi di tuono, oscurità e luce potenti su tutti i nemici; aumenta considerevolmente i PS max, attiva una barriera di tuono, i danni subiti aumentano molto la barra BB per 3 turni, ripristina notevolmente i PS e annulla tutte le alterazioni di stato per 3 turni",
+          "it": "Combo di 10 attacchi di tuono, oscurità e luce potenti su tutti i nemici; aumenta considerevolmente i PS max, attiva uno scudo di tuono, i danni subiti aumentano molto la barra BB per 3 turni, ripristina notevolmente i PS e annulla tutte le alterazioni di stato per 3 turni",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -429177,7 +429177,7 @@
         },
         "desc": {
           "en": "20% boost to all parameters of Female types when Tsuyu Asui is in the same Squad, 20% boost to all parameters when All Might is in the same Squad, 15% boost to all parameters for all allies, greatly boosts Earth elemental damage & adds Earth barrier effect to BB/SBB",
-          "it": "Aumento del 20% di tutti i parametri delle unità femminili quando Tsuyu Asui è nella stessa squadra, aumento del 20% di tutti i parametri quando All Might è nella stessa squadra, aumento del 15% di tutti i parametri per tutti gli alleati, aumenta notevolmente i danni elementali di terra e aggiunge a BB/SBB una barriera di terra",
+          "it": "Aumento del 20% di tutti i parametri delle unità femminili quando Tsuyu Asui è nella stessa squadra, aumento del 20% di tutti i parametri quando All Might è nella stessa squadra, aumento del 15% di tutti i parametri per tutti gli alleati, aumenta notevolmente i danni elementali di terra e aggiunge a BB/SBB uno scudo di terra",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -431626,7 +431626,7 @@
         },
         "desc": {
           "en": "15 combo powerful Water attack on all foes (damage relative to remaining HP), hugely boosts Atk, Def, Rec relative to max HP for 3 turns, greatly restores HP, considerably restores HP for 3 turns & activates Water barrier",
-          "it": "Combo di 15 attacchi d'acqua potenti su tutti i nemici (danni in base ai PS rimanenti); aumenta molto ATT, DIF e REC in relazione ai PS max per 3 turni, ripristina notevolmente i PS, ripristina considerevolmente i PS per 3 turni e attiva una barriera d'acqua",
+          "it": "Combo di 15 attacchi d'acqua potenti su tutti i nemici (danni in base ai PS rimanenti); aumenta molto ATT, DIF e REC in relazione ai PS max per 3 turni, ripristina notevolmente i PS, ripristina considerevolmente i PS per 3 turni e attiva uno scudo d'acqua",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -431848,7 +431848,7 @@
         },
         "desc": {
           "en": "20 combo powerful Water attack on all foes (damage relative to remaining HP), enormously boosts Atk, Def, Rec relative to max HP for 3 turns, hugely restores HP, greatly restores HP for 3 turns, activates Water barrier & purges ES disable effect from one random ally",
-          "it": "Combo di 20 attacchi d'acqua potenti su tutti i nemici (danni in base ai PS rimanenti); aumenta enormemente ATT, DIF e REC in relazione ai PS max per 3 turni, ripristina molto i PS, ripristina notevolmente i PS per 3 turni, attiva una barriera d'acqua e rimuove la disattivazione delle ES da un alleato casuale",
+          "it": "Combo di 20 attacchi d'acqua potenti su tutti i nemici (danni in base ai PS rimanenti); aumenta enormemente ATT, DIF e REC in relazione ai PS max per 3 turni, ripristina molto i PS, ripristina notevolmente i PS per 3 turni, attiva uno scudo d'acqua e rimuove la disattivazione delle ES da un alleato casuale",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -439071,7 +439071,7 @@
         },
         "desc": {
           "en": "10 combo powerful Light, Dark attack on all foes, 3 combo powerful Dark attack on all foes (damage relative to remaining HP), hugely boosts Atk, Def, Rec for 3 turns, hugely boosts own Spark damage for 3 turns, enormously boosts Spark damage for 3 turns & activates Dark barrier",
-          "it": "Combo di 10 attacchi di luce e oscurità potenti su tutti i nemici, combo di 3 attacchi di oscurità potenti su tutti i nemici (danni in base ai PS rimanenti); aumenta molto ATT, DIF e REC per 3 turni, aumenta molto i propri danni Scintilla per 3 turni, aumenta enormemente i danni Scintilla per 3 turni e attiva una barriera di oscurità",
+          "it": "Combo di 10 attacchi di luce e oscurità potenti su tutti i nemici, combo di 3 attacchi di oscurità potenti su tutti i nemici (danni in base ai PS rimanenti); aumenta molto ATT, DIF e REC per 3 turni, aumenta molto i propri danni Scintilla per 3 turni, aumenta enormemente i danni Scintilla per 3 turni e attiva uno scudo di oscurità",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -439713,7 +439713,7 @@
         },
         "desc": {
           "en": "18 combo powerful Fire attack on all foes (damage relative to remaining HP), hugely boosts Def and enormously boosts critical hit rate for 3 turn, 50% damage reduction for 3 turns, enormously boosts Def relative to max HP for 3 turns, probable evasion for 1 turn & activates Fire barrier",
-          "it": "Combo di 18 attacchi di fuoco potenti su tutti i nemici (danni in base ai PS rimanenti); aumenta molto la DIF e aumenta enormemente la probabilità di critico per 3 turni, riduzione dei danni del 50% per 3 turni, aumenta enormemente la DIF in relazione ai PS max per 3 turni, probabile schivata per 1 turno e attiva una barriera di fuoco",
+          "it": "Combo di 18 attacchi di fuoco potenti su tutti i nemici (danni in base ai PS rimanenti); aumenta molto la DIF e aumenta enormemente la probabilità di critico per 3 turni, riduzione dei danni del 50% per 3 turni, aumenta enormemente la DIF in relazione ai PS max per 3 turni, probabile schivata per 1 turno e attiva uno scudo di fuoco",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -444828,7 +444828,7 @@
         },
         "desc": {
           "en": "16 combo powerful Dark attack on all foes (enormously boosts own critical hit rate), hugely boosts Atk relative to Def for 3 turns, probable KO resistance negation for 2 turns (PvP modes only), probability of purging barrier effects from all foes (PvP modes only) & massive additional attack on single foe at turn's end for 2 turns",
-          "it": "Combo di 16 attacchi di oscurità potenti su tutti i nemici (aumenta enormemente la propria probabilità di critico); aumenta molto l'ATT in relazione alla DIF per 3 turni, probabile annullamento della resistenza al KO per 2 turni (solo modalità PvP), probabilità di rimuovere le barriere da tutti i nemici (solo modalità PvP) e attacco aggiuntivo enorme su un singolo nemico a fine turno per 2 turni",
+          "it": "Combo di 16 attacchi di oscurità potenti su tutti i nemici (aumenta enormemente la propria probabilità di critico); aumenta molto l'ATT in relazione alla DIF per 3 turni, probabile annullamento della resistenza al KO per 2 turni (solo modalità PvP), probabilità di rimuovere gli scudi da tutti i nemici (solo modalità PvP) e attacco aggiuntivo enorme su un singolo nemico a fine turno per 2 turni",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -445051,7 +445051,7 @@
         },
         "desc": {
           "en": "18 combo powerful Dark attack on all foes (enormously boosts own critical hit rate), hugely boosts Atk relative to Def for 3 turns, probable KO resistance negation for 2 turns (PvP modes only), probability of purging barrier effects from all foes (PvP modes only), probable huge 2 turn Atk, Def reduction infliction & massive additional attack on single foe at turn's end for 2 turns",
-          "it": "Combo di 18 attacchi di oscurità potenti su tutti i nemici (aumenta enormemente la propria probabilità di critico); aumenta molto l'ATT in relazione alla DIF per 3 turni, probabile annullamento della resistenza al KO per 2 turni (solo modalità PvP), probabilità di rimuovere le barriere da tutti i nemici (solo modalità PvP), probabile forte riduzione di ATT e DIF per 2 turni e attacco aggiuntivo enorme su un singolo nemico a fine turno per 2 turni",
+          "it": "Combo di 18 attacchi di oscurità potenti su tutti i nemici (aumenta enormemente la propria probabilità di critico); aumenta molto l'ATT in relazione alla DIF per 3 turni, probabile annullamento della resistenza al KO per 2 turni (solo modalità PvP), probabilità di rimuovere gli scudi da tutti i nemici (solo modalità PvP), probabile forte riduzione di ATT e DIF per 2 turni e attacco aggiuntivo enorme su un singolo nemico a fine turno per 2 turni",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -445274,7 +445274,7 @@
         },
         "desc": {
           "en": "11 combo powerful Thunder attack on all foes, considerably boosts own max HP, 50% damage reduction for 2 turns, activates Thunder barrier, boosts damage reduction when guarding for 3 turns & enormously boosts BB gauge when guarding for 3 turns",
-          "it": "Combo di 11 attacchi di tuono potenti su tutti i nemici; aumenta considerevolmente i propri PS max, riduzione dei danni del 50% per 2 turni, attiva una barriera di tuono, aumenta la riduzione dei danni in difesa per 3 turni e aumenta enormemente la barra BB in difesa per 3 turni",
+          "it": "Combo di 11 attacchi di tuono potenti su tutti i nemici; aumenta considerevolmente i propri PS max, riduzione dei danni del 50% per 2 turni, attiva uno scudo di tuono, aumenta la riduzione dei danni in difesa per 3 turni e aumenta enormemente la barra BB in difesa per 3 turni",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -445522,7 +445522,7 @@
         },
         "desc": {
           "en": "Restores HP each turn for all allies, adds Light barrier effect to BB/SBB, boosts Atk, Def, Rec each turn (up to 3 turns) & damage taken slightly boosts BB gauge",
-          "it": "Ripristina PS a ogni turno per tutti gli alleati, aggiunge a BB/SBB una barriera di luce, aumenta ATT, DIF e REC a ogni turno (fino a 3 turni) e i danni subiti aumentano leggermente la barra BB",
+          "it": "Ripristina PS a ogni turno per tutti gli alleati, aggiunge a BB/SBB uno scudo di luce, aumenta ATT, DIF e REC a ogni turno (fino a 3 turni) e i danni subiti aumentano leggermente la barra BB",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -445576,7 +445576,7 @@
         },
         "desc": {
           "en": "18 combo massive Light attack on all foes (damage relative to remaining HP), enormously boosts Spark damage for 3 turns, activates Light barrier, probability of raising allies from KO & probable resistance against 1 KO attack",
-          "it": "Combo di 18 attacchi di luce enormi su tutti i nemici (danni in base ai PS rimanenti); aumenta enormemente i danni Scintilla per 3 turni, attiva una barriera di luce, probabilità di rianimare gli alleati KO e probabile resistenza a 1 attacco da KO",
+          "it": "Combo di 18 attacchi di luce enormi su tutti i nemici (danni in base ai PS rimanenti); aumenta enormemente i danni Scintilla per 3 turni, attiva uno scudo di luce, probabilità di rianimare gli alleati KO e probabile resistenza a 1 attacco da KO",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -445745,7 +445745,7 @@
         },
         "desc": {
           "en": "25% boost to all parameters for all allies, restores HP each turn for all allies, adds Light barrier effect to BB/SBB, boosts Atk, Def, Rec each turn (up to 3 turns) & damage taken boosts BB gauge",
-          "it": "Aumento del 25% di tutti i parametri per tutti gli alleati, ripristina PS a ogni turno per tutti gli alleati, aggiunge a BB/SBB una barriera di luce, aumenta ATT, DIF e REC a ogni turno (fino a 3 turni) e i danni subiti aumentano la barra BB",
+          "it": "Aumento del 25% di tutti i parametri per tutti gli alleati, ripristina PS a ogni turno per tutti gli alleati, aggiunge a BB/SBB uno scudo di luce, aumenta ATT, DIF e REC a ogni turno (fino a 3 turni) e i danni subiti aumentano la barra BB",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -445799,7 +445799,7 @@
         },
         "desc": {
           "en": "20 combo massive Light attack on all foes (damage relative to remaining HP), enormously boosts Spark damage for 4 turns, activates Light barrier, raises allies from KO, probable resistance against 1 KO attack & 100% additional damage reduction for 4 turns",
-          "it": "Combo di 20 attacchi di luce enormi su tutti i nemici (danni in base ai PS rimanenti); aumenta enormemente i danni Scintilla per 4 turni, attiva una barriera di luce, rianima gli alleati KO, probabile resistenza a 1 attacco da KO e ulteriore riduzione dei danni del 100% per 4 turni",
+          "it": "Combo di 20 attacchi di luce enormi su tutti i nemici (danni in base ai PS rimanenti); aumenta enormemente i danni Scintilla per 4 turni, attiva uno scudo di luce, rianima gli alleati KO, probabile resistenza a 1 attacco da KO e ulteriore riduzione dei danni del 100% per 4 turni",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -446219,7 +446219,7 @@
         },
         "desc": {
           "en": "14 combo massive Fire attack on all foes (damage relative to remaining HP, enormously boosts own critical hit rate), 100% damage reduction for 3 turns, enormously boosts BB Atk for 3 turns, enormously boosts BC, HC drop rates for 3 turns, enormously boosts Atk, Def, Rec relative to max HP for 3 turns & activates Fire Barrier",
-          "it": "Combo di 14 attacchi di fuoco enormi su tutti i nemici (danni in base ai PS rimanenti, aumenta enormemente la propria probabilità di critico); riduzione dei danni del 100% per 3 turni, aumenta enormemente l'ATT BB per 3 turni, aumenta enormemente la frequenza di rilascio di CB e CC per 3 turni, aumenta enormemente ATT, DIF e REC in relazione ai PS max per 3 turni e attiva una barriera di fuoco",
+          "it": "Combo di 14 attacchi di fuoco enormi su tutti i nemici (danni in base ai PS rimanenti, aumenta enormemente la propria probabilità di critico); riduzione dei danni del 100% per 3 turni, aumenta enormemente l'ATT BB per 3 turni, aumenta enormemente la frequenza di rilascio di CB e CC per 3 turni, aumenta enormemente ATT, DIF e REC in relazione ai PS max per 3 turni e attiva uno scudo di fuoco",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -450272,7 +450272,7 @@
         },
         "desc": {
           "en": "20 combo powerful Fire attack on all foes (partial HP drain, enormously boosts critical hit rate), greatly boosts max HP, 50% damage reduction for 1 turn, 50% boost to critical damage of Fire types for 3 turns & activates Fire barrier",
-          "it": "Combo di 20 attacchi di fuoco potenti su tutti i nemici (assorbimento parziale dei PS, aumenta enormemente la probabilità di critico); aumenta notevolmente i PS max, riduzione dei danni del 50% per 1 turno, aumenta del 50% i danni critici dei tipi fuoco per 3 turni e attiva una barriera di fuoco",
+          "it": "Combo di 20 attacchi di fuoco potenti su tutti i nemici (assorbimento parziale dei PS, aumenta enormemente la probabilità di critico); aumenta notevolmente i PS max, riduzione dei danni del 50% per 1 turno, aumenta del 50% i danni critici dei tipi fuoco per 3 turni e attiva uno scudo di fuoco",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -454333,7 +454333,7 @@
         },
         "desc": {
           "en": "18 combo powerful Light attack on all foes (damage relative to remaining HP), 50% damage reduction for 3 turns, activates Light barrier, negates critical and elemental damage for 3 turns, Spark damage reduction for 3 turns, hugely boosts OD gauge fill rate for 3 turns & purges LS and ES Lock effects from one random ally",
-          "it": "Combo di 18 attacchi di luce potenti su tutti i nemici (danni in base ai PS rimanenti); riduzione dei danni del 50% per 3 turni, attiva una barriera di luce, annulla i danni critici ed elementali per 3 turni, riduzione dei danni Scintilla per 3 turni, aumenta molto la velocità di riempimento della barra OD per 3 turni e rimuove il Blocco LS ed ES da un alleato casuale",
+          "it": "Combo di 18 attacchi di luce potenti su tutti i nemici (danni in base ai PS rimanenti); riduzione dei danni del 50% per 3 turni, attiva uno scudo di luce, annulla i danni critici ed elementali per 3 turni, riduzione dei danni Scintilla per 3 turni, aumenta molto la velocità di riempimento della barra OD per 3 turni e rimuove il Blocco LS ed ES da un alleato casuale",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -455181,7 +455181,7 @@
         },
         "desc": {
           "en": "30% boost to Atk, Def for first 5 turns for all allies, negates Def ignoring effects for all allies, greatly boosts Thunder elemental damage, probable considerable reduction of foe's BB gauge & adds Thunder barrier effect to BB/SBB",
-          "it": "Aumento del 30% di ATT e DIF nei primi 5 turni per tutti gli alleati, annulla gli effetti che ignorano la DIF per tutti gli alleati, aumenta notevolmente i danni elementali di tuono, probabile riduzione considerevole della barra BB nemica e aggiunge a BB/SBB una barriera di tuono",
+          "it": "Aumento del 30% di ATT e DIF nei primi 5 turni per tutti gli alleati, annulla gli effetti che ignorano la DIF per tutti gli alleati, aumenta notevolmente i danni elementali di tuono, probabile riduzione considerevole della barra BB nemica e aggiunge a BB/SBB uno scudo di tuono",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -459827,7 +459827,7 @@
         },
         "desc": {
           "en": "14 combo Earth attack on single foe (partial HP drain), 5 combo Earth attack on single foe (damage relative to remaining HP), boosts Earth elemental damage for 3 turns, adds Earth barrier, Injury, Weakness, Sickness, Paralysis infliction & fills OD gauge",
-          "it": "Combo di 14 attacchi di terra su un singolo nemico (assorbimento parziale dei PS), combo di 5 attacchi di terra su un singolo nemico (danni in base ai PS rimanenti); aumenta i danni elementali di terra per 3 turni, aggiunge una barriera di terra, infligge Ferita, Debolezza, Malattia e Paralisi e riempie la barra OD",
+          "it": "Combo di 14 attacchi di terra su un singolo nemico (assorbimento parziale dei PS), combo di 5 attacchi di terra su un singolo nemico (danni in base ai PS rimanenti); aumenta i danni elementali di terra per 3 turni, aggiunge uno scudo di terra, infligge Ferita, Debolezza, Malattia e Paralisi e riempie la barra OD",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -460685,7 +460685,7 @@
         },
         "desc": {
           "en": "30 combo Light attack on all foes (damage relative to remaining HP), fills BB gauge, boosts BB Atk for 3 turns, adds Light barrier, boosts Def, Rec relative to max HP for 3 turns & 15% damage reduction from all element types for 1 turn",
-          "it": "Combo di 30 attacchi di luce su tutti i nemici (danni in base ai PS rimanenti), riempie la barra BB, aumento dell'ATT BB per 3 turni, attiva una barriera di luce, aumento di DIF e REC in base ai PS max per 3 turni e riduzione del 15% dei danni di tutti gli elementi per 1 turno",
+          "it": "Combo di 30 attacchi di luce su tutti i nemici (danni in base ai PS rimanenti), riempie la barra BB, aumento dell'ATT BB per 3 turni, attiva uno scudo di luce, aumento di DIF e REC in base ai PS max per 3 turni e riduzione del 15% dei danni di tutti gli elementi per 1 turno",
           "es": "Combo grupal de 30 ataques lumínicos (daño según los PS restantes). Llena el indicador BB, aumenta el ATQ de BB durante 3 turnos, activa una barrera lumínica, aumenta la DEF y la REC según los PS máx. durante 3 turnos y reduce un 15% el daño de todos los elementos durante 1 turno",
           "fr": "Combo de 30 attaques de Lumière sur tous les ennemis (dégâts selon les PV restants), remplit la jauge BB, hausse de l'Atq BB pendant 3 tours, active une barrière de Lumière, hausse de la Déf et de la Réc selon les PV max pendant 3 tours et réduction de 15 % des dégâts de tous les éléments pendant 1 tour",
           "zh-CN": "对全体敌人发动光属性30连击（剩余HP越多伤害越高），增加BB槽，3回合内提升攻击BB威力，展开光属性屏障，3回合内根据最大HP提升防御力与回复力，1回合内受到全属性单位的伤害减轻15%",
@@ -461061,7 +461061,7 @@
         },
         "desc": {
           "en": "16 combo Fire attack on all foes (damage relative to remaining HP), adds Fire barrier, boosts BB Atk for 3 turns, boosts BC, HC drop rate for 3 turns, spark damage fills BB gauge for 3 turns & boosts own Atk, Def, Rec and critical rate for 3 turns",
-          "it": "Combo di 16 attacchi di fuoco su tutti i nemici (danni in base ai PS rimanenti); aggiunge una barriera di fuoco, aumenta l'ATT BB per 3 turni, aumenta la frequenza di rilascio di CB e CC per 3 turni, i danni Scintilla riempiono la barra BB per 3 turni e aumenta i propri ATT, DIF, REC e probabilità di critico per 3 turni",
+          "it": "Combo di 16 attacchi di fuoco su tutti i nemici (danni in base ai PS rimanenti); aggiunge uno scudo di fuoco, aumenta l'ATT BB per 3 turni, aumenta la frequenza di rilascio di CB e CC per 3 turni, i danni Scintilla riempiono la barra BB per 3 turni e aumenta i propri ATT, DIF, REC e probabilità di critico per 3 turni",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -462116,7 +462116,7 @@
         },
         "desc": {
           "en": "21 combo Earth attack on all foes (damage relative to remaining HP), 4 combo Earth attack on all foes (damage relative to remaining HP), 3 turns spark vulnerability infliction, boosts Atk, Def, Rec for 3 turns, boosts all elemental damage for 3 turns & boosts spark damage (Earth) for 3 turns",
-          "it": "Combo di 21 ATT di Terra su tutti i nemici (danni rel. ai PS rimasti); pieno ripristino PS; attiva Scherno e +200% propria DIF per 1 turno; potenzia barra BB (16 CB) e la DIF di tutti gli elementi (140%) per 3 turni; attiva Barriera di terra (6000 PS)",
+          "it": "Combo di 21 ATT di Terra su tutti i nemici (danni rel. ai PS rimasti); pieno ripristino PS; attiva Scherno e +200% propria DIF per 1 turno; potenzia barra BB (16 CB) e la DIF di tutti gli elementi (140%) per 3 turni; attiva Scudo di terra (6000 PS)",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -462923,7 +462923,7 @@
         },
         "desc": {
           "en": "12 combo Earth attack on all foes (damage relative to remaining HP), boosts Def relative to Atk for 3 turns, boosts Atk, Def, Rec for 3 turns, damage taken may restore HP for 3 turns & may purge HP Barrier from all foes (PVP mode only)",
-          "it": "Combo di 12 attacchi di terra su tutti i nemici (danni in base ai PS rimanenti); aumenta la DIF in relazione all'ATT per 3 turni, aumenta ATT, DIF e REC per 3 turni, i danni subiti possono ripristinare i PS per 3 turni e può rimuovere la barriera PS da tutti i nemici (solo modalità PvP)",
+          "it": "Combo di 12 attacchi di terra su tutti i nemici (danni in base ai PS rimanenti); aumenta la DIF in relazione all'ATT per 3 turni, aumenta ATT, DIF e REC per 3 turni, i danni subiti possono ripristinare i PS per 3 turni e può rimuovere lo scudo PS da tutti i nemici (solo modalità PvP)",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -463146,7 +463146,7 @@
         },
         "desc": {
           "en": "12 combo Earth attack on all foes (damage relative to remaining HP), boosts Def relative to Atk for 3 turns, boosts Atk, Def, Rec for 3 turns, damage taken may restore HP for 3 turns, adds probable 2 turns Atk, Def reduction infliction counter for 3 turns & may purge HP Barrier from all foes (PVP mode only)",
-          "it": "Combo di 12 attacchi di terra su tutti i nemici (danni in base ai PS rimanenti); aumenta la DIF in relazione all'ATT per 3 turni, aumenta ATT, DIF e REC per 3 turni, i danni subiti possono ripristinare i PS per 3 turni, aggiunge per 3 turni un contrattacco con probabile riduzione di ATT e DIF per 2 turni e può rimuovere la barriera PS da tutti i nemici (solo modalità PvP)",
+          "it": "Combo di 12 attacchi di terra su tutti i nemici (danni in base ai PS rimanenti); aumenta la DIF in relazione all'ATT per 3 turni, aumenta ATT, DIF e REC per 3 turni, i danni subiti possono ripristinare i PS per 3 turni, aggiunge per 3 turni un contrattacco con probabile riduzione di ATT e DIF per 2 turni e può rimuovere lo scudo PS da tutti i nemici (solo modalità PvP)",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -468863,7 +468863,7 @@
         },
         "desc": {
           "en": "23 combo Fire attack on all foes (damage relative to remaining HP), damage taken may restore HP for 3 turns, activates Taunt and boosts own Def, adds Fire barrier, 50% damage reduction for 3 turns & 25% DoT reduction for 2 turns",
-          "it": "Combo di 23 attacchi di fuoco su tutti i nemici (danni in base ai PS rimanenti); i danni subiti possono ripristinare i PS per 3 turni, attiva Provocazione e aumenta la propria DIF, aggiunge una barriera di fuoco, riduzione dei danni del 50% per 3 turni e riduzione del 25% dei danni nel tempo per 2 turni",
+          "it": "Combo di 23 attacchi di fuoco su tutti i nemici (danni in base ai PS rimanenti); i danni subiti possono ripristinare i PS per 3 turni, attiva Provocazione e aumenta la propria DIF, aggiunge uno scudo di fuoco, riduzione dei danni del 50% per 3 turni e riduzione del 25% dei danni nel tempo per 2 turni",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -469060,7 +469060,7 @@
         },
         "desc": {
           "en": "14 combo Light attack on all foes, boosts own max HP, 50% damage reduction for 3 turns, damage taken fills BB gauge for 3 turns, damage taken may restore HP for 3 turns & adds Light barrier",
-          "it": "Combo di 14 attacchi di luce su tutti i nemici; aumenta i propri PS max, riduzione dei danni del 50% per 3 turni, i danni subiti riempiono la barra BB per 3 turni, i danni subiti possono ripristinare i PS per 3 turni e aggiunge una barriera di luce",
+          "it": "Combo di 14 attacchi di luce su tutti i nemici; aumenta i propri PS max, riduzione dei danni del 50% per 3 turni, i danni subiti riempiono la barra BB per 3 turni, i danni subiti possono ripristinare i PS per 3 turni e aggiunge uno scudo di luce",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -469078,7 +469078,7 @@
         },
         "desc": {
           "en": "17 combo Light attack on all foes (damage relative to remaining HP), activates Taunt and boosts own Atk, Def 2 turns, 50% damage reduction for 3 turns, boosts Atk, Def, Rec relative to max HP for 3 turns, boosts own spark damage for 3 turns, adds Light barrier",
-          "it": "Combo di 17 attacchi di luce su tutti i nemici (danni in base ai PS rimanenti); attiva Provocazione e aumenta i propri ATT e DIF per 2 turni, riduzione dei danni del 50% per 3 turni, aumenta ATT, DIF e REC in relazione ai PS max per 3 turni, aumenta i propri danni Scintilla per 3 turni e aggiunge una barriera di luce",
+          "it": "Combo di 17 attacchi di luce su tutti i nemici (danni in base ai PS rimanenti); attiva Provocazione e aumenta i propri ATT e DIF per 2 turni, riduzione dei danni del 50% per 3 turni, aumenta ATT, DIF e REC in relazione ai PS max per 3 turni, aumenta i propri danni Scintilla per 3 turni e aggiunge uno scudo di luce",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -469454,7 +469454,7 @@
         },
         "desc": {
           "en": "12 combo Water attack on all foes (damage relative to remaining HP), restores HP for 3 turns, 25% DoT reduction for 3 turns, adds Water barrier, fills BB gauge for 3 turns & may raise allies from KO",
-          "it": "Combo di 12 attacchi d'acqua su tutti i nemici (danni in base ai PS rimanenti); ripristina i PS per 3 turni, riduzione del 25% dei danni nel tempo per 3 turni, aggiunge una barriera d'acqua, riempie la barra BB per 3 turni e può rianimare gli alleati KO",
+          "it": "Combo di 12 attacchi d'acqua su tutti i nemici (danni in base ai PS rimanenti); ripristina i PS per 3 turni, riduzione del 25% dei danni nel tempo per 3 turni, aggiunge uno scudo d'acqua, riempie la barra BB per 3 turni e può rianimare gli alleati KO",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -469472,7 +469472,7 @@
         },
         "desc": {
           "en": "16 combo Water attack on all foes (damage relative to remaining HP), 16 combo Water attack on all foes (damage relative to remaining HP), spark damage fills BB gauge for 3 turns, spark damage restores HP for 3 turns, adds Water barrier & boosts spark damage (Water) for 3 turns",
-          "it": "Combo di 16 attacchi d'acqua su tutti i nemici (danni in base ai PS rimanenti), combo di 16 attacchi d'acqua su tutti i nemici (danni in base ai PS rimanenti); i danni Scintilla riempiono la barra BB per 3 turni, i danni Scintilla ripristinano i PS per 3 turni, aggiunge una barriera d'acqua e aumenta i danni Scintilla (acqua) per 3 turni",
+          "it": "Combo di 16 attacchi d'acqua su tutti i nemici (danni in base ai PS rimanenti), combo di 16 attacchi d'acqua su tutti i nemici (danni in base ai PS rimanenti); i danni Scintilla riempiono la barra BB per 3 turni, i danni Scintilla ripristinano i PS per 3 turni, aggiunge uno scudo d'acqua e aumenta i danni Scintilla (acqua) per 3 turni",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -470833,7 +470833,7 @@
         },
         "desc": {
           "en": "10 combo Earth attack on single foe (damage relative to remaining HP, boosts own critical rate), restores HP for 3 turns, probable KO resistance, probable evasion for 2 turns, boosts own max HP & adds Earth barrier",
-          "it": "Combo di 10 attacchi di terra su un singolo nemico (danni in base ai PS rimanenti, aumenta la propria probabilità di critico); ripristina i PS per 3 turni, probabile resistenza al KO, probabile schivata per 2 turni, aumenta i propri PS max e aggiunge una barriera di terra",
+          "it": "Combo di 10 attacchi di terra su un singolo nemico (danni in base ai PS rimanenti, aumenta la propria probabilità di critico); ripristina i PS per 3 turni, probabile resistenza al KO, probabile schivata per 2 turni, aumenta i propri PS max e aggiunge uno scudo di terra",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -471639,7 +471639,7 @@
         },
         "desc": {
           "en": "17 combo Thunder attack on all foes (damage relative to remaining HP), 11 combo Thunder attack on single foe, 50% damage reduction for 3 turns, boosts Thunder elemental damage for 3 turns, probable 3 turns critical and elemental vulnerability infliction & adds Thunder barrier",
-          "it": "Combo di 17 attacchi di tuono su tutti i nemici (danni in base ai PS rimanenti), combo di 11 attacchi di tuono su un singolo nemico; riduzione dei danni del 50% per 3 turni, aumenta i danni elementali di tuono per 3 turni, probabile vulnerabilità ai critici e agli elementi per 3 turni e aggiunge una barriera di tuono",
+          "it": "Combo di 17 attacchi di tuono su tutti i nemici (danni in base ai PS rimanenti), combo di 11 attacchi di tuono su un singolo nemico; riduzione dei danni del 50% per 3 turni, aumenta i danni elementali di tuono per 3 turni, probabile vulnerabilità ai critici e agli elementi per 3 turni e aggiunge uno scudo di tuono",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -493934,7 +493934,7 @@
         },
         "desc": {
           "en": "Adds status ailment removal effect to BB/SBB, adds Water barrier effect to BB/SBB & 25% boost to Def, Rec of Water types",
-          "it": "Aggiunge a BB/SBB l'effetto di rimozione delle alterazioni di stato e una barriera d'acqua e aumento del 25% di DIF e REC delle unità d'acqua",
+          "it": "Aggiunge a BB/SBB l'effetto di rimozione delle alterazioni di stato e uno scudo d'acqua e aumento del 25% di DIF e REC delle unità d'acqua",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -496407,7 +496407,7 @@
         },
         "desc": {
           "en": "Light attack on all foes (damage relative to remaining HP) & boosts ATK, DEF, REC (300%) & adds probable resistance against 1 KO attack (70%) & activates Light barrier (25000 HP)",
-          "it": "Attacco di luce su tutti i nemici (danni in base ai PS rimanenti), aumenta ATT, DIF e REC (300%), aggiunge una probabile resistenza a 1 attacco da KO (70%) e attiva una barriera di luce (25000 PS)",
+          "it": "Attacco di luce su tutti i nemici (danni in base ai PS rimanenti), aumenta ATT, DIF e REC (300%), aggiunge una probabile resistenza a 1 attacco da KO (70%) e attiva uno scudo di luce (25000 PS)",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -499254,7 +499254,7 @@
         },
         "desc": {
           "en": "(Requires Grail equipped) Chance of recovering HP when attacked (30% chance, 20% DMG to HP) & Boost to all parameters (20%) & Adds all elements to attacks for 3 turns to BB/SBB & Activates Earth Barrier (2500 HP) to BB/SBB",
-          "it": "(Richiede il Graal equipaggiato) Probabilità di recuperare PS quando viene attaccato (30% di probabilità, 20% dei danni in PS), aumento di tutti i parametri (20%), aggiunge a BB/SBB tutti gli elementi agli attacchi per 3 turni e attiva con BB/SBB una barriera di terra (2500 PS)",
+          "it": "(Richiede il Graal equipaggiato) Probabilità di recuperare PS quando viene attaccato (30% di probabilità, 20% dei danni in PS), aumento di tutti i parametri (20%), aggiunge a BB/SBB tutti gli elementi agli attacchi per 3 turni e attiva con BB/SBB uno scudo di terra (2500 PS)",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -506067,7 +506067,7 @@
         },
         "desc": {
           "en": "When Odin's Ring is equipped adds chance that allies will cast double BB/SBB/UBB (15%) for 3 turns to BB/SBB and boosts all stats (10%) & When Odin's Ring or Valhalla Insignia is equipped Adds Light Barrier (2,000 HP) to BB/SBB",
-          "it": "Con Odin's Ring equipaggiato aggiunge a BB/SBB per 3 turni la probabilità che gli alleati lancino due volte BB/SBB/UBB (15%) e aumenta tutti i parametri (10%); con Odin's Ring o Valhalla Insignia equipaggiato aggiunge a BB/SBB una barriera di luce (2.000 PS)",
+          "it": "Con Odin's Ring equipaggiato aggiunge a BB/SBB per 3 turni la probabilità che gli alleati lancino due volte BB/SBB/UBB (15%) e aumenta tutti i parametri (10%); con Odin's Ring o Valhalla Insignia equipaggiato aggiunge a BB/SBB uno scudo di luce (2.000 PS)",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -508730,7 +508730,7 @@
         },
         "desc": {
           "en": "2 Water attacks on all enemies & Reduces damage taken (50%) for 1 turn & Reduces Fire, Thunder damage taken (10%) for 1 turn & Activates Water barrier (2000 HP)",
-          "it": "2 attacchi d'acqua su tutti i nemici; riduce i danni subiti (50%) per 1 turno, riduce i danni di fuoco e tuono subiti (10%) per 1 turno e attiva una barriera d'acqua (2000 PS)",
+          "it": "2 attacchi d'acqua su tutti i nemici; riduce i danni subiti (50%) per 1 turno, riduce i danni di fuoco e tuono subiti (10%) per 1 turno e attiva uno scudo d'acqua (2000 PS)",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -508748,7 +508748,7 @@
         },
         "desc": {
           "en": "Probability of raising allies from KO at 100% HP (66%) & Activates Water barrier (20 000 HP) & Boosts ATK relative to HP (50%) & Raises normal hit amount (+3)",
-          "it": "Probabilità di rianimare gli alleati KO con il 100% dei PS (66%), attiva una barriera d'acqua (20.000 PS), aumenta l'ATT in base ai PS (50%) e aumenta il numero di colpi normali (+3)",
+          "it": "Probabilità di rianimare gli alleati KO con il 100% dei PS (66%), attiva uno scudo d'acqua (20.000 PS), aumenta l'ATT in base ai PS (50%) e aumenta il numero di colpi normali (+3)",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -510124,7 +510124,7 @@
         },
         "desc": {
           "en": "32 combo Dark attack on all foes & 75% damage reduction for 3 turn & Boosts ATK, DEF and Spark damage (200%) for 3 turns & Activates Dark Barrier (20000 HP)",
-          "it": "Combo oscura da 32 colpi su tutti i nemici, riduzione del 75% dei danni per 3 turni, aumenta ATT, DIF e danni da Scintilla (200%) per 3 turni e attiva una barriera oscura (20000 PS)",
+          "it": "Combo oscura da 32 colpi su tutti i nemici, riduzione del 75% dei danni per 3 turni, aumenta ATT, DIF e danni da Scintilla (200%) per 3 turni e attiva uno scudo oscuro (20000 PS)",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -510345,7 +510345,7 @@
         },
         "desc": {
           "en": "45 combo massive Dark attack on all foes, 100% damage reduction for 3 turns, enormously boosts Spark damage for 3 turns, activates Dark barrier & enormously boosts Atk, Def for 3 turns",
-          "it": "Massiccia combo oscura da 45 colpi su tutti i nemici, riduzione del 100% dei danni per 3 turni, aumenta in modo enorme i danni da Scintilla per 3 turni, attiva una barriera oscura e aumenta in modo enorme ATT e DIF per 3 turni",
+          "it": "Massiccia combo oscura da 45 colpi su tutti i nemici, riduzione del 100% dei danni per 3 turni, aumenta in modo enorme i danni da Scintilla per 3 turni, attiva uno scudo oscuro e aumenta in modo enorme ATT e DIF per 3 turni",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -511136,7 +511136,7 @@
         },
         "desc": {
           "en": "22 combo Thunder attack on all foes & boosts DEF of Thunder and Water Types (120%) & adds chance to resist against 1 KO attack (self) (20%) & activate Thunder Barrier (3500 HP) & damage taken boosts BB gauge (5-8 BC) for 3 turns",
-          "it": "Combo di 22 attacchi di tuono su tutti i nemici; aumenta la DIF dei tipi tuono e acqua (120%), aggiunge la probabilità di resistere a 1 attacco da KO (su di sé) (20%), attiva una barriera di tuono (3500 PS) e i danni subiti aumentano la barra BB (5-8 CB) per 3 turni",
+          "it": "Combo di 22 attacchi di tuono su tutti i nemici; aumenta la DIF dei tipi tuono e acqua (120%), aggiunge la probabilità di resistere a 1 attacco da KO (su di sé) (20%), attiva uno scudo di tuono (3500 PS) e i danni subiti aumentano la barra BB (5-8 CB) per 3 turni",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -511339,7 +511339,7 @@
         },
         "desc": {
           "en": "If Ancient Cybernetic Crown is equipped, adds Earth Barrier effect to BB/SBB (3000 HP)",
-          "it": "Con Ancient Cybernetic Crown equipaggiata, aggiunge a BB/SBB una barriera di terra (3000 PS)",
+          "it": "Con Ancient Cybernetic Crown equipaggiata, aggiunge a BB/SBB uno scudo di terra (3000 PS)",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -511560,7 +511560,7 @@
         },
         "desc": {
           "en": "30% boost to Atk, Def, Rec when HP is over 50% for all allies, slightly boosts critical damage for all allies, 30% boost to all parameters, negates Def ignoring effects & adds Earth barrier effect to BB/SBB",
-          "it": "Aumento del 30% di ATT, DIF e REC quando i PS sono sopra il 50% per tutti gli alleati, aumenta leggermente i danni critici di tutti gli alleati, aumento del 30% di tutti i parametri, annulla gli effetti che ignorano la DIF e aggiunge a BB/SBB una barriera di terra",
+          "it": "Aumento del 30% di ATT, DIF e REC quando i PS sono sopra il 50% per tutti gli alleati, aumenta leggermente i danni critici di tutti gli alleati, aumento del 30% di tutti i parametri, annulla gli effetti che ignorano la DIF e aggiunge a BB/SBB uno scudo di terra",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -513324,7 +513324,7 @@
         },
         "desc": {
           "en": "24 combo Dark attack on all foes & boosts DEF and REC (130%) for 3 turns & boosts max HP (15%) & restores HP & activates Dark barrier (2500 HP)",
-          "it": "Combo oscura da 24 colpi su tutti i nemici, aumenta DIF e REC (130%) per 3 turni, aumenta i PS massimi (15%), ripristina PS e attiva una barriera oscura (2500 PS)",
+          "it": "Combo oscura da 24 colpi su tutti i nemici, aumenta DIF e REC (130%) per 3 turni, aumenta i PS massimi (15%), ripristina PS e attiva uno scudo oscuro (2500 PS)",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -513545,7 +513545,7 @@
         },
         "desc": {
           "en": "24 combo Dark attack on all foes & boosts DEF and REC (170%) for 3 turns & boosts max HP (20%) & restores HP & activates Dark barrier (3500 HP)",
-          "it": "Combo oscura da 24 colpi su tutti i nemici, aumenta DIF e REC (170%) per 3 turni, aumenta i PS massimi (20%), ripristina PS e attiva una barriera oscura (3500 PS)",
+          "it": "Combo oscura da 24 colpi su tutti i nemici, aumenta DIF e REC (170%) per 3 turni, aumenta i PS massimi (20%), ripristina PS e attiva uno scudo oscuro (3500 PS)",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -514583,7 +514583,7 @@
         },
         "desc": {
           "en": "250% boost to Atk and 30% boost to critical hit rate when Critical Sphere is equipped, 35% boost to Atk, Def of Thunder types for all allies, probable resistance against 2 KO attacks & adds Thunder barrier effect to BB/SBB",
-          "it": "Con una sfera Critico equipaggiata, aumento del 250% dell'ATT e del 30% della probabilità di colpo critico; aumento del 35% di ATT e DIF delle unità di tuono per tutti gli alleati, probabile resistenza a 2 attacchi da KO e aggiunge a BB/SBB una barriera di tuono",
+          "it": "Con una sfera Critico equipaggiata, aumento del 250% dell'ATT e del 30% della probabilità di colpo critico; aumento del 35% di ATT e DIF delle unità di tuono per tutti gli alleati, probabile resistenza a 2 attacchi da KO e aggiunge a BB/SBB uno scudo di tuono",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -515174,7 +515174,7 @@
         },
         "desc": {
           "en": "Boosts ATK, DEF, REC relative to remaining HP (0-50%) & reduces damage taken for 2 turns (25%) when HP is below 50% & adds Light Barrier (4000 HP) on BB/SBB",
-          "it": "Aumenta ATT, DIF e REC in base ai PS rimanenti (0-50%), riduce i danni subiti per 2 turni (25%) quando i PS sono sotto il 50% e aggiunge a BB/SBB una barriera di luce (4000 PS)",
+          "it": "Aumenta ATT, DIF e REC in base ai PS rimanenti (0-50%), riduce i danni subiti per 2 turni (25%) quando i PS sono sotto il 50% e aggiunge a BB/SBB uno scudo di luce (4000 PS)",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -515228,7 +515228,7 @@
         },
         "desc": {
           "en": "12 combo Light attack on all foes (damage relative to remaining HP) & boosts ATK, DEF, REC (400%) for 3 turns & boosts ATK, DEF, REC relative to max HP (50%) for 3 turns & boosts max HP (35%) & activates Light Barrier (30000 HP)",
-          "it": "Combo di 12 attacchi di luce su tutti i nemici (danni in base ai PS rimanenti); aumenta ATT, DIF e REC (400%) per 3 turni, aumenta ATT, DIF e REC in relazione ai PS max (50%) per 3 turni, aumenta i PS max (35%) e attiva una barriera di luce (30000 PS)",
+          "it": "Combo di 12 attacchi di luce su tutti i nemici (danni in base ai PS rimanenti); aumenta ATT, DIF e REC (400%) per 3 turni, aumenta ATT, DIF e REC in relazione ai PS max (50%) per 3 turni, aumenta i PS max (35%) e attiva uno scudo di luce (30000 PS)",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -517559,7 +517559,7 @@
         },
         "desc": {
           "en": "2 Water attacks on all enemies & damage reduction (50%) for 1 turn & Fire, Thunder, Dark damage reduction (10%) for 1 turn & activates Water barrier (3500 HP) & negates ATK, DEF, REC reductions for 2 turns",
-          "it": "2 attacchi d'acqua su tutti i nemici; riduzione dei danni (50%) per 1 turno, riduzione dei danni di fuoco, tuono e oscurità (10%) per 1 turno, attiva una barriera d'acqua (3500 PS) e annulla le riduzioni di ATT, DIF e REC per 2 turni",
+          "it": "2 attacchi d'acqua su tutti i nemici; riduzione dei danni (50%) per 1 turno, riduzione dei danni di fuoco, tuono e oscurità (10%) per 1 turno, attiva uno scudo d'acqua (3500 PS) e annulla le riduzioni di ATT, DIF e REC per 2 turni",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -517577,7 +517577,7 @@
         },
         "desc": {
           "en": "Raises allies from KO (100% chance) & activates Water barrier (30000 HP) & boosts ATK relative to HP (50%) & raises normal hit amount (+3, 120%) & damage reduction (75%) for 3 turns",
-          "it": "Rianima gli alleati KO (100% di probabilità), attiva una barriera d'acqua (30000 PS), aumenta l'ATT in base ai PS (50%), aumenta il numero di colpi normali (+3, 120%) e riduzione dei danni (75%) per 3 turni",
+          "it": "Rianima gli alleati KO (100% di probabilità), attiva uno scudo d'acqua (30000 PS), aumenta l'ATT in base ai PS (50%), aumenta il numero di colpi normali (+3, 120%) e riduzione dei danni (75%) per 3 turni",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -518465,7 +518465,7 @@
         },
         "desc": {
           "en": "Boosts REC and HP (40%) & if Pure Noblesse Title is equipped, adds Fire Barrier for all allies effect (3500 HP) to BB/SBB",
-          "it": "Aumenta REC e PS (40%) e, con Pure Noblesse Title equipaggiato, aggiunge a BB/SBB una barriera di fuoco per tutti gli alleati (3500 PS)",
+          "it": "Aumenta REC e PS (40%) e, con Pure Noblesse Title equipaggiato, aggiunge a BB/SBB uno scudo di fuoco per tutti gli alleati (3500 PS)",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -519818,7 +519818,7 @@
         },
         "desc": {
           "en": "17 combo Fire attack on all foes & boosts DEF (220%) and DEF relative to ATK (100%) for 3 turns & negates elemental and critical damage for 3 turns & activates Fire Barrier (4000 HP) and Mana Bubble Shield (20% DEF)",
-          "it": "Combo di 17 attacchi di fuoco su tutti i nemici; aumenta la DIF (220%) e la DIF in relazione all'ATT (100%) per 3 turni, annulla i danni elementali e critici per 3 turni e attiva una barriera di fuoco (4000 PS) e lo Scudo Bolla di Mana (20% DIF)",
+          "it": "Combo di 17 attacchi di fuoco su tutti i nemici; aumenta la DIF (220%) e la DIF in relazione all'ATT (100%) per 3 turni, annulla i danni elementali e critici per 3 turni e attiva uno scudo di fuoco (4000 PS) e lo Scudo Bolla di Mana (20% DIF)",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -519854,7 +519854,7 @@
         },
         "desc": {
           "en": "26 combo Fire attack on all foes (damage relative to remaining HP) & boosts DEF (400%) for 5 turns & boosts Spark damage (350%) for 3 turns & activates Fire Barrier (50000 HP) & adds probablility of resistance against 1 KO attack (80%)",
-          "it": "Combo di fuoco da 26 colpi su tutti i nemici (danni in base ai PS rimanenti), aumenta la DIF (400%) per 5 turni, aumenta i danni da Scintilla (350%) per 3 turni, attiva una barriera di fuoco (50000 PS) e aggiunge una probabilità di resistere a 1 attacco da KO (80%)",
+          "it": "Combo di fuoco da 26 colpi su tutti i nemici (danni in base ai PS rimanenti), aumenta la DIF (400%) per 5 turni, aumenta i danni da Scintilla (350%) per 3 turni, attiva uno scudo di fuoco (50000 PS) e aggiunge una probabilità di resistere a 1 attacco da KO (80%)",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -520959,7 +520959,7 @@
         },
         "desc": {
           "en": "21 combo Earth attack on all foes (damage relative to remaining HP), 4 combo Earth attack on all foes (damage relative to remaining HP), 3 turns spark vulnerability infliction, boosts Atk, Def, Rec for 3 turns, boosts all elemental damage for 3 turns & boosts spark damage (Earth) for 3 turns",
-          "it": "Combo di 21 ATT di Terra su tutti i nemici (danni rel. ai PS rimasti); pieno ripristino PS; attiva Scherno e +200% propria DIF per 1 turno; potenzia barra BB (16 CB) e la DIF di tutti gli elementi (140%) per 3 turni; attiva Barriera di terra (6000 PS)",
+          "it": "Combo di 21 ATT di Terra su tutti i nemici (danni rel. ai PS rimasti); pieno ripristino PS; attiva Scherno e +200% propria DIF per 1 turno; potenzia barra BB (16 CB) e la DIF di tutti gli elementi (140%) per 3 turni; attiva Scudo di terra (6000 PS)",
           "es": "",
           "fr": "",
           "zh-CN": "",
@@ -521369,7 +521369,7 @@
         },
         "desc": {
           "en": "Reduces BB gauge required for BB (5%, all) & adds probability of activating BB/SBB/UBB twice (25%) and Light barrier (4000 HP) effects to BB/SBB & negates status ailments (all) & negates elemental damage",
-          "it": "Riduce la barra BB necessaria per il BB (5%, a tutti), aggiunge a BB/SBB la probabilità di attivare due volte BB/SBB/UBB (25%) e una barriera di luce (4000 PS), annulla le alterazioni di stato (a tutti) e annulla i danni elementali",
+          "it": "Riduce la barra BB necessaria per il BB (5%, a tutti), aggiunge a BB/SBB la probabilità di attivare due volte BB/SBB/UBB (25%) e uno scudo di luce (4000 PS), annulla le alterazioni di stato (a tutti) e annulla i danni elementali",
           "es": "",
           "fr": "",
           "zh-CN": "",

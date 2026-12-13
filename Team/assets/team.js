@@ -1281,7 +1281,7 @@ const FX_BASE = {
     drain: 15,       // assorbe HP: % del danno fatto
     counter: 50,     // contrattacco: % del danno preso
     hits: 50,        // colpi in più dell'attacco normale
-    shield: 1500,    // barriera: HP della barriera (x la parola)
+    shield: 1500,    // scudo ("barrier" in inglese): HP dello scudo (x la parola)
     endatk: 150,     // attacco in più a fine turno: % dell'ATK
     relstat: 20,     // "boosts Atk relative to Def": % dell'altra statistica
     hprel: 50,       // danni in base agli HP rimasti
@@ -1800,7 +1800,7 @@ function parseSkillFx(desc) {
    Tutto quello che c'è scritto nella descrizione della wiki diventa un effetto:
    - statistiche che cambiano (HP, ATK, DEF, REC)
    - critici, Spark, danni elementali, ATK della BB
-   - riduzioni dei danni, critici ed elementi annullati, barriere, schivate, resistenza al KO
+   - riduzioni dei danni, critici ed elementi annullati, scudi, schivate, resistenza al KO
    - cure, barra BB, barra OD, cristalli
    - stati alterati e indebolimenti dati ai nemici (e presi dai nemici)
    ========================================================================== */
@@ -1916,7 +1916,7 @@ function fxLabel(f) {
         case 'evasion': return L2(`Schiva il ${pctTxt(v)} degli attacchi`, `${pctTxt(v)} evasion`);
         case 'ko': return L2(`Resiste a ${f.times || 1} colpo mortale (${pctTxt(v)})`, `Survives ${f.times || 1} KO attack (${pctTxt(v)})`);
         case 'revive': return L2(`Rianima gli alleati KO (${pctTxt(v)})`, `Revives KO'd allies (${pctTxt(v)})`);
-        case 'shield': return L2(`Barriera${f.els && f.els.length ? ' di ' + f.els.map(elName).join('/') : ''}: ${fmt(v)} HP`, `${f.els && f.els.length ? f.els.map(elName).join('/') + ' ' : ''}barrier: ${fmt(v)} HP`);
+        case 'shield': return L2(`Scudo${f.els && f.els.length ? ' di ' + f.els.map(elName).join('/') : ''}: ${fmt(v)} HP`, `${f.els && f.els.length ? f.els.map(elName).join('/') + ' ' : ''}barrier: ${fmt(v)} HP`);
         case 'counter': return L2(`Contrattacco: ${pctTxt(v)} del danno preso${f.chance < 100 ? ` (${f.chance}% prob.)` : ''}`, `Counter: ${pctTxt(v)} of damage taken${f.chance < 100 ? ` (${f.chance}%)` : ''}`);
         case 'counterail': return L2(`Quando è colpita: ${f.ails.map(ailName).join(', ')} al nemico (${f.chance}%)`, `When hit: ${f.ails.map(ailName).join(', ')} to the foe (${f.chance}%)`);
         case 'counterdebuff': return L2(`Quando è colpita: ${statNames(f.stats)} del nemico −${pctTxt(v)} (${f.chance}%)`, `When hit: foe ${statNames(f.stats)} −${pctTxt(v)} (${f.chance}%)`);
@@ -1992,7 +1992,7 @@ function fxInit(a) {
     a.debuffs = [];    // ATK/DEF/REC ridotti: { stat, v, turns }
     a.vuln = {};       // nemici: vulnerabilità { spark|crit|elem: { v, turns } }
     a.dot = null;      // nemici: danni a ogni turno
-    a.shield = null;   // barriera { hp, max }
+    a.shield = null;   // scudo { hp, max, els, turns }: seconda barra della vita, viola
     a.koUsed = 0;      // colpi mortali già resistiti
     a.trig = {};       // effetti "quando ..." accesi: chiave -> turni
     a.stack = 0;       // turni passati (per "boosts Atk each turn")
@@ -2380,6 +2380,9 @@ function burstTargets(i, f) {
     return actors.map((x, j) => (x && !x.dead && fitsUnit(f, j) ? j : -1)).filter(j => j >= 0);
 }
 
+// scudo (vita viola, "barrier" in inglese) senza turni scritti: dura 1 turno (il turno dei nemici che segue)
+const SHIELD_TURNS = 1;
+
 function giveBuff(j, f, src, from) {
     const a = actors[j];
     if (!a || a.dead) return;
@@ -2444,8 +2447,9 @@ function applyBurstEffects(i, a, kind) {
             targets.forEach(j => {
                 const x = actors[j];
                 const hp = f.rec ? Math.round(rec * f.rec / 100) : f.v;
-                x.shield = { hp, max: hp, els: f.els || [] };
-                note(j, 'BARRIER');
+                x.shield = { hp, max: hp, els: f.els || [], turns: f.dur || SHIELD_TURNS };
+                updateCardHp(j);           // seconda barra viola sopra la vita
+                note(j, L2('SCUDO', 'BARRIER'));
             });
         } else if (f.k === 'selfdown') giveBuff(i, f, kind, i);
         else if (f.k === 'extraact') a.extraAct = true;
@@ -2690,12 +2694,14 @@ function hurtUnit(i, dmg, opts) {
     }
     a.hp = Math.max(0, a.hp - dmg);
     a.turnDmg += dmg;
-    floatOnUnit(i, String(dmg), 'is-taken' + (opts.crit ? ' is-crit' : '') + (opts.poison ? ' is-poison' : ''), opts.small);
+    if (!opts.noNum) floatOnUnit(i, String(dmg), 'is-taken' + (opts.crit ? ' is-crit' : '') + (opts.poison ? ' is-poison' : ''), opts.small);
     a.wrap.classList.remove('is-hit');
     void a.wrap.offsetWidth;
     a.wrap.classList.add('is-hit');
     const card = cardOf(i);
-    if (card) { card.classList.remove('is-hurt'); void card.offsetWidth; card.classList.add('is-hurt'); }
+    // colpo preso tutto dallo scudo: il riquadro lampeggia viola invece che rosso
+    const hurtCls = opts.noNum && opts.barrier ? 'is-shield-hit' : 'is-hurt';
+    if (card) { card.classList.remove('is-hurt', 'is-shield-hit'); void card.offsetWidth; card.classList.add(hurtCls); }
     updateCardHp(i);
     if (a.hp <= 0) {
         a.dead = true;
@@ -2706,6 +2712,7 @@ function hurtUnit(i, dmg, opts) {
         a.ails = {};
         a.debuffs = [];
         a.shield = null;
+        updateCardHp(i);
         a.wrap.classList.add('is-dead');
         updateCardGauge(i);
         setCardState(i);
@@ -2952,14 +2959,17 @@ function enemyHit(e, j, hits) {
     dmg *= 1 + (Math.random() * 2 - 1) * DMG.variance;
     dmg = Math.max(0, Math.round(dmg));
     if (dmg > 1 && act.some(({ f }) => f.k === 'dr1' && Math.random() * 100 < f.v)) { dmg = 1; tags.push('1!'); }
+    let took = 0;
     if (dmg > 0 && a.shield && a.shield.hp > 0) {
-        const took = Math.min(a.shield.hp, dmg);
+        // lo scudo (vita viola) prende il colpo per primo: numero con le cifre del gioco, viola chiaro
+        took = Math.min(a.shield.hp, dmg);
         a.shield.hp -= took;
         dmg -= took;
-        tags.push('BARRIER');
         if (a.shield.hp <= 0) a.shield = null;
+        floatOnUnit(j, String(took), 'is-num is-barrier' + (crit ? ' is-crit' : ''), dmg > 0 ? '' : tags.join(' '));
     }
-    hurtUnit(j, dmg, { crit, small: tags.join(' ') });
+    // quello che passa lo scudo va sulla vita (se lo scudo ha preso tutto: niente numero rosso)
+    hurtUnit(j, dmg, { crit, small: tags.join(' '), noNum: took > 0 && dmg === 0, barrier: took > 0 });
     if (crit) unitHitText(j, 'crit');          // animazione CRITICAL!! del gioco
     if (a.dead) return j;
     // dopo il colpo: barra BB, cure, contrattacchi
@@ -3110,6 +3120,8 @@ function newTurn() {
         Object.keys(a.ails).forEach(k => { a.ails[k] -= 1; if (a.ails[k] <= 0) delete a.ails[k]; });
         a.debuffs.forEach(d => { d.turns -= 1; });
         a.debuffs = a.debuffs.filter(d => d.turns > 0);
+        if (a.shield) { a.shield.turns = (a.shield.turns || SHIELD_TURNS) - 1; if (a.shield.turns <= 0) a.shield = null; }
+        updateCardHp(j);
         Object.keys(a.trig).forEach(k => { a.trig[k] -= 1; if (a.trig[k] <= 0) delete a.trig[k]; });
         a.stack += 1;
         a.guarding = false;
@@ -3187,7 +3199,7 @@ function liveChips(j) {
     if (a.dead) return `<span class="fx-chip is-off">KO</span>`;
     const out = [];
     a.buffs.forEach(b => out.push(`<span class="fx-chip is-burst">${esc(fxLabel(b.f))} · ${esc(b.turns >= 900 ? '∞' : L2(b.turns + (b.turns === 1 ? ' turno' : ' turni'), b.turns + (b.turns === 1 ? ' turn' : ' turns')))}</span>`));
-    if (a.shield) out.push(`<span class="fx-chip is-burst">${esc(L2('Barriera', 'Barrier'))} ${fmt(a.shield.hp)}/${fmt(a.shield.max)}</span>`);
+    if (a.shield) out.push(`<span class="fx-chip is-burst">${esc(L2('Scudo', 'Barrier'))} ${fmt(a.shield.hp)}/${fmt(a.shield.max)}</span>`);
     Object.keys(a.trig || {}).forEach(() => {});
     Object.keys(a.ails).forEach(k => out.push(`<span class="fx-chip is-ail">${esc(ailName(k))}</span>`));
     a.debuffs.forEach(d => out.push(`<span class="fx-chip is-ail">${d.stat.toUpperCase()} −${d.v}%</span>`));
@@ -3209,12 +3221,8 @@ function renderEffects() {
     if (!box) return;
     box.querySelectorAll('details[data-key]').forEach(d => { if (d.open) fxOpen.add(d.dataset.key); else fxOpen.delete(d.dataset.key); });
     const list = teamUnits();
-    // statistiche dal vivo anche nell'elenco della squadra
-    document.querySelectorAll('#teamEditor .te-row[data-slot]').forEach(row => {
-        const j = +row.dataset.slot;
-        const st = row.querySelector('.te-stats');
-        if (st && actors[j]) st.innerHTML = statLine(j);
-    });
+    // statistiche dal vivo anche nei riquadri di "Gestisci squadra"
+    updateSquadStats();
     if (!list.length) { box.innerHTML = ''; return; }
     let html = `<h2 class="notranslate">${esc(tx(TT.fxTitle))}</h2><p class="fx-intro ${txClass(TT.fxIntro)}">${esc(tx(TT.fxIntro))}</p>`;
     html += `<div class="fx-legend ${fxIt() ? 'notranslate' : ''}"><span class="fx-chip is-on">${esc(L2('attivo', 'active'))}</span><span class="fx-chip is-wait">${esc(L2('aspetta la condizione', 'waiting for condition'))}</span><span class="fx-chip is-burst">${esc(L2('con la BB', 'with the BB'))}</span><span class="fx-chip is-off">${esc(L2('condizione impossibile qui', 'condition not possible here'))}</span><span class="fx-chip is-info">${esc(L2('solo scritto', 'text only'))}</span></div>`;
@@ -4771,7 +4779,7 @@ const TEAM_SLOTS = [
     { x: 0.69, y: 0.72 }, { x: 0.88, y: 0.72 },   // fila in mezzo (il posto 4 è sempre l'AMICO)
     { x: 0.62, y: 0.87 }, { x: 0.81, y: 0.86 }    // fila davanti
 ];   // come nel gioco: unità vicine tra loro, non distanziate
-const FRIEND_SLOT = 3;         // l'unità amica sta sempre nella fila in mezzo, seconda colonna (posto 4)
+const FRIEND_SLOT = 3;         // posto 4 (fila in mezzo, a destra): dove va l'amico se non si sceglie altro (può essere spostato)
 const TEAM_UNIT_SCALE = 0.55;  // grandezza dei personaggi (più grande = personaggi più grandi)
 // animazioni prese da library.bravefrontier.jp (tela 640x400): i pixel non si possono leggere,
 // i piedi stanno sempre più o meno qui. In basso a sinistra hanno il logo del gioco: si nasconde (CSS .is-outside)
@@ -4835,8 +4843,12 @@ const TT = {
     autoLabel: { it: 'AUTO', en: 'AUTO', es: 'AUTO', fr: 'AUTO', 'zh-CN': '自动', ja: 'オート' },
     changeUnits: { it: 'Cambio unità', en: 'Change units', es: 'Cambiar unidades', fr: 'Changer les unités', 'zh-CN': '更换单位', ja: 'ユニット変更' },
     changeUnitsHint: {
-        it: 'Tocca ⇄ per cambiare un\'unità, ✕ per toglierla, + per aggiungerla. Qui scegli anche il tipo, il leader (L), se hanno gli imp al massimo e, per le unità Omni, le abilità SP (SP).',
-        en: 'Tap ⇄ to change a unit, ✕ to remove it, + to add one. Here you can also pick the type, the leader (L), whether they have max imps and, for Omni units, their SP enhancements (SP).'
+        it: 'Tocca un\'unità (o ⇄) per cambiarla subito, un piedistallo vuoto per aggiungerne una. Sotto ogni unità scegli il tipo, le abilità SP e ✕ per toglierla. Con "Cambia leader" e "Cambia posizione" fai come nel gioco (anche l\'amico si può spostare): le unità si spostano anche nel campo.',
+        en: 'Tap a unit (or ⇄) to change it right away, an empty pedestal to add one. Under each unit pick the type, SP enhancements and ✕ to remove it. Use "Change Leader" and "Change Position" like in the game (the friend can be moved too): units also move on the battlefield.',
+        es: 'Toca una unidad (o ⇄) para cambiarla al momento, un pedestal vacío para añadir una. Debajo de cada unidad eliges el tipo, las mejoras SP y ✕ para quitarla. Con "Cambiar líder" y "Cambiar posición" haces como en el juego (también puedes mover al amigo): las unidades también se mueven en el campo.',
+        fr: 'Touchez une unité (ou ⇄) pour la changer tout de suite, un piédestal vide pour en ajouter une. Sous chaque unité, choisissez le type, les améliorations SP et ✕ pour la retirer. Avec "Changer de chef" et "Changer de place", faites comme dans le jeu (l\'ami aussi peut bouger) : les unités bougent aussi sur le terrain.',
+        'zh-CN': '点击单位（或⇄）立即更换，点击空台座添加单位。每个单位下方可选择类型、SP强化，按✕移除。用“更换队长”和“更换位置”像游戏里一样操作（好友也能移动）：单位在战场上也会移动。',
+        ja: 'ユニット（または⇄）をタップですぐ変更、空の台座で追加。各ユニットの下でタイプ・SP強化を選び、✕で外します。「リーダー変更」と「配置変更」はゲームと同じで（フレンドも移動可能）、戦場のユニットも移動します。'
     },
     back: { it: 'Indietro', en: 'Back', es: 'Atrás', fr: 'Retour', 'zh-CN': '返回', ja: '戻る' },
     prev: { it: 'Precedente', en: 'Previous', es: 'Anterior', fr: 'Précédent', 'zh-CN': '上一个', ja: '前へ' },
@@ -4861,7 +4873,7 @@ const TT = {
 const AT = {
     count: { it: 'La squadra ha {n} unità su 6: nel gioco conviene riempire tutti i posti.', en: 'The team has {n} of 6 units: in the game it is best to fill every slot.' },
     noLeader: { it: "Nessun leader: scegli un'unità con il tasto L. La sua abilità leader vale per tutta la squadra.", en: 'No leader: pick a unit with the L button. Its leader skill works for the whole team.' },
-    noFriend: { it: "Nessun amico: l'unità amica è sempre quella del posto 4 (fila in mezzo, a destra). Anche l'abilità leader dell'amico vale per tutta la squadra.", en: "No friend: the friend unit is always the one in slot 4 (middle row, right). The friend's leader skill also works for the whole team." },
+    noFriend: { it: 'Nessun amico: metti un\'unità nel posto dell\'amico (all\'inizio il posto 4; con "Cambia posizione" puoi spostarlo dove vuoi). Anche l\'abilità leader dell\'amico vale per tutta la squadra.', en: 'No friend: put a unit in the friend\'s spot (slot 4 at first; with "Change Position" you can move it anywhere). The friend\'s leader skill also works for the whole team.', es: 'Sin amigo: pon una unidad en el puesto del amigo (al principio el puesto 4; con "Cambiar posición" puedes moverlo donde quieras). La habilidad de líder del amigo también vale para todo el equipo.', fr: 'Pas d\'ami : mettez une unité à la place de l\'ami (la place 4 au début ; avec "Changer de place" vous pouvez la déplacer). La compétence de chef de l\'ami compte aussi pour toute l\'équipe.', 'zh-CN': '没有好友：在好友的位置放一个单位（一开始是4号位；用“更换位置”可以移到任何位置）。好友的队长技能也对全队有效。', ja: 'フレンドなし：フレンドの位置にユニットを置いてください（最初は4番。「配置変更」で好きな位置に動かせます）。フレンドのリーダースキルもチーム全体に有効です。' },
     leaderSkill: { it: 'Abilità leader di {name}:', en: '{name} leader skill:', es: 'Habilidad de líder de {name}:', fr: 'Compétence de chef de {name} :', 'zh-CN': '{name} 的队长技能：', ja: '{name}のリーダースキル：' },
     friendSkill: { it: "Abilità leader dell'amico {name}:", en: 'Friend {name} leader skill:', es: 'Habilidad de líder del amigo {name}:', fr: "Compétence de chef de l'ami {name} :", 'zh-CN': '好友 {name} 的队长技能：', ja: 'フレンド{name}のリーダースキル：' },
     elements: { it: 'Elementi: {list}.', en: 'Elements: {list}.' },
@@ -5448,10 +5460,13 @@ function teamToUrl() {
     return location.pathname + (parts.length ? '?' + parts.join('&') : '');
 }
 
-// l'amico è sempre l'unità del posto 4 (fila in mezzo, a destra), come nel gioco
+// l'amico è un'unità della squadra (all'inizio quella del posto 4); con "Cambia posizione" può andare in qualsiasi posto.
+// Se il suo posto resta vuoto non c'è amico, ma il posto si ricorda (team.friendSpot): la prossima unità messa lì è l'amico.
+// L'amico non può essere anche il leader.
 function fixFriend() {
-    team.friend = team.slots[FRIEND_SLOT] ? FRIEND_SLOT : -1;
-    if (team.leader === FRIEND_SLOT) team.leader = -1;
+    if (team.friend >= 0 && !team.slots[team.friend]) { team.friendSpot = team.friend; team.friend = -1; }
+    if (team.friend >= 0) team.friendSpot = team.friend;
+    if (team.leader >= 0 && team.leader === team.friend) team.leader = -1;
 }
 
 // l'ultima squadra resta salvata su questo dispositivo: riaprendo la pagina (senza un link di squadra) si ritrova
@@ -5478,7 +5493,7 @@ function teamFromUrl() {
     team.slots.forEach((s, i) => spFromUrl(s, sp[i]));
     const l = parseInt(p.get('l'), 10), f = parseInt(p.get('f'), 10);
     team.leader = l >= 1 && l <= 6 && team.slots[l - 1] ? l - 1 : -1;
-    if (team.leader === FRIEND_SLOT) team.leader = -1;
+    team.friend = f >= 1 && f <= 6 && team.slots[f - 1] ? f - 1 : -1;
     fixFriend();
     team.imp = p.get('imp') === '1';
     const bg = p.get('bg');
@@ -5901,6 +5916,10 @@ async function loadWebpSequence(src) {
 // i video (webm) vanno alla velocità scelta; le immagini animate (.webp, iPhone) non si possono accelerare
 function applySpeedTo(el) {
     if (!el || el.tagName !== 'VIDEO') return;
+    if (el.dataset.speed1) {               // animazioni di "Gestisci squadra": sempre a velocità 1
+        try { el.defaultPlaybackRate = 1; el.playbackRate = 1; } catch (err) { /* niente */ }
+        return;
+    }
     try { el.defaultPlaybackRate = speed; el.playbackRate = speed; } catch (err) { /* niente */ }
 }
 function setSpeed(v) {
@@ -6029,6 +6048,9 @@ function measureMedia(media) {
         w: m.w, h: m.h,
         gx: found ? 0.5 - parseFloat(m.charX) / 100 : (outside ? OUTSIDE_GROUND_X : 0.5),
         gy: found ? 0.5 - parseFloat(m.charY) / 100 : (outside ? OUTSIDE_GROUND_Y : 0.9),
+        // centro dell'ombra (o dei piedi): dove l'unità sta sul piedistallo dell'elenco della squadra
+        sx: found && m.standX != null ? m.standX : null,
+        sy: found && m.standY != null ? m.standY : null,
         up: found ? parseFloat(m.charUp) || m.h * 0.4 : m.h * 0.25,
         side: found ? parseFloat(m.charSide) || m.w * 0.15 : m.w * 0.08
     };
@@ -7009,7 +7031,7 @@ function renderCards() {
                     <span class="bc-namebg spr"></span>
                     <span class="bc-name notranslate">${esc(unitName(u))}</span>
                     <span class="bc-hpnum notranslate">${st.hp}/${st.hp}</span>
-                    <span class="bc-hp spr"><span class="bc-empty spr"></span><span class="bc-fill-wrap is-hpbar" style="--p:1"><span class="bc-fill spr is-hp"></span></span></span>
+                    <span class="bc-hp spr"><span class="bc-empty spr"></span><span class="bc-fill-wrap is-hpbar" style="--p:1"><span class="bc-fill spr is-hp"></span></span><span class="bc-fill-wrap is-shieldbar" style="--p:0"><span class="bc-fill spr is-shield"></span></span></span>
                     <span class="bc-bblabel spr"></span>
                     <span class="bc-bb spr"><span class="bc-empty spr"></span><span class="bc-fill-wrap is-bb" style="--p:0"><span class="bc-fill spr is-bb"></span></span><span class="bc-fill-wrap is-sbb" style="--p:0"><span class="bc-fill spr is-sbb"></span></span></span>
                 </span>
@@ -7039,6 +7061,11 @@ function updateCardHp(i) {
     card.querySelector('.bc-fill-wrap.is-hpbar').style.setProperty('--p', p.toFixed(3));
     card.classList.toggle('is-mid', p > 0 && a.hp < a.maxHp);
     card.classList.toggle('is-low', p > 0 && p < 0.25);
+    // scudo: seconda barra della vita, viola, sopra quella verde (si accorcia quando prende i colpi)
+    const sh = !a.dead && a.shield && a.shield.hp > 0 ? a.shield : null;
+    const bar = card.querySelector('.bc-fill-wrap.is-shieldbar');
+    if (bar) bar.style.setProperty('--p', sh ? Math.min(1, sh.hp / Math.max(1, sh.max)).toFixed(3) : '0');
+    card.classList.toggle('has-shield', !!sh);
 }
 
 function cardOf(i) {
@@ -7156,34 +7183,281 @@ function spBtn(slot, u) {
     return `<button type="button" class="tbtn te-sp notranslate${used || slot.op ? ' is-set' : ''}" data-act="sp" title="${esc(tx(SP_T.button))}" aria-label="${esc(tx(SP_T.button))}">SP${used ? `<small>${used}</small>` : ''}</button>`;
 }
 
+/* ---------- GESTISCI SQUADRA: come la schermata "Manage Squad" del gioco ----------
+   Le 5 unità tue stanno a X (2 in alto, 1 al centro, 2 in basso), ognuna sul suo piedistallo
+   (img/Battle img/unit_table.png) con l'animazione idle: il centro della sua ombra al centro del cerchio in mezzo.
+   Sotto ogni piedistallo il riquadro con Lv., HP, COSTO, ATK, DEF, REC, l'elemento e i comandi. Il posto 4 sta a parte (a destra su PC).
+   I posti corrispondono alla formazione in battaglia:
+     in alto a sinistra = posto 1 (fila dietro)     in alto a destra = posto 2 (fila dietro)
+     al centro          = posto 3 (fila in mezzo)   a parte          = posto 4 (fila in mezzo, a destra)
+     in basso a sinistra = posto 5 (fila davanti)   in basso a destra = posto 6 (fila davanti)
+   L'amico (scritta AMICO) e il leader (scritta LEADER) possono stare in qualsiasi posto.
+   "Cambia posizione": tocchi un'unità e poi il posto dove metterla: le due si scambiano anche nel campo e nei riquadri. */
+// PC: posizioni nella schermata (frazioni di larghezza e altezza). Le 5 a X stanno nel 64% a sinistra, il posto 4 a destra.
+// bx = riquadro spostato verso l'esterno (in --k), per lasciar vedere l'unità al centro.
+// Telefono: i 6 posti diventano una griglia 2 x 3 (come le file del campo), senza niente sovrapposto.
+const SQUAD_SPOTS = [
+    { i: 0, x: 0.16, y: 0.265, bx: -2.5 }, { i: 1, x: 0.48, y: 0.265, bx: 2.5 },
+    { i: 2, x: 0.32, y: 0.52, bx: 0 }, { i: 3, x: 0.82, y: 0.52, bx: 0 },
+    { i: 4, x: 0.16, y: 0.784, bx: -2.5 }, { i: 5, x: 0.48, y: 0.784, bx: 2.5 }
+];
+const TABLE_IMG = { w: 194, h: 104, cx: 96, cy: 37.5 };   // immagine del piedistallo e centro del cerchio in mezzo (px)
+const TABLE_HEADROOM = 0.95;              // spazio sopra il piedistallo per l'unità (x la larghezza del piedistallo)
+const OUTSIDE_SHADOW_UP = 0.015;          // file di un altro sito (pixel non leggibili): centro dell'ombra un po' sopra il punto a terra
+const SQ_T = {
+    leaderBtn: { it: 'Cambia leader', en: 'Change Leader', es: 'Cambiar líder', fr: 'Changer de chef', 'zh-CN': '更换队长', ja: 'リーダー変更' },
+    swapBtn: { it: 'Cambia posizione', en: 'Change Position', es: 'Cambiar posición', fr: 'Changer de place', 'zh-CN': '更换位置', ja: '配置変更' },
+    done: { it: 'Fatto', en: 'Done', es: 'Listo', fr: 'Terminé', 'zh-CN': '完成', ja: '完了' },
+    cost: { it: 'COSTO', en: 'COST', es: 'COSTE', fr: 'COÛT', 'zh-CN': '消耗', ja: 'コスト' },
+    leaderTag: { it: 'LEADER', en: 'LEADER', es: 'LÍDER', fr: 'CHEF', 'zh-CN': '队长', ja: 'リーダー' },
+    friendTag: { it: 'AMICO', en: 'FRIEND', es: 'AMIGO', fr: 'AMI', 'zh-CN': '好友', ja: 'フレンド' },
+    friendTitle: { it: 'Posto 4 (fila in mezzo, a destra)', en: 'Slot 4 (middle row, right)', es: 'Puesto 4 (fila central, derecha)', fr: 'Place 4 (rangée du milieu, à droite)', 'zh-CN': '4号位（中排右侧）', ja: '4番（中列・右）' },
+    friendBtn: { it: 'Cambia amico', en: 'Change Friend', es: 'Cambiar amigo', fr: 'Changer d\'ami', 'zh-CN': '更换好友', ja: 'フレンド変更' },
+    hintFriend: { it: 'Tocca l\'unità che vuoi come amico', en: 'Tap the unit you want as friend', es: 'Toca la unidad que quieres como amigo', fr: 'Touchez l\'unité à mettre en ami', 'zh-CN': '点击要设为好友的单位', ja: 'フレンドにするユニットをタップ' },
+    notBoth: { it: 'L\'amico non può essere anche il leader', en: 'The friend can\'t also be the leader', es: 'El amigo no puede ser también el líder', fr: 'L\'ami ne peut pas être aussi le chef', 'zh-CN': '好友不能同时担任队长', ja: 'フレンドはリーダーにできません' },
+    hintLeader: { it: 'Tocca l\'unità che vuoi come leader', en: 'Tap the unit you want as leader', es: 'Toca la unidad que quieres como líder', fr: 'Touchez l\'unité à mettre en chef', 'zh-CN': '点击要设为队长的单位', ja: 'リーダーにするユニットをタップ' },
+    hintSwap: { it: 'Tocca un\'unità, poi il posto dove vuoi spostarla', en: 'Tap a unit, then the spot where you want to move it', es: 'Toca una unidad y luego el puesto adonde moverla', fr: 'Touchez une unité, puis la place où la mettre', 'zh-CN': '先点单位，再点要移动到的位置', ja: 'ユニットをタップし、移動先をタップ' },
+    hintSwap2: { it: 'Ora tocca il posto dove metterla', en: 'Now tap the spot where to put it', es: 'Ahora toca el puesto donde ponerla', fr: 'Touchez maintenant la place voulue', 'zh-CN': '现在点击目标位置', ja: '移動先をタップしてください' },
+    busy: { it: 'Aspetta che finiscano gli attacchi', en: 'Wait for the attacks to end', es: 'Espera a que terminen los ataques', fr: 'Attendez la fin des attaques', 'zh-CN': '请等待攻击结束', ja: '攻撃が終わるまでお待ちください' },
+    ls: { it: 'Leader Skill', en: 'Leader Skill', es: 'Habilidad de líder', fr: 'Compétence de chef', 'zh-CN': '队长技能', ja: 'リーダースキル' },
+    noLeader: { it: 'Nessun leader: tocca "Cambia leader"', en: 'No leader: tap "Change Leader"', es: 'Sin líder: toca "Cambiar líder"', fr: 'Pas de chef : touchez "Changer de chef"', 'zh-CN': '没有队长：点击“更换队长”', ja: 'リーダーなし：「リーダー変更」をタップ' },
+    tapHint: { it: 'Tocca un\'unità (o ⇄) per cambiarla subito, un piedistallo vuoto per aggiungerne una. Sotto ogni unità: tipo, abilità SP e ✕ per toglierla.', en: 'Tap a unit (or ⇄) to change it right away, an empty pedestal to add one. Under each unit: type, SP enhancements and ✕ to remove it.', es: 'Toca una unidad (o ⇄) para cambiarla al momento, un pedestal vacío para añadir una. Debajo de cada unidad: tipo, mejoras SP y ✕ para quitarla.', fr: 'Touchez une unité (ou ⇄) pour la changer tout de suite, un piédestal vide pour en ajouter une. Sous chaque unité : type, améliorations SP et ✕ pour la retirer.', 'zh-CN': '点击单位（或⇄）立即更换，点击空台座添加单位。每个单位下方：类型、SP强化和✕移除。', ja: 'ユニット（または⇄）をタップですぐ変更、空の台座で追加。各ユニットの下：タイプ・SP強化・✕で外す。' }
+};
+let squadMode = '';         // '' | 'leader' | 'swap'
+let squadPick = -1;         // "Cambia posizione": unità toccata per prima
+let squadMsg = '';          // messaggio sopra la schermata (es. "aspetta che finiscano gli attacchi")
+const tableIdle = new Map();              // animazioni idle già pronte: non ripartono a ogni modifica
+let squadResize = null;
+
+function tableIdleOf(u, n) {
+    const key = u.id + '#' + (n || 0);
+    let media = tableIdle.get(key);
+    if (!media) {
+        media = createMedia(idleSrc(u), { loop: true, cls: 'te-idle', fallback: u.image || '' });
+        // sempre a velocità 1, anche se la battaglia è a x2 o x3 (anche dopo aver ricaricato la pagina)
+        if (media.video) {
+            media.el.dataset.speed1 = '1';
+            applySpeedTo(media.el);
+        }
+        media.ready.then(() => { if (media.el.isConnected) sizeOnTable(media, media.tableW || 0); });
+        tableIdle.set(key, media);
+    }
+    return media;
+}
+
+// l'unità in piedi sul piedistallo (largo W px): il centro della sua OMBRA al centro del cerchio in mezzo
+function sizeOnTable(media, W) {
+    const el = media.el;
+    media.tableW = W;
+    if (!media.m || !W) { el.style.visibility = 'hidden'; return; }
+    const r = W / TABLE_IMG.w;
+    let k;
+    if (media.icon) k = (W * 0.62) / Math.max(media.m.w, media.m.h);
+    else {
+        k = media.scale * r;                                        // grandezza del gioco rispetto al piedistallo
+        const tall = media.m.up * k, wide = media.m.side * 2 * k;
+        const maxUp = W * TABLE_HEADROOM + TABLE_IMG.cy * r, maxSide = W * 1.25;
+        if (tall > maxUp) k *= maxUp / tall;                          // unità molto grandi: un po' più piccole
+        if (wide > maxSide) k *= maxSide / wide;
+    }
+    const w = media.m.w * k, h = media.m.h * k;
+    // punto da mettere sul centro del cerchio: centro dell'ombra (misurato sul file), altrimenti il punto a terra
+    const ax = media.icon ? 0.5 : media.m.sx != null ? media.m.sx : media.m.gx;
+    const ay = media.icon ? 1 : media.m.sy != null ? media.m.sy : media.m.gy - OUTSIDE_SHADOW_UP;
+    el.style.width = `${w.toFixed(1)}px`;
+    el.style.height = `${h.toFixed(1)}px`;
+    el.style.left = `${(-ax * w).toFixed(1)}px`;
+    el.style.top = `${(-ay * h).toFixed(1)}px`;
+    el.style.visibility = '';
+}
+
+// statistiche del riquadro: quelle finali (con leader skill, extra skill, BB...) se c'è la battaglia
+function squadStats(i, slot, u) {
+    return actors[i] ? unitFinal(i).final : unitStats(u, slot.type, slot);
+}
+function squadBox(i, slot, u) {
+    const st = squadStats(i, slot, u);
+    const cost = num((battle[u.id] || {}).cost);
+    const el = Math.max(0, ELEMENTS.indexOf(elementKey(u)));
+    const n = v => String(Math.round(v));
+    const types = availableTypes(u).map(t => `<option value="${t}"${t === slot.type ? ' selected' : ''}>${TYPE_LABELS[t]}</option>`).join('');
+    return `<span class="sq-box">
+            <span class="spr sq-elem" style="--i:${el}"></span>
+            <span class="sq-r"><i>Lv.</i><b>MAX</b><i>HP</i><b data-k="hp">${n(st.hp)}</b><i class="sq-c">${esc(tx(SQ_T.cost))}</i><b>${cost}</b></span>
+            <span class="sq-r"><i>ATK</i><b data-k="atk">${n(st.atk)}</b><i>DEF</i><b data-k="def">${n(st.def)}</b><i>REC</i><b data-k="rec">${n(st.rec)}</b></span>
+            <span class="sq-tools">
+                <button type="button" class="sq-tb notranslate" data-act="pick" title="${esc(tx(TT.change))}" aria-label="${esc(tx(TT.change))}">&#8644;</button>
+                <select class="sq-type notranslate" data-act="type" aria-label="${esc(tx(TT.type))}">${types}</select>
+                ${spBtn(slot, u).replace('class="tbtn te-sp', 'class="sq-tb te-sp')}
+                <button type="button" class="sq-tb is-x notranslate" data-act="remove" title="${esc(tx(TT.remove))}" aria-label="${esc(tx(TT.remove))}">&#10005;</button>
+            </span>
+        </span>`;
+}
+// un posto: piedistallo, unità, riquadro (o "+" se è vuoto)
+function squadSpot(sp) {
+    const i = sp.i;
+    const slot = team.slots[i];
+    const u = slot && unitById.get(slot.id);
+    const cls = ['sq-spot', u ? '' : 'is-empty', squadPick === i ? 'is-pick' : '',
+        squadMode === 'swap' ? 'can-swap' : '',
+        squadMode === 'leader' && u && i !== team.friend ? 'can-lead' : '',
+        squadMode === 'friend' && u && i !== team.leader ? 'can-lead' : ''].filter(Boolean).join(' ');
+    const tag = !u ? '' : team.leader === i ? `<span class="sq-tag">${esc(tx(SQ_T.leaderTag))}</span>`
+        : team.friend === i ? `<span class="sq-tag is-friend">${esc(tx(SQ_T.friendTag))}</span>` : '';
+    return `<div class="${cls}" data-slot="${i}" style="--x:${sp.x};--y:${sp.y};--bx:${sp.bx}" title="${esc(u ? unitName(u) : tx(TT.add))}">
+            <span class="sq-anchor">
+                <span class="sq-table"></span>
+                ${u ? '<span class="sq-unit"></span>' : `<span class="sq-plus">+</span>`}
+                ${tag}
+                ${u ? squadBox(i, slot, u) : ''}
+            </span>
+            <span class="sq-num notranslate">${i + 1}</span>
+        </div>`;
+}
+
+function battleBusyNow() {
+    return phase !== 'player' || freeze.on || actors.some(a => a && a.busy);
+}
+
+// scambia due posti (le unità tengono vita, barra BB, effetti...): cambiano anche nel campo e nei riquadri della battaglia.
+// Il leader e l'amico vanno con la loro unità.
+function swapSlots(a, b) {
+    if (a === b) return;
+    [team.slots[a], team.slots[b]] = [team.slots[b], team.slots[a]];
+    [actors[a], actors[b]] = [actors[b], actors[a]];
+    const A = acted.has(a), B = acted.has(b);
+    acted.delete(a); acted.delete(b);
+    if (A) acted.add(b);
+    if (B) acted.add(a);
+    const fix = k => (k === a ? b : k === b ? a : k);
+    team.leader = fix(team.leader);
+    team.friend = fix(team.friend);
+    if (team.friendSpot != null) team.friendSpot = fix(team.friendSpot);
+    actors.forEach(x => { if (x && x.buffs) x.buffs.forEach(bf => { if (bf.from != null) bf.from = fix(bf.from); }); });
+    if (spOpen === a || spOpen === b) closeSpDialog();
+}
+
+function squadTap(i) {
+    squadMsg = '';
+    const u = team.slots[i] && unitById.get(team.slots[i].id);
+    if (squadMode === 'leader' || squadMode === 'friend') {
+        if (!u) return;
+        const other = squadMode === 'leader' ? team.friend : team.leader;
+        if (i === other) { squadMsg = tx(SQ_T.notBoth); renderEditor(); return; }
+        if (squadMode === 'leader') team.leader = i;
+        else team.friend = i;
+        squadMode = '';
+        renderAll();
+        return;
+    }
+    if (squadMode === 'swap') {
+        if (squadPick < 0) { if (u) squadPick = i; renderEditor(); return; }
+        if (squadPick === i) { squadPick = -1; renderEditor(); return; }
+        if (battleBusyNow()) { squadMsg = tx(SQ_T.busy); renderEditor(); return; }
+        swapSlots(squadPick, i);
+        squadPick = -1;
+        renderAll();
+        return;
+    }
+    // tocco normale: si cambia subito l'unità (o si aggiunge, se il posto è vuoto)
+    openPicker(i);
+}
+
+function squadButton(which) {
+    squadMsg = '';
+    squadPick = -1;
+    squadMode = squadMode === which ? '' : which;
+    renderEditor();
+}
+
 function renderEditor() {
     const box = $('teamEditor');
-    box.innerHTML = team.slots.map((slot, i) => {
-        const u = slot && unitById.get(slot.id);
-        if (!u) {
-            return `<div class="te-row is-empty" data-slot="${i}"><span class="te-num">${i + 1}</span>
-                <button type="button" class="te-add notranslate" data-act="pick">${esc(tx(TT.add))}</button></div>`;
-        }
-        const st = unitStats(u, slot.type, slot);
-        const statsHtml = actors[i] ? statLine(i) : `<span>HP <b>${fmt(st.hp)}</b></span><span>ATK <b>${fmt(st.atk)}</b></span><span>DEF <b>${fmt(st.def)}</b></span><span>REC <b>${fmt(st.rec)}</b></span>`;
-        const types = availableTypes(u).map(t => `<option value="${t}"${t === slot.type ? ' selected' : ''}>${TYPE_LABELS[t]}</option>`).join('');
-        return `<div class="te-row" data-slot="${i}">
-            <span class="te-num">${i + 1}</span>
-            <img class="te-thumb" src="${esc(u.image || '')}" alt="" loading="lazy" draggable="false">
-            <span class="te-main">
-                <span class="te-name notranslate">${esc(unitName(u))}</span>
-                <span class="te-stats notranslate">${statsHtml}</span>
-            </span>
-            <span class="te-tools">
-                <select class="te-type notranslate" data-act="type" aria-label="${esc(tx(TT.type))}">${types}</select>
-                ${spBtn(slot, u)}
-                <button type="button" class="tbtn${i === team.leader ? ' active' : ''}" data-act="leader" title="${esc(tx(TT.leader))}"${i === FRIEND_SLOT ? ' disabled' : ''}>L</button>
-                <button type="button" class="tbtn${i === team.friend ? ' active' : ''}" data-act="friend" title="${esc(tx(TT.friend))}" disabled>F</button>
-                <button type="button" class="tbtn notranslate" data-act="pick" title="${esc(tx(TT.change))}" aria-label="${esc(tx(TT.change))}">&#8644;</button>
-                <button type="button" class="tbtn notranslate" data-act="remove" title="${esc(tx(TT.remove))}" aria-label="${esc(tx(TT.remove))}">&#10005;</button>
-            </span>
+    const cost = team.slots.reduce((t, s) => t + (s ? num((battle[s.id] || {}).cost) : 0), 0);
+    const hint = squadMsg || (squadMode === 'leader' ? tx(SQ_T.hintLeader) : squadMode === 'friend' ? tx(SQ_T.hintFriend)
+        : squadMode === 'swap' ? tx(squadPick >= 0 ? SQ_T.hintSwap2 : SQ_T.hintSwap) : '');
+    // leader skill in basso (come nel gioco)
+    const lead = team.leader >= 0 && team.slots[team.leader] ? unitById.get(team.slots[team.leader].id) : null;
+    const lsName = lead ? skillName(lead, 'ls') : '';
+    const lsDesc = lead ? skillDesc(lead, 'ls') : null;
+    const ls = `<div class="sq-ls">
+            <span class="sq-lspill notranslate">${esc(tx(SQ_T.ls))}</span>
+            <b class="sq-lsname notranslate">${esc(lead ? (lsName || '—') : tx(SQ_T.noLeader))}</b>
+            ${lsDesc && lsDesc.text ? `<p class="sq-lsdesc${lsDesc.localized || lang() === 'en' ? ' notranslate' : ''}">${esc(lsDesc.text)}</p>` : ''}
         </div>`;
-    }).join('');
+    box.innerHTML = `<div class="sq">
+            <div class="sq-head">
+                <span class="sq-cost notranslate"><i>${esc(tx(SQ_T.cost))}</i><b>${cost}</b></span>
+                <span class="sq-btns">
+                    <button type="button" class="sq-btn notranslate${squadMode === 'leader' ? ' is-on' : ''}" data-sq="leader">${esc(squadMode === 'leader' ? tx(SQ_T.done) : tx(SQ_T.leaderBtn))}</button>
+                    <button type="button" class="sq-btn notranslate${squadMode === 'swap' ? ' is-on' : ''}" data-sq="swap">${esc(squadMode === 'swap' ? tx(SQ_T.done) : tx(SQ_T.swapBtn))}</button>
+                </span>
+            </div>
+            ${hint ? `<div class="sq-hint notranslate${squadMsg ? ' is-warn' : ''}">${esc(hint)}</div>` : ''}
+            <div class="sq-field${squadMode ? ' mode-' + squadMode : ''}">
+                <span class="sq-ftitle notranslate">${esc(tx(SQ_T.friendTitle))}</span>
+                ${SQUAD_SPOTS.map(squadSpot).join('')}
+            </div>
+            ${ls}
+            <p class="sq-taphint ${txClass(SQ_T.tapHint)}">${esc(tx(SQ_T.tapHint))}</p>
+        </div>`;
+    // animazioni idle sui piedistalli (le stesse di prima: continuano senza ripartire)
+    const seen = {};
+    box.querySelectorAll('.sq-spot[data-slot]').forEach(spot => {
+        const slot = team.slots[+spot.dataset.slot];
+        const u = slot && unitById.get(slot.id);
+        const holder = spot.querySelector('.sq-unit');
+        if (!u || !holder) return;
+        seen[u.id] = (seen[u.id] || 0) + 1;
+        const media = tableIdleOf(u, seen[u.id] - 1);
+        holder.appendChild(media.el);
+        if (media.video) media.el.play().catch(() => { });
+    });
+    sizeSquadIdles();
+    fitSquadBoxes();
+    // le schermate cambiano grandezza (finestra, telefono girato, finestra "Cambio unità" aperta): si rimettono a posto
+    if (window.ResizeObserver) {
+        if (!squadResize) squadResize = new ResizeObserver(() => { sizeSquadIdles(); fitSquadBoxes(); });
+        squadResize.disconnect();
+        box.querySelectorAll('.sq-field').forEach(s => squadResize.observe(s));
+    }
+}
+
+// grandezza delle unità: quella del loro piedistallo (uguale per la squadra e per l'amico)
+function sizeSquadIdles() {
+    document.querySelectorAll('#teamEditor .sq-spot').forEach(spot => {
+        const table = spot.querySelector('.sq-table');
+        const el = spot.querySelector('.sq-unit .te-idle');
+        if (!table || !el) return;
+        const media = [...tableIdle.values()].find(m => m.el === el);
+        if (media) sizeOnTable(media, table.getBoundingClientRect().width);
+    });
+}
+
+// numeri sempre dentro il riquadro: se una riga è troppo lunga (es. 5-6 cifre) le scritte diventano un po' più piccole
+function fitSquadBoxes() {
+    document.querySelectorAll('#teamEditor .sq-box').forEach(box => {
+        box.style.fontSize = '';
+        const rows = box.querySelectorAll('.sq-r');
+        let worst = 1;
+        rows.forEach(r => { if (r.clientWidth) worst = Math.max(worst, r.scrollWidth / r.clientWidth); });
+        if (worst > 1.001) {
+            const fs = parseFloat(getComputedStyle(box).fontSize) || 12;
+            box.style.fontSize = `${(fs / worst * 0.97).toFixed(2)}px`;
+        }
+    });
+}
+
+// statistiche dal vivo nei riquadri (durante la battaglia)
+function updateSquadStats() {
+    document.querySelectorAll('#teamEditor .sq-spot[data-slot]').forEach(spot => {
+        const j = +spot.dataset.slot;
+        const slot = team.slots[j];
+        const u = slot && unitById.get(slot.id);
+        if (!u || !actors[j]) return;
+        const st = squadStats(j, slot, u);
+        spot.querySelectorAll('b[data-k]').forEach(b => { b.textContent = String(Math.round(st[b.dataset.k])); });
+    });
+    fitSquadBoxes();
 }
 
 function renderTotals() {
@@ -7413,7 +7687,7 @@ const BLT = {
     turn: { it: '{n} turno', en: '{n} turn', es: '{n} turno', fr: '{n} tour', 'zh-CN': '{n}回合', ja: '{n}ターン' },
     turns: { it: '{n} turni', en: '{n} turns', es: '{n} turnos', fr: '{n} tours', 'zh-CN': '{n}回合', ja: '{n}ターン' },
     guard: { it: 'In difesa (GUARD): metà danni', en: 'Guarding (GUARD): half damage', es: 'En guardia (GUARD): mitad de daño', fr: 'En garde (GUARD) : moitié des dégâts', 'zh-CN': '防御中（GUARD）：伤害减半', ja: 'ガード中（GUARD）：ダメージ半減' },
-    barrier: { it: 'Barriera {v}', en: 'Barrier {v}', es: 'Barrera {v}', fr: 'Barrière {v}', 'zh-CN': '护盾 {v}', ja: 'バリア {v}' },
+    barrier: { it: 'Scudo {v}', en: 'Barrier {v}', es: 'Escudo {v}', fr: 'Bouclier {v}', 'zh-CN': '护盾 {v}', ja: 'バリア {v}' },
     vspark: { it: 'Danni Spark subiti +{v}%', en: 'Spark damage taken +{v}%', es: 'Daño Spark recibido +{v}%', fr: 'Dégâts Spark subis +{v} %', 'zh-CN': '受到的Spark伤害 +{v}%', ja: '被スパークダメージ +{v}%' },
     vcrit: { it: 'Danni critici subiti +{v}%', en: 'Critical damage taken +{v}%', es: 'Daño crítico recibido +{v}%', fr: 'Dégâts critiques subis +{v} %', 'zh-CN': '受到的暴击伤害 +{v}%', ja: '被クリティカルダメージ +{v}%' },
     velem: { it: 'Danni elementali subiti +{v}%', en: 'Elemental damage taken +{v}%', es: 'Daño elemental recibido +{v}%', fr: 'Dégâts élémentaires subis +{v} %', 'zh-CN': '受到的属性伤害 +{v}%', ja: '被属性ダメージ +{v}%' },
@@ -7656,6 +7930,8 @@ function choose(id) {
     if (!u || pickSlot < 0) return;
     const prev = team.slots[pickSlot];
     team.slots[pickSlot] = { id, type: prev && availableTypes(u).includes(prev.type) ? prev.type : defaultType(u) };
+    const spot = team.friendSpot != null && team.friendSpot >= 0 ? team.friendSpot : FRIEND_SLOT;
+    if (team.friend < 0 && pickSlot === spot && team.leader !== pickSlot) team.friend = pickSlot;
     closePicker();
     renderAll();
 }
@@ -7765,6 +8041,11 @@ function initEvents() {
     });
     // elenco della squadra: cambia, togli, leader, amico
     $('teamEditor').addEventListener('click', e => {
+        // Gestisci squadra: bottoni "Cambia leader" / "Cambia posizione" e tocchi sulle unità
+        const sq = e.target.closest('[data-sq]');
+        if (sq) { squadButton(sq.dataset.sq); return; }
+        const spot = e.target.closest('.sq-spot[data-slot]');
+        if (spot && !e.target.closest('[data-act], select, .sq-tools')) { squadTap(+spot.dataset.slot); return; }
         const btn = e.target.closest('[data-act]');
         const row = e.target.closest('[data-slot]');
         if (!btn || !row || btn.dataset.act === 'type') return;
@@ -7775,12 +8056,13 @@ function initEvents() {
         if (act === 'remove') {
             team.slots[i] = null;
             if (team.leader === i) team.leader = -1;
-            if (team.friend === i) team.friend = -1;
+            if (team.friend === i) { team.friend = -1; team.friendSpot = i; }     // il posto dell'amico si ricorda
         } else if (act === 'leader') {
-            if (i === FRIEND_SLOT) return;          // il posto 4 è dell'amico
+            if (i === team.friend) return;          // l'amico non può essere anche il leader
             team.leader = team.leader === i ? -1 : i;
         } else if (act === 'friend') {
-            return;                                 // l'amico è sempre il posto 4
+            if (i === team.leader) return;
+            team.friend = team.friend === i ? -1 : i;
         }
         renderAll();
     });
@@ -7883,6 +8165,7 @@ function initEvents() {
     $('clearBtn').addEventListener('click', () => {
         team.slots = [null, null, null, null, null, null];
         team.leader = team.friend = -1;
+        team.friendSpot = -1;
         renderAll();
     });
     $('linkBtn').addEventListener('click', async () => {
