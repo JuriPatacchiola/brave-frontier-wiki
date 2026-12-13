@@ -22,29 +22,43 @@ body {
 }
 
 /* --- BARRA DI SCORRIMENTO (stessa grafica della lista unità) --- */
+/* come la barra del gioco: sottile, binario scuro incavato, parte che scorre d'oro */
 ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 7px;
+    height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-    background: #1a1a1a;
+    background: linear-gradient(90deg, #373733 0%, #2b2a23 28%, #201f17 52%, #27261d 74%, #323128 100%);
+    border-radius: 2px;
+}
+
+::-webkit-scrollbar-track:horizontal {
+    background: linear-gradient(180deg, #373733 0%, #2b2a23 28%, #201f17 52%, #27261d 74%, #323128 100%);
 }
 
 ::-webkit-scrollbar-thumb {
-    background: #d4af37;
-    border-radius: 5px;
+    background: linear-gradient(90deg, #cfae4c 0%, #e2c86e 16%, #d3af46 36%, #c49f33 54%, #b8922a 70%, #9d7b1e 85%, #6f5311 100%);
+    border-radius: 2px;
+}
+
+::-webkit-scrollbar-thumb:horizontal {
+    background: linear-gradient(180deg, #cfae4c 0%, #e2c86e 16%, #d3af46 36%, #c49f33 54%, #b8922a 70%, #9d7b1e 85%, #6f5311 100%);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: #e6c35a;
+    background: linear-gradient(90deg, #e9c95e 0%, #fbe38f 16%, #efcc5a 36%, #e0b73f 54%, #d4a932 70%, #b98f22 85%, #8a6614 100%);
+}
+
+::-webkit-scrollbar-corner {
+    background: transparent;
 }
 
 /* Firefox (non supporta ::-webkit-scrollbar) */
 @supports not selector(::-webkit-scrollbar) {
     .story-content {
         scrollbar-width: thin;
-        scrollbar-color: #d4af37 #1a1a1a;
+        scrollbar-color: #c49f33 #26251d;
     }
 }
 

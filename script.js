@@ -593,12 +593,13 @@
     'use strict';
     if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
 
+    // come la barra del gioco: binario scuro incavato e parte che scorre d'oro, sottile
     const BAR = {
-        width: 10,               // larghezza in pixel
-        minThumb: 30,            // altezza minima della parte dorata
-        track: '#1a1a1a',        // colore del binario
-        thumb: '#d4af37',        // colore della parte dorata
-        thumbHover: '#e8c55a',   // colore quando ci passi sopra
+        width: 7,                // larghezza in pixel
+        minThumb: 30,            // altezza minima della parte che scorre
+        track: 'linear-gradient(90deg, #373733 0%, #2b2a23 28%, #201f17 52%, #27261d 74%, #323128 100%)',      // binario (più chiaro ai bordi: sembra incavato)
+        thumb: 'linear-gradient(90deg, #cfae4c 0%, #e2c86e 16%, #d3af46 36%, #c49f33 54%, #b8922a 70%, #9d7b1e 85%, #6f5311 100%)',      // parte che scorre: oro (luce a sinistra, ombra a destra)
+        thumbHover: 'linear-gradient(90deg, #e9c95e 0%, #fbe38f 16%, #efcc5a 36%, #e0b73f 54%, #d4a932 70%, #b98f22 85%, #8a6614 100%)', // quando ci passi sopra: un po' più chiara
         minArea: 150             // le zone che scorrono più basse di così tengono la barra del browser
     };
 
@@ -607,10 +608,10 @@
     style.textContent = `
         .cs-hide { scrollbar-width: none !important; }
         .cs-hide::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
-        .cs-track { position: fixed; width: ${BAR.width}px; background: ${BAR.track}; z-index: 999;
+        .cs-track { position: fixed; width: ${BAR.width}px; background: ${BAR.track}; z-index: 999; border-radius: 2px;
                     box-sizing: border-box; display: none; user-select: none; -webkit-user-select: none; touch-action: none; }
-        .cs-thumb { position: absolute; left: 0; right: 0; top: 0; border-radius: ${BAR.width / 2}px;
-                    background: ${BAR.thumb}; cursor: pointer; transition: background .15s; }
+        .cs-thumb { position: absolute; left: 0; right: 0; top: 0; border-radius: 2px; background: ${BAR.thumb}; cursor: pointer;
+                    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), inset 0 -1px 0 rgba(0, 0, 0, 0.35); }
         .cs-thumb:hover, .cs-dragging .cs-thumb { background: ${BAR.thumbHover}; }
         .cs-dragging, .cs-dragging * { user-select: none !important; -webkit-user-select: none !important; }
     `;

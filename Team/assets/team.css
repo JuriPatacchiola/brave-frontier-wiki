@@ -26,22 +26,36 @@ body {
 }
 
 /* --- BARRA DI SCORRIMENTO (stessa grafica della lista unità) --- */
+/* come la barra del gioco: sottile, binario scuro incavato, parte che scorre d'oro */
 ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 7px;
+    height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-    background: #1a1a1a;
+    background: linear-gradient(90deg, #373733 0%, #2b2a23 28%, #201f17 52%, #27261d 74%, #323128 100%);
+    border-radius: 2px;
+}
+
+::-webkit-scrollbar-track:horizontal {
+    background: linear-gradient(180deg, #373733 0%, #2b2a23 28%, #201f17 52%, #27261d 74%, #323128 100%);
 }
 
 ::-webkit-scrollbar-thumb {
-    background: #d4af37;
-    border-radius: 5px;
+    background: linear-gradient(90deg, #cfae4c 0%, #e2c86e 16%, #d3af46 36%, #c49f33 54%, #b8922a 70%, #9d7b1e 85%, #6f5311 100%);
+    border-radius: 2px;
+}
+
+::-webkit-scrollbar-thumb:horizontal {
+    background: linear-gradient(180deg, #cfae4c 0%, #e2c86e 16%, #d3af46 36%, #c49f33 54%, #b8922a 70%, #9d7b1e 85%, #6f5311 100%);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: #e6c35a;
+    background: linear-gradient(90deg, #e9c95e 0%, #fbe38f 16%, #efcc5a 36%, #e0b73f 54%, #d4a932 70%, #b98f22 85%, #8a6614 100%);
+}
+
+::-webkit-scrollbar-corner {
+    background: transparent;
 }
 
 @supports not selector(::-webkit-scrollbar) {
@@ -50,7 +64,7 @@ body {
     .picker-list,
     .team-dialog-body {
         scrollbar-width: thin;
-        scrollbar-color: #d4af37 #1a1a1a;
+        scrollbar-color: #c49f33 #26251d;
     }
 }
 
@@ -3793,51 +3807,49 @@ body.dialog-open .team-content {
     border-color: #fff1b5;
 }
 
-/* TELEFONO (e PC con l'elenco stretto): i 6 posti in una griglia 2 x 3, come le file del campo
-   (in alto la fila dietro, poi quella in mezzo, poi quella davanti). Niente si sovrappone.
-   --k = 1% della larghezza di "metà schermata x 2,4": il piedistallo è il 60% della casella */
+/* TELEFONO (e PC con l'elenco stretto): la stessa X del gioco, solo più piccola e larga quanto la schermata
+   (--k = 1% della larghezza); il posto 4 sta sotto la X, al centro. Posizioni in --k: --px, --py (piedi), --pbx (riquadro).
+   L'altezza: fino ai piedi del posto 4 + il suo riquadro */
 .sq-field {
-    --k: 1.2cqw;
+    --k: 1cqw;
     --u: calc(0.22 * var(--k));
     position: relative;
     container-type: inline-size;
     width: 100%;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 2%;
-    row-gap: 4px;
+    height: calc(143.5 * var(--k) + max(calc(4.6 * var(--k)), 22px));
 }
 
 .sq-field .sq-ftitle {
-    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(103 * var(--k));
+    text-align: center;
+    z-index: 4;
+    pointer-events: none;
 }
 
-/* un posto: casella della griglia; dentro, il punto dei piedi (.sq-anchor) al centro, sotto lo spazio per l'unità */
+/* un posto: il punto dei piedi (.sq-anchor) */
 .sq-spot {
-    position: relative;
-    height: calc(52 * var(--k));
+    position: absolute;
+    left: calc(var(--px) * var(--k));
+    top: calc(var(--py) * var(--k));
+    width: 0;
+    height: 0;
     cursor: pointer;
-    border-radius: 8px;
 }
 
 .sq-anchor {
     position: absolute;
-    left: 50%;
-    top: calc(28.6 * var(--k));
+    left: 0;
+    top: 0;
     width: 0;
     height: 0;
 }
 
-/* numero del posto (solo nella griglia) */
+/* numero del posto: non serve, si vede dalla X */
 .sq-num {
-    position: absolute;
-    left: 4px;
-    top: 2px;
-    color: #d4af37;
-    font-weight: bold;
-    font-size: 0.8rem;
-    opacity: 0.85;
-    pointer-events: none;
+    display: none;
 }
 
 /* PC (elenco largo almeno 600 px): le 5 unità a X e il posto 4 a destra, come nella schermata del gioco.
@@ -3845,41 +3857,25 @@ body.dialog-open .team-content {
 @container (min-width: 600px) {
     .sq-field {
         --k: calc(1cqw * 0.64);
-        display: block;
+        height: auto;
         aspect-ratio: 1 / 0.6528;
     }
 
     .sq-field .sq-ftitle {
-        display: block;
-        position: absolute;
         left: 64%;
         right: 0;
         top: 4px;
-        text-align: center;
-        z-index: 4;
     }
 
     .sq-spot {
-        position: absolute;
         left: calc(var(--x) * 100%);
         top: calc(var(--y) * 100%);
-        width: 0;
-        height: 0;
-        border-radius: 0;
-    }
-
-    .sq-anchor {
-        left: 0;
-        top: 0;
-    }
-
-    .sq-num {
-        display: none;
     }
 
     /* riquadri delle unità a sinistra e a destra un po' verso l'esterno (--bx): si vede meglio l'unità al centro */
-    .sq-box {
-        left: calc((var(--bx, 0) - 20.5) * var(--k)) !important;
+    .sq-field .sq-box {
+        left: calc((var(--bx, 0) - 20.5) * var(--k));
+        width: calc(41 * var(--k));
     }
 }
 
@@ -3969,9 +3965,9 @@ body.dialog-open .team-content {
 /* riquadro con le statistiche sotto il piedistallo */
 .sq-box {
     position: absolute;
-    left: calc(-20.5 * var(--k));
+    left: calc((var(--pbx, 0) - 22) * var(--k));
     top: calc(calc(25 * var(--k)) * (104 - 37.5) / 194 - calc(2.2 * var(--k)));
-    width: calc(41 * var(--k));
+    width: calc(44 * var(--k));
     padding: calc(0.7 * var(--k)) calc(1.2 * var(--k)) calc(0.7 * var(--k)) calc(1.6 * var(--k));
     box-sizing: border-box;
     display: flex;
@@ -4045,11 +4041,19 @@ body.dialog-open .team-content {
     gap: 3px;
 }
 
+/* tipo: freccina disegnata qui (quella del browser occupa troppo posto e cambia tra iPhone e PC) */
 .sq-type {
     flex: 1 1 auto;
     min-width: 0;
     justify-content: flex-start;
-    padding-right: 0;
+    padding-right: 14px;
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, #fff 50%), linear-gradient(135deg, #fff 50%, transparent 50%), linear-gradient(180deg, #34477a, #1d2a4d);
+    background-position: right 8px top 55%, right 4px top 55%, 0 0;
+    background-size: 4px 4px, 4px 4px, 100% 100%;
+    background-repeat: no-repeat;
+    text-overflow: ellipsis;
 }
 
 .sq-type option {
@@ -4080,6 +4084,13 @@ body.dialog-open .team-content {
 .sq-tb.is-x {
     background: linear-gradient(180deg, #6a2a2a, #3d1414);
     border-color: #8a4a4a;
+}
+
+/* telefoni molto stretti: niente ⇄ (basta toccare l'unità), così il tipo si legge tutto */
+@container (max-width: 300px) {
+    .sq-tb[data-act="pick"] {
+        display: none;
+    }
 }
 
 /* elemento (cerchio colorato) sull'angolo del riquadro */

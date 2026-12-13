@@ -1327,6 +1327,9 @@ const FX_DANGLING = /\b(atk|def|rec|hp|bc|hc|zel|karma|fire|water|earth|thunder|
 function fxSplit(desc) {
     // virgole dentro le parentesi: non dividono
     let s = String(desc || '').replace(/\s+/g, ' ').trim();
+    // "critical, elemental and Spark vulnerability" -> "critical/elemental/spark vulnerability": una frase sola (le virgole la dividerebbero)
+    s = s.replace(/\b((?:critical|elemental|spark)(?:\s*(?:,\s*(?:and\s+)?|and\s+|&\s*)(?:critical|elemental|spark))+)(\s+(?:damage\s+)?vulnerability)/gi,
+        (m, list, tail) => list.split(/\s*(?:,\s*(?:and\s+)?|and\s+|&\s*)/).map(w => w.toLowerCase()).join('/') + tail);
     let depth = 0, buf = '';
     for (const ch of s) {
         if (ch === '(') depth++;
@@ -1576,6 +1579,9 @@ rule(/(?:boost|increase)s? (?:to |in )?(?:zel|karma|exp)(?: and (?:zel|karma|exp
 
 /* danni */
 rule(/(?:boosts?|increases?|raises?|enhances?)?\s*(?:\w+\s+)?(?:bb\/sbb\/ubb|bb|brave burst) (?:atk|attack|damage|power)|bb atk|bb damage/i, (m, c, ctx, near) => ({ k: 'bbatk', v: pct(near, FX_BASE.bbatk, c) }));
+// più vulnerabilità insieme ("critical/elemental/spark vulnerability", vedi fxSplit)
+rule(/\b((?:critical|elemental|spark)(?:\/(?:critical|elemental|spark))+)\s+(?:damage\s+)?vulnerability/i, (m, c, ctx, near) =>
+    m[1].toLowerCase().split('/').map(w => ({ k: { spark: 'vspark', critical: 'vcrit', elemental: 'velem' }[w], v: pct(near, FX_BASE.vuln, c), chance: chanceOf(c) })));
 rule(/spark (?:damage )?(?:vulnerability|weakness)|vulnerab\w* (?:to|against) spark/i, (m, c, ctx, near) => ({ k: 'vspark', v: pct(near, FX_BASE.vuln, c), chance: chanceOf(c) }));
 rule(/critical (?:damage )?(?:vulnerability|weakness)|vulnerab\w* (?:to|against) critical/i, (m, c, ctx, near) => ({ k: 'vcrit', v: pct(near, FX_BASE.vuln, c), chance: chanceOf(c) }));
 rule(/elemental (?:damage )?(?:vulnerability|weakness)|vulnerab\w* (?:to|against) elemental/i, (m, c, ctx, near) => ({ k: 'velem', v: pct(near, FX_BASE.vuln, c), chance: chanceOf(c) }));
@@ -7195,11 +7201,11 @@ function spBtn(slot, u) {
    "Cambia posizione": tocchi un'unità e poi il posto dove metterla: le due si scambiano anche nel campo e nei riquadri. */
 // PC: posizioni nella schermata (frazioni di larghezza e altezza). Le 5 a X stanno nel 64% a sinistra, il posto 4 a destra.
 // bx = riquadro spostato verso l'esterno (in --k), per lasciar vedere l'unità al centro.
-// Telefono: i 6 posti diventano una griglia 2 x 3 (come le file del campo), senza niente sovrapposto.
+// Telefono: la stessa X larga quanto la schermata (px, py = piedi in --k, pbx = riquadro), il posto 4 sotto la X al centro.
 const SQUAD_SPOTS = [
-    { i: 0, x: 0.16, y: 0.265, bx: -2.5 }, { i: 1, x: 0.48, y: 0.265, bx: 2.5 },
-    { i: 2, x: 0.32, y: 0.52, bx: 0 }, { i: 3, x: 0.82, y: 0.52, bx: 0 },
-    { i: 4, x: 0.16, y: 0.784, bx: -2.5 }, { i: 5, x: 0.48, y: 0.784, bx: 2.5 }
+    { i: 0, x: 0.16, y: 0.265, bx: -2.5, px: 25, py: 27, pbx: -3 }, { i: 1, x: 0.48, y: 0.265, bx: 2.5, px: 75, py: 27, pbx: 3 },
+    { i: 2, x: 0.32, y: 0.52, bx: 0, px: 50, py: 53, pbx: 0 }, { i: 3, x: 0.82, y: 0.52, bx: 0, px: 50, py: 127, pbx: 0 },
+    { i: 4, x: 0.16, y: 0.784, bx: -2.5, px: 25, py: 80, pbx: -3 }, { i: 5, x: 0.48, y: 0.784, bx: 2.5, px: 75, py: 80, pbx: 3 }
 ];
 const TABLE_IMG = { w: 194, h: 104, cx: 96, cy: 37.5 };   // immagine del piedistallo e centro del cerchio in mezzo (px)
 const TABLE_HEADROOM = 0.95;              // spazio sopra il piedistallo per l'unità (x la larghezza del piedistallo)
@@ -7304,7 +7310,7 @@ function squadSpot(sp) {
         squadMode === 'friend' && u && i !== team.leader ? 'can-lead' : ''].filter(Boolean).join(' ');
     const tag = !u ? '' : team.leader === i ? `<span class="sq-tag">${esc(tx(SQ_T.leaderTag))}</span>`
         : team.friend === i ? `<span class="sq-tag is-friend">${esc(tx(SQ_T.friendTag))}</span>` : '';
-    return `<div class="${cls}" data-slot="${i}" style="--x:${sp.x};--y:${sp.y};--bx:${sp.bx}" title="${esc(u ? unitName(u) : tx(TT.add))}">
+    return `<div class="${cls}" data-slot="${i}" style="--x:${sp.x};--y:${sp.y};--bx:${sp.bx};--px:${sp.px};--py:${sp.py};--pbx:${sp.pbx}" title="${esc(u ? unitName(u) : tx(TT.add))}">
             <span class="sq-anchor">
                 <span class="sq-table"></span>
                 ${u ? '<span class="sq-unit"></span>' : `<span class="sq-plus">+</span>`}
