@@ -53421,9 +53421,9 @@
       }
     },
     "animations": {
-      "default": "../video/Events/strange knight/Nekky/Star Prince Nekky/Star-Prince-Nekky-default.webm",
-      "idle": "../video/Events/strange knight/Nekky/Star Prince Nekky/Star-Prince-Nekky-idle.webm",
-      "atk": "../video/Events/strange knight/Nekky/Star Prince Nekky/Star-Prince-Nekky-atk.webm"
+      "default": "../video/Events/Strange Knight/Nekky/Star Prince Nekky/Star-Prince-Nekky-default.webm",
+      "idle": "../video/Events/Strange Knight/Nekky/Star Prince Nekky/Star-Prince-Nekky-idle.webm",
+      "atk": "../video/Events/Strange Knight/Nekky/Star Prince Nekky/Star-Prince-Nekky-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -53583,9 +53583,9 @@
       }
     },
     "animations": {
-      "default": "../video/Events/strange knight/Nekky/Star King Nekky/Star-King-Nekky-default.webm",
-      "idle": "../video/Events/strange knight/Nekky/Star King Nekky/Star-King-Nekky-idle.webm",
-      "atk": "../video/Events/strange knight/Nekky/Star King Nekky/Star-King-Nekky-atk.webm"
+      "default": "../video/Events/Strange Knight/Nekky/Star King Nekky/Star-King-Nekky-default.webm",
+      "idle": "../video/Events/Strange Knight/Nekky/Star King Nekky/Star-King-Nekky-idle.webm",
+      "atk": "../video/Events/Strange Knight/Nekky/Star King Nekky/Star-King-Nekky-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -53745,9 +53745,9 @@
       }
     },
     "animations": {
-      "default": "../video/Events/strange knight/Nekky/Platinum Nekky/Platinum-Nekky-default.webm",
-      "idle": "../video/Events/strange knight/Nekky/Platinum Nekky/Platinum-Nekky-idle.webm",
-      "atk": "../video/Events/strange knight/Nekky/Platinum Nekky/Platinum-Nekky-atk.webm"
+      "default": "../video/Events/Strange Knight/Nekky/Platinum Nekky/Platinum-Nekky-default.webm",
+      "idle": "../video/Events/Strange Knight/Nekky/Platinum Nekky/Platinum-Nekky-idle.webm",
+      "atk": "../video/Events/Strange Knight/Nekky/Platinum Nekky/Platinum-Nekky-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -55155,9 +55155,9 @@
       }
     },
     "animations": {
-      "default": "../video/Seal material and fusion material/Fusion/Thunder/Thunder Ghost/Earth-Ghost-default.webm",
-      "idle": "../video/Seal material and fusion material/Fusion/Thunder/Thunder Ghost/Earth-Ghost-idle.webm",
-      "atk": "../video/Seal material and fusion material/Fusion/Thunder/Thunder Ghost/Earth-Ghost-atk.webm"
+      "default": "../video/Seal material and fusion material/Fusion/Thunder/Thunder Ghost/Thunder-Ghost-default.webm",
+      "idle": "../video/Seal material and fusion material/Fusion/Thunder/Thunder Ghost/Thunder-Ghost-idle.webm",
+      "atk": "../video/Seal material and fusion material/Fusion/Thunder/Thunder Ghost/Thunder-Ghost-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -55296,9 +55296,9 @@
       }
     },
     "animations": {
-      "default": "../video/Seal material and fusion material/Fusion/Thunder/Thunder King/Earth-King-default.webm",
-      "idle": "../video/Seal material and fusion material/Fusion/Thunder/Thunder King/Earth-King-idle.webm",
-      "atk": "../video/Seal material and fusion material/Fusion/Thunder/Thunder King/Earth-King-atk.webm"
+      "default": "../video/Seal material and fusion material/Fusion/Thunder/Thunder King/Thunder-King-default.webm",
+      "idle": "../video/Seal material and fusion material/Fusion/Thunder/Thunder King/Thunder-King-idle.webm",
+      "atk": "../video/Seal material and fusion material/Fusion/Thunder/Thunder King/Thunder-King-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -55437,9 +55437,9 @@
       }
     },
     "animations": {
-      "default": "../video/Seal material and fusion material/Fusion/Thunder/Thunder God/Earth-God-default.webm",
-      "idle": "../video/Seal material and fusion material/Fusion/Thunder/Thunder God/Earth-God-idle.webm",
-      "atk": "../video/Seal material and fusion material/Fusion/Thunder/Thunder God/Earth-God-atk.webm"
+      "default": "../video/Seal material and fusion material/Fusion/Thunder/Thunder God/Thunder-God-default.webm",
+      "idle": "../video/Seal material and fusion material/Fusion/Thunder/Thunder God/Thunder-God-idle.webm",
+      "atk": "../video/Seal material and fusion material/Fusion/Thunder/Thunder God/Thunder-God-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -83150,9 +83150,9 @@
     },
     "evolution": {
       "prevId": "10323",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_10323.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_10323.png",
       "nextId": "10324",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_10324.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_10324.png",
       "recipe": {
         "targetId": "10324",
         "targetRarity": "5",
@@ -83177,7 +83177,7 @@
     "id": 404,
     "realId": "10324",
     "name": "Aisha",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_10324.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_10324.png",
     "element": "Element Fire",
     "rarity": "5",
     "textData": {
@@ -83306,9 +83306,9 @@
     },
     "evolution": {
       "prevId": "10323",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_10323.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_10323.png",
       "nextId": "10324",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_10324.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_10324.png",
       "recipe": {
         "targetId": "10324",
         "targetRarity": "5",
@@ -83333,7 +83333,7 @@
     "id": 405,
     "realId": "20313",
     "name": "Sif",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_20313.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_20313.png",
     "element": "Element Water",
     "rarity": "4",
     "textData": {
@@ -83462,9 +83462,9 @@
     },
     "evolution": {
       "prevId": "20313",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_20313.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_20313.png",
       "nextId": "20314",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_20314.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_20314.png",
       "recipe": {
         "targetId": "20314",
         "targetRarity": "5",
@@ -83489,7 +83489,7 @@
     "id": 406,
     "realId": "20314",
     "name": "Sif",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_20314.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_20314.png",
     "element": "Element Water",
     "rarity": "5",
     "textData": {
@@ -83618,9 +83618,9 @@
     },
     "evolution": {
       "prevId": "20313",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_20313.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_20313.png",
       "nextId": "20314",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_20314.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_20314.png",
       "recipe": {
         "targetId": "20314",
         "targetRarity": "5",
@@ -83645,7 +83645,7 @@
     "id": 407,
     "realId": "30303",
     "name": "Claudia",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_30303.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_30303.png",
     "element": "Element Earth",
     "rarity": "4",
     "textData": {
@@ -83764,9 +83764,9 @@
       }
     },
     "animations": {
-      "default": "../video/Collabs/Emperor SaGa/Claudia/Claudia/Claudia-default.webm",
-      "idle": "../video/Collabs/Emperor SaGa/Claudia/Claudia/Claudia-idle.webm",
-      "atk": "../video/Collabs/Emperor SaGa/Claudia/Claudia/Claudia-atk.webm"
+      "default": "../video/Collabs/Emperor SaGa/Claudia/Claudia-default.webm",
+      "idle": "../video/Collabs/Emperor SaGa/Claudia/Claudia-idle.webm",
+      "atk": "../video/Collabs/Emperor SaGa/Claudia/Claudia-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -83774,9 +83774,9 @@
     },
     "evolution": {
       "prevId": "30303",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_30303.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_30303.png",
       "nextId": "30304",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_30304.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_30304.png",
       "recipe": {
         "targetId": "30304",
         "targetRarity": "5",
@@ -83801,7 +83801,7 @@
     "id": 408,
     "realId": "30304",
     "name": "Claudia",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_30304.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_30304.png",
     "element": "Element Earth",
     "rarity": "5",
     "textData": {
@@ -83930,9 +83930,9 @@
     },
     "evolution": {
       "prevId": "30303",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_30303.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_30303.png",
       "nextId": "30304",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_30304.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_30304.png",
       "recipe": {
         "targetId": "30304",
         "targetRarity": "5",
@@ -83957,7 +83957,7 @@
     "id": 409,
     "realId": "40303",
     "name": "Gray",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_40303.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_40303.png",
     "element": "Element Thunder",
     "rarity": "4",
     "textData": {
@@ -84086,9 +84086,9 @@
     },
     "evolution": {
       "prevId": "40303",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_40303.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_40303.png",
       "nextId": "40304",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_40304.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_40304.png",
       "recipe": {
         "targetId": "40304",
         "targetRarity": "5",
@@ -84113,7 +84113,7 @@
     "id": 410,
     "realId": "40304",
     "name": "Gray",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_40304.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_40304.png",
     "element": "Element Thunder",
     "rarity": "5",
     "textData": {
@@ -84242,9 +84242,9 @@
     },
     "evolution": {
       "prevId": "40303",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_40303.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_40303.png",
       "nextId": "40304",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_40304.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_40304.png",
       "recipe": {
         "targetId": "40304",
         "targetRarity": "5",
@@ -84269,7 +84269,7 @@
     "id": 411,
     "realId": "50333",
     "name": "Albert",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_50333.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_50333.png",
     "element": "Element Light",
     "rarity": "4",
     "textData": {
@@ -84398,9 +84398,9 @@
     },
     "evolution": {
       "prevId": "50333",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_50333.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_50333.png",
       "nextId": "50334",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_50334.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_50334.png",
       "recipe": {
         "targetId": "50334",
         "targetRarity": "5",
@@ -84425,7 +84425,7 @@
     "id": 412,
     "realId": "50334",
     "name": "Albert",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_50334.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_50334.png",
     "element": "Element Light",
     "rarity": "5",
     "textData": {
@@ -84554,9 +84554,9 @@
     },
     "evolution": {
       "prevId": "50333",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_50333.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_50333.png",
       "nextId": "50334",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_50334.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_50334.png",
       "recipe": {
         "targetId": "50334",
         "targetRarity": "5",
@@ -84581,7 +84581,7 @@
     "id": 413,
     "realId": "60303",
     "name": "Jamil",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_60303.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_60303.png",
     "element": "Element Dark",
     "rarity": "4",
     "textData": {
@@ -84710,9 +84710,9 @@
     },
     "evolution": {
       "prevId": "60303",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_60303.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_60303.png",
       "nextId": "60304",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_60304.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_60304.png",
       "recipe": {
         "targetId": "60304",
         "targetRarity": "5",
@@ -84737,7 +84737,7 @@
     "id": 414,
     "realId": "60304",
     "name": "Jamil",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_60304.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_60304.png",
     "element": "Element Dark",
     "rarity": "5",
     "textData": {
@@ -84866,9 +84866,9 @@
     },
     "evolution": {
       "prevId": "60303",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_60303.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_60303.png",
       "nextId": "60304",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_60304.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_60304.png",
       "recipe": {
         "targetId": "60304",
         "targetRarity": "5",
@@ -132657,7 +132657,7 @@
     "id": 655,
     "realId": "10483",
     "name": "Barbara",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_10483.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_10483.png",
     "element": "Element Fire",
     "rarity": "4",
     "textData": {
@@ -132786,9 +132786,9 @@
     },
     "evolution": {
       "prevId": "10483",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_10483.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_10483.png",
       "nextId": "10484",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_10484.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_10484.png",
       "recipe": {
         "targetId": "10484",
         "targetRarity": "5",
@@ -132813,7 +132813,7 @@
     "id": 656,
     "realId": "10484",
     "name": "Barbara ",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_10484.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_10484.png",
     "element": "Element Fire",
     "rarity": "5",
     "textData": {
@@ -132942,9 +132942,9 @@
     },
     "evolution": {
       "prevId": "10483",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_10483.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_10483.png",
       "nextId": "10484",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_10484.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_10484.png",
       "recipe": {
         "targetId": "10484",
         "targetRarity": "5",
@@ -143618,7 +143618,7 @@
     "id": 712,
     "realId": "10533",
     "name": "Randi",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_10533.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_10533.png",
     "element": "Element Fire",
     "rarity": "4",
     "textData": {
@@ -143747,9 +143747,9 @@
     },
     "evolution": {
       "prevId": "10533",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_10533.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_10533.png",
       "nextId": "10534",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_10534.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_10534.png",
       "recipe": {
         "targetId": "10534",
         "targetRarity": "5",
@@ -143774,7 +143774,7 @@
     "id": 713,
     "realId": "10534",
     "name": "Randi ",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_10534.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_10534.png",
     "element": "Element Fire",
     "rarity": "5",
     "textData": {
@@ -143903,9 +143903,9 @@
     },
     "evolution": {
       "prevId": "10533",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_10533.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_10533.png",
       "nextId": "10534",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_10534.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_10534.png",
       "recipe": {
         "targetId": "10534",
         "targetRarity": "5",
@@ -143930,7 +143930,7 @@
     "id": 714,
     "realId": "20503",
     "name": "Primm",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_20503.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_20503.png",
     "element": "Element Water",
     "rarity": "4",
     "textData": {
@@ -144059,9 +144059,9 @@
     },
     "evolution": {
       "prevId": "20503",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_20503.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_20503.png",
       "nextId": "20504",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_20504.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_20504.png",
       "recipe": {
         "targetId": "20504",
         "targetRarity": "5",
@@ -144086,7 +144086,7 @@
     "id": 715,
     "realId": "20504",
     "name": "Primm",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_20504.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_20504.png",
     "element": "Element Water",
     "rarity": "5",
     "textData": {
@@ -144215,9 +144215,9 @@
     },
     "evolution": {
       "prevId": "20503",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_20503.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_20503.png",
       "nextId": "20504",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_20504.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_20504.png",
       "recipe": {
         "targetId": "20504",
         "targetRarity": "5",
@@ -144242,7 +144242,7 @@
     "id": 716,
     "realId": "30483",
     "name": "Popoi",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_30483.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_30483.png",
     "element": "Element Earth",
     "rarity": "4",
     "textData": {
@@ -144371,9 +144371,9 @@
     },
     "evolution": {
       "prevId": "30483",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_30483.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_30483.png",
       "nextId": "30484",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_30484.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_30484.png",
       "recipe": {
         "targetId": "30484",
         "targetRarity": "5",
@@ -144398,7 +144398,7 @@
     "id": 717,
     "realId": "30484",
     "name": "Popoi",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_30484.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_30484.png",
     "element": "Element Earth",
     "rarity": "5",
     "textData": {
@@ -144527,9 +144527,9 @@
     },
     "evolution": {
       "prevId": "30483",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_30483.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_30483.png",
       "nextId": "30484",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_30484.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_30484.png",
       "recipe": {
         "targetId": "30484",
         "targetRarity": "5",
@@ -144554,7 +144554,7 @@
     "id": 718,
     "realId": "40483",
     "name": "Flammie",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_40483.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_40483.png",
     "element": "Element Thunder",
     "rarity": "4",
     "textData": {
@@ -144683,9 +144683,9 @@
     },
     "evolution": {
       "prevId": "40483",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_40483.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_40483.png",
       "nextId": "40484",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_40484.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_40484.png",
       "recipe": {
         "targetId": "40484",
         "targetRarity": "5",
@@ -144710,7 +144710,7 @@
     "id": 719,
     "realId": "40484",
     "name": "Flammie",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_40484.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_40484.png",
     "element": "Element Thunder",
     "rarity": "5",
     "textData": {
@@ -144839,9 +144839,9 @@
     },
     "evolution": {
       "prevId": "40483",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_40483.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_40483.png",
       "nextId": "40484",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_40484.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_40484.png",
       "recipe": {
         "targetId": "40484",
         "targetRarity": "5",
@@ -144866,7 +144866,7 @@
     "id": 720,
     "realId": "50573",
     "name": "Aria",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_50573.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_50573.png",
     "element": "Element Light",
     "rarity": "4",
     "textData": {
@@ -144995,9 +144995,9 @@
     },
     "evolution": {
       "prevId": "50573",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_50573.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_50573.png",
       "nextId": "50574",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_50574.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_50574.png",
       "recipe": {
         "targetId": "50574",
         "targetRarity": "5",
@@ -145022,7 +145022,7 @@
     "id": 721,
     "realId": "50574",
     "name": "Aria",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_50574.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_50574.png",
     "element": "Element Light",
     "rarity": "5",
     "textData": {
@@ -145151,9 +145151,9 @@
     },
     "evolution": {
       "prevId": "50573",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_50573.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_50573.png",
       "nextId": "50574",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_50574.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_50574.png",
       "recipe": {
         "targetId": "50574",
         "targetRarity": "5",
@@ -145178,7 +145178,7 @@
     "id": 722,
     "realId": "60553",
     "name": "Iris",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_60553.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_60553.png",
     "element": "Element Dark",
     "rarity": "4",
     "textData": {
@@ -145307,9 +145307,9 @@
     },
     "evolution": {
       "prevId": "60553",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_60553.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_60553.png",
       "nextId": "60554",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_60554.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_60554.png",
       "recipe": {
         "targetId": "60554",
         "targetRarity": "5",
@@ -145334,7 +145334,7 @@
     "id": 723,
     "realId": "60554",
     "name": "Iris",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_60554.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_60554.png",
     "element": "Element Dark",
     "rarity": "5",
     "textData": {
@@ -145463,9 +145463,9 @@
     },
     "evolution": {
       "prevId": "60553",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_60553.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_60553.png",
       "nextId": "60554",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_60554.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_60554.png",
       "recipe": {
         "targetId": "60554",
         "targetRarity": "5",
@@ -151769,7 +151769,7 @@
     "id": 753,
     "realId": "50593",
     "name": "Ruruha",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_50593.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_50593.png",
     "element": "Element Light",
     "rarity": "4",
     "textData": {
@@ -151898,9 +151898,9 @@
     },
     "evolution": {
       "prevId": "50593",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_50593.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_50593.png",
       "nextId": "50594",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_50594.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_50594.png",
       "recipe": {
         "targetId": "50594",
         "targetRarity": "5",
@@ -151925,7 +151925,7 @@
     "id": 754,
     "realId": "50594",
     "name": "Ruruha",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_50594.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_50594.png",
     "element": "Element Light",
     "rarity": "5",
     "textData": {
@@ -152054,9 +152054,9 @@
     },
     "evolution": {
       "prevId": "50593",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_50593.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_50593.png",
       "nextId": "50594",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_50594.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_50594.png",
       "recipe": {
         "targetId": "50594",
         "targetRarity": "5",
@@ -152081,7 +152081,7 @@
     "id": 755,
     "realId": "60613",
     "name": "Nazil",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_60613.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_60613.png",
     "element": "Element Dark",
     "rarity": "4",
     "textData": {
@@ -152210,9 +152210,9 @@
     },
     "evolution": {
       "prevId": "60613",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_60613.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_60613.png",
       "nextId": "60614",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_60614.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_60614.png",
       "recipe": {
         "targetId": "60614",
         "targetRarity": "5",
@@ -152237,7 +152237,7 @@
     "id": 756,
     "realId": "60614",
     "name": "Nazil",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_60614.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_60614.png",
     "element": "Element Dark",
     "rarity": "5",
     "textData": {
@@ -152366,9 +152366,9 @@
     },
     "evolution": {
       "prevId": "60613",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_60613.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_60613.png",
       "nextId": "60614",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_60614.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_60614.png",
       "recipe": {
         "targetId": "60614",
         "targetRarity": "5",
@@ -156314,7 +156314,7 @@
     "id": 777,
     "realId": "30523",
     "name": "Bilbo Baggins",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_30523.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_30523.png",
     "element": "Element Earth",
     "rarity": "4",
     "textData": {
@@ -156443,9 +156443,9 @@
     },
     "evolution": {
       "prevId": "30523",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_30523.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_30523.png",
       "nextId": "30524",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_30524.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_30524.png",
       "recipe": {
         "targetId": "30524",
         "targetRarity": "5",
@@ -156470,7 +156470,7 @@
     "id": 778,
     "realId": "30524",
     "name": "Bilbo Baggins",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_30524.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_30524.png",
     "element": "Element Earth",
     "rarity": "5",
     "textData": {
@@ -156599,9 +156599,9 @@
     },
     "evolution": {
       "prevId": "30523",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_30523.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_30523.png",
       "nextId": "30524",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_30524.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_30524.png",
       "recipe": {
         "targetId": "30524",
         "targetRarity": "5",
@@ -163477,7 +163477,7 @@
     "id": 812,
     "realId": "10563",
     "name": "Gandalf",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_10563.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_10563.png",
     "element": "Element Fire",
     "rarity": "4",
     "textData": {
@@ -163606,9 +163606,9 @@
     },
     "evolution": {
       "prevId": "10563",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_10563.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_10563.png",
       "nextId": "10564",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_10564.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_10564.png",
       "recipe": {
         "targetId": "10564",
         "targetRarity": "5",
@@ -163633,7 +163633,7 @@
     "id": 813,
     "realId": "10564",
     "name": "Gandalf ",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_10564.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_10564.png",
     "element": "Element Fire",
     "rarity": "5",
     "textData": {
@@ -163762,9 +163762,9 @@
     },
     "evolution": {
       "prevId": "10563",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_10563.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_10563.png",
       "nextId": "10564",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_10564.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_10564.png",
       "recipe": {
         "targetId": "10564",
         "targetRarity": "5",
@@ -163789,7 +163789,7 @@
     "id": 814,
     "realId": "50623",
     "name": "Legolas",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_50623.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_50623.png",
     "element": "Element Light",
     "rarity": "4",
     "textData": {
@@ -163918,9 +163918,9 @@
     },
     "evolution": {
       "prevId": "50623",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_50623.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_50623.png",
       "nextId": "50624",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_50624.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_50624.png",
       "recipe": {
         "targetId": "50624",
         "targetRarity": "5",
@@ -163945,7 +163945,7 @@
     "id": 815,
     "realId": "50624",
     "name": "Legolas ",
-    "image": "../img/Unit/Squere Img/unit_ills_thum_50624.png",
+    "image": "../img/Unit/Squere Img/Unit_ills_thum_50624.png",
     "element": "Element Light",
     "rarity": "5",
     "textData": {
@@ -164074,9 +164074,9 @@
     },
     "evolution": {
       "prevId": "50623",
-      "prevImage": "../img/Unit/Squere Img/unit_ills_thum_50623.png",
+      "prevImage": "../img/Unit/Squere Img/Unit_ills_thum_50623.png",
       "nextId": "50624",
-      "nextImage": "../img/Unit/Squere Img/unit_ills_thum_50624.png",
+      "nextImage": "../img/Unit/Squere Img/Unit_ills_thum_50624.png",
       "recipe": {
         "targetId": "50624",
         "targetRarity": "5",
@@ -349713,9 +349713,9 @@
       }
     },
     "animations": {
-      "default": "../video/Greek/Ultor/Ultor/Ultor-default.webm",
-      "idle": "../video/Greek/Ultor/Ultor/Ultor-idle.webm",
-      "atk": "../video/Greek/Ultor/Ultor/Ultor-atk.webm"
+      "default": "../video/Greek/Ultor/ultor/Ultor-default.webm",
+      "idle": "../video/Greek/Ultor/ultor/Ultor-idle.webm",
+      "atk": "../video/Greek/Ultor/ultor/Ultor-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -433699,9 +433699,9 @@
       }
     },
     "animations": {
-      "default": "../video/Greek/aurelia/Aurelia the Ascended/Aurelia-the-Ascended-default.webm",
-      "idle": "../video/Greek/aurelia/Aurelia the Ascended/Aurelia-the-Ascended-idle.webm",
-      "atk": "../video/Greek/aurelia/Aurelia the Ascended/Aurelia-the-Ascended-atk.webm"
+      "default": "../video/Greek/Aurelia/Aurelia the Ascended/Aurelia-the-Ascended-default.webm",
+      "idle": "../video/Greek/Aurelia/Aurelia the Ascended/Aurelia-the-Ascended-idle.webm",
+      "atk": "../video/Greek/Aurelia/Aurelia the Ascended/Aurelia-the-Ascended-atk.webm"
     },
     "effects": {
       "atk": "",
