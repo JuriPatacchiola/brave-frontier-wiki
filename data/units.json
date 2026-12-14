@@ -487473,9 +487473,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/710143/710143_default.png",
-      "idle": "../video/Heinrich/Lord Heinrich/Lord-Heinrich-idle.webm",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/710143/710143_atk.png"
+      "default": "../video/EU/Mutaform/Heinrich/Lord Heinrich/Lord-Heinrich-default.webm",
+      "idle": "../video/EU/Mutaform/Heinrich/Lord Heinrich/Lord-Heinrich-idle.webm",
+      "atk": "../video/EU/Mutaform/Heinrich/Lord Heinrich/Lord-Heinrich-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -487705,9 +487705,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/710144/710144_default.png",
-      "idle": "../video/Heinrich/Count Heinrich/Count-Heinrich-idle.webm",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/710144/710144_atk.png"
+      "default": "../video/EU/Mutaform/Heinrich/Count Heinrich/Count-Heinrich-default.webm",
+      "idle": "../video/EU/Mutaform/Heinrich/Count Heinrich/Count-Heinrich-idle.webm",
+      "atk": "../video/EU/Mutaform/Heinrich/Count Heinrich/Count-Heinrich-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -487955,9 +487955,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/710145/710145_default.png",
-      "idle": "../video/Heinrich/King Heinrich/King-Heinrich-idle.webm",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/710145/710145_atk.png"
+      "default": "../video/EU/Mutaform/Heinrich/King Heinrich/King-Heinrich-default.webm",
+      "idle": "../video/EU/Mutaform/Heinrich/King Heinrich/King-Heinrich-idle.webm",
+      "atk": "../video/EU/Mutaform/Heinrich/King Heinrich/King-Heinrich-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -501772,9 +501772,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/710146/710146_default.png",
-      "idle": "../video/Heinrich/Alpha Hunter Heinrich/Alpha-Hunter-Heinrich-idle.webm",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/710146/710146_atk.png"
+      "default": "../video/EU/Mutaform/Heinrich/Alpha Hunter Heinrich/Alpha-Hunter-Heinrich-default.webm",
+      "idle": "../video/EU/Mutaform/Heinrich/Alpha Hunter Heinrich/Alpha-Hunter-Heinrich-idle.webm",
+      "atk": "../video/EU/Mutaform/Heinrich/Alpha Hunter Heinrich/Alpha-Hunter-Heinrich-atk.webm"
     },
     "effects": {
       "atk": "",
