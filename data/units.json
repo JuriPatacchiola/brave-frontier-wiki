@@ -140242,9 +140242,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10543/10543_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10543/10543_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10543/10543_atk.png"
+      "default": "../video/Summon/4 star start/Fiora/Ember Elder Fiora/Ember-Elder-Fiora-default.webm",
+      "idle": "../video/Summon/4 star start/Fiora/Ember Elder Fiora/Ember-Elder-Fiora-idle.webm",
+      "atk": "../video/Summon/4 star start/Fiora/Ember Elder Fiora/Ember-Elder-Fiora-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -140426,9 +140426,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10544/10544_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10544/10544_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10544/10544_atk.png"
+      "default": "../video/Summon/4 star start/Fiora/Ember Sage Fiora/Ember-Sage-Fiora-default.webm",
+      "idle": "../video/Summon/4 star start/Fiora/Ember Sage Fiora/Ember-Sage-Fiora-idle.webm",
+      "atk": "../video/Summon/4 star start/Fiora/Ember Sage Fiora/Ember-Sage-Fiora-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -140628,9 +140628,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10545/10545_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10545/10545_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10545/10545_atk.png"
+      "default": "../video/Summon/4 star start/Fiora/Ember Charm Fiora/Ember-Charm-Fiora-default.webm",
+      "idle": "../video/Summon/4 star start/Fiora/Ember Charm Fiora/Ember-Charm-Fiora-idle.webm",
+      "atk": "../video/Summon/4 star start/Fiora/Ember Charm Fiora/Ember-Charm-Fiora-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -140813,9 +140813,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20513/20513_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20513/20513_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20513/20513_atk.png"
+      "default": "../video/Summon/4 star start/Eve/Sea Pirate Eve/Sea-Pirate-Eve-default.webm",
+      "idle": "../video/Summon/4 star start/Eve/Sea Pirate Eve/Sea-Pirate-Eve-idle.webm",
+      "atk": "../video/Summon/4 star start/Eve/Sea Pirate Eve/Sea-Pirate-Eve-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -140997,9 +140997,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20514/20514_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20514/20514_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20514/20514_atk.png"
+      "default": "../video/Summon/4 star start/Eve/Pirate Empress Eve/Pirate-Empress-Eve-default.webm",
+      "idle": "../video/Summon/4 star start/Eve/Pirate Empress Eve/Pirate-Empress-Eve-idle.webm",
+      "atk": "../video/Summon/4 star start/Eve/Pirate Empress Eve/Pirate-Empress-Eve-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -141199,9 +141199,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20515/20515_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20515/20515_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20515/20515_atk.png"
+      "default": "../video/Summon/4 star start/Eve/Pirate Goddess Eve/Pirate-Goddess-Eve-default.webm",
+      "idle": "../video/Summon/4 star start/Eve/Pirate Goddess Eve/Pirate-Goddess-Eve-idle.webm",
+      "atk": "../video/Summon/4 star start/Eve/Pirate Goddess Eve/Pirate-Goddess-Eve-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -141384,9 +141384,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30503/30503_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30503/30503_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30503/30503_atk.png"
+      "default": "../video/Summon/4 star start/Lucca/Spirit Ruler Lucca/Spirit-Ruler-Lucca-default.webm",
+      "idle": "../video/Summon/4 star start/Lucca/Spirit Ruler Lucca/Spirit-Ruler-Lucca-idle.webm",
+      "atk": "../video/Summon/4 star start/Lucca/Spirit Ruler Lucca/Spirit-Ruler-Lucca-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -141568,9 +141568,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30504/30504_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30504/30504_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30504/30504_atk.png"
+      "default": "../video/Summon/4 star start/Lucca/Phantom Ruler Lucca/Phantom-Ruler-Lucca-default.webm",
+      "idle": "../video/Summon/4 star start/Lucca/Phantom Ruler Lucca/Phantom-Ruler-Lucca-idle.webm",
+      "atk": "https../video/Summon/4 star start/Lucca/Phantom Ruler Lucca/Phantom-Ruler-Lucca-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -141770,9 +141770,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30505/30505_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30505/30505_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30505/30505_atk.png"
+      "default": "../video/Summon/4 star start/Lucca/Deity Ruler Lucca/Deity-Ruler-Lucca-default.webm",
+      "idle": "../video/Summon/4 star start/Lucca/Deity Ruler Lucca/Deity-Ruler-Lucca-idle.webm",
+      "atk": "../video/Summon/4 star start/Lucca/Deity Ruler Lucca/Deity-Ruler-Lucca-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -141955,9 +141955,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40493/40493_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40493/40493_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40493/40493_atk.png"
+      "default": "../video/Summon/4 star start/Orna/Thunder Whip Orna/Thunder-Whip-Orna-default.webm",
+      "idle": "../video/Summon/4 star start/Orna/Thunder Whip Orna/Thunder-Whip-Orna-idle.webm",
+      "atk": "../video/Summon/4 star start/Orna/Thunder Whip Orna/Thunder-Whip-Orna-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -142162,9 +142162,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40494/40494_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40494/40494_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40494/40494_atk.png"
+      "default": "../video/Summon/4 star start/Orna/Divine Whip Orna/Divine-Whip-Orna-default.webm",
+      "idle": "../video/Summon/4 star start/Orna/Divine Whip Orna/Divine-Whip-Orna-idle.webm",
+      "atk": "../video/Summon/4 star start/Orna/Divine Whip Orna/Divine-Whip-Orna-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -142387,9 +142387,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40495/40495_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40495/40495_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40495/40495_atk.png"
+      "default": "../video/Summon/4 star start/Orna/Zeus Whip Orna/Zeus-Whip-Orna-default.webm",
+      "idle": "../video/Summon/4 star start/Orna/Zeus Whip Orna/Zeus-Whip-Orna-idle.webm",
+      "atk": "../video/Summon/4 star start/Orna/Zeus Whip Orna/Zeus-Whip-Orna-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -142595,7 +142595,7 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50583/50583_default.png",
+      "default": "../video/Summon/4 star start/Yujeh/Holy Treasures Yujeh/Holy-Treasures-Yujeh-default.webm",
       "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50583/50583_idle.png",
       "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50583/50583_atk.png"
     },
@@ -245180,9 +245180,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40496/40496_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40496/40496_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40496/40496_atk.png"
+      "default": "../video/Summon/4 star start/Orna/Shocking Beauty Orna/Shocking-Beauty-Orna-default.webm",
+      "idle": "../video/Summon/4 star start/Orna/Shocking Beauty Orna/Shocking-Beauty-Orna-idle.webm",
+      "atk": "../video/Summon/4 star start/Orna/Shocking Beauty Orna/Shocking-Beauty-Orna-atk.webm"
     },
     "effects": {
       "atk": "",
