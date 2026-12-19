@@ -28,6 +28,7 @@ let scrollObserver = null;
    duration, loop, playbackRate, eventi loadeddata/seeked/ended): così il resto del sito
    la usa come prima. È grande il doppio dei pixel del gioco, come i vecchi .webm e .webp.
    Mosse: 'idle', 'atk', 'move' e 'default' (idle, idle, move, atk: come i vecchi video "default").
+   Le unità SuperAnim (file .sam del gioco, dentro sprite/<id>.json) si disegnano allo stesso modo.
    Le unità senza sprite continuano a usare i video.
    (Questo blocco è uguale in Units/assets/main.js e in Team/assets/team.js)
    ========================================================================== */
@@ -121,7 +122,120 @@ const GameSprite = (() => {
         return { steps: list, ticks: t };
     }
 
+    /* ---- unità SuperAnim (.sam): stesso lettore del gioco ---- */
+    function readSam(buffer, longHeader) {
+        const v = new DataView(buffer);
+        const u8 = new Uint8Array(buffer);
+        let p = 0;
+        const byte = () => u8[p++];
+        const short = () => { const n = v.getInt16(p, true); p += 2; return n; };
+        const ushort = () => { const n = v.getUint16(p, true); p += 2; return n; };
+        const long = () => { const n = v.getInt32(p, true); p += 4; return n; };
+        const text = () => { const n = ushort(); let t = ''; for (let i = 0; i < n; i++) t += String.fromCharCode(u8[p + i]); p += n; return t; };
+        if (String.fromCharCode(u8[0], u8[1], u8[2], u8[3]) !== 'MAS.') throw new Error('sam');
+        p = 9;
+        p += longHeader ? 16 : 8;
+        const nImg = ushort();
+        const images = [];
+        for (let i = 0; i < nImg; i++) {
+            text();
+            short(); short();
+            const l0 = long(), l1 = long(), l2 = long(), l3 = long();
+            const tx = short(), ty = short();
+            images.push([l0 / 65536, l2 / 65536, l1 / 65536, l3 / 65536, tx, ty]);
+        }
+        const nFrames = ushort();
+        const objects = new Map();
+        const frames = [];
+        for (let f = 0; f < nFrames && p < u8.length; f++) {
+            const flags = byte();
+            if (flags & 0x01) { const n = byte(); for (let i = 0; i < n; i++) objects.delete(ushort()); }
+            if (flags & 0x02) {
+                const n = byte();
+                for (let i = 0; i < n; i++) {
+                    const id = ushort() & 0x07FF;
+                    const im = byte();
+                    const o = objects.get(id) || { a: 1, b: 0, c: 0, d: 1, x: 0, y: 0 };
+                    o.img = im;
+                    o.alpha = 1;
+                    objects.set(id, o);
+                }
+            }
+            if (flags & 0x04) {
+                const n = byte();
+                for (let i = 0; i < n; i++) {
+                    const head = ushort();
+                    const id = head & 0x03FF;
+                    const o = objects.get(id) || { img: 0, alpha: 1 };
+                    o.a = 1; o.b = 0; o.c = 0; o.d = 1;
+                    if (head & 0x1000) {
+                        const l0 = long(), l1 = long(), l2 = long(), l3 = long();
+                        o.a = l0 / 65536; o.c = l1 / 65536; o.b = l2 / 65536; o.d = l3 / 65536;
+                    } else if (head & 0x4000) {
+                        const r = short() / 1000;
+                        o.a = Math.cos(r); o.c = -Math.sin(r); o.b = Math.sin(r); o.d = Math.cos(r);
+                    }
+                    if (head & 0x0800) { o.x = long(); o.y = long(); } else { o.x = short(); o.y = short(); }
+                    if (head & 0x2000) { p += 3; o.alpha = byte() / 255; }
+                    objects.set(id, o);
+                }
+            }
+            if (flags & 0x08) text();
+            const list = [];
+            [...objects.keys()].sort((x, y) => x - y).forEach(id => {
+                const o = objects.get(id);
+                if (images[o.img]) list.push([o.img, o.a, o.b, o.c, o.d, o.x, o.y, o.alpha]);
+            });
+            frames.push(list);
+        }
+        return { images, frames, complete: p === u8.length && frames.length === nFrames };
+    }
+    function parseSam(base64) {
+        const bin = atob(base64);
+        const u8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        try {
+            const s = readSam(u8.buffer, false);
+            if (s.complete) return s;
+        } catch (err) { /* numeri lunghi */ }
+        return readSam(u8.buffer, true);
+    }
+    // passi di una mossa SuperAnim: un fotogramma dopo l'altro, alla velocità del file
+    function samSteps(range, fps) {
+        if (!range) return [];
+        const per = TICKS / (fps || 60);
+        const out = [];
+        for (let f = range[0]; f < range[1]; f++) out.push([f, 0, 0, per]);
+        return out;
+    }
+    function prepareSam(data, img) {
+        const sam = parseSam(data.sam);
+        const seq = data.seq || {};
+        const idle = samSteps(seq.idle, data.fps);
+        const atk = seq.atk ? samSteps(seq.atk, data.fps) : idle;
+        const move = samSteps(seq.move, data.fps);
+        const [l, t, r, b] = data.box;
+        const sp = {
+            id: String(data.id), data, img, frames: [], add: null,
+            sam: { frames: sam.frames, images: sam.images, pics: data.pics, ax: data.anchor[0], ay: data.anchor[1] },
+            seqs: {
+                idle: makeSeq(idle),
+                atk: makeSeq(atk),
+                move: makeSeq(move.length ? move : [idle[0]]),
+                default: makeSeq(idle.concat(idle, move, atk))
+            },
+            w: (r - l) * SCALE, h: (b - t) * SCALE, ox: -l * SCALE, oy: -t * SCALE,
+            box: data.box, boxes: data.boxes || {}, stand: data.stand || data.box
+        };
+        // per chi guarda se c'è il "move" (come nei file cgs)
+        data.move = move;
+        sp.moveStart = (2 * sp.seqs.idle.ticks) / TICKS;
+        sp.atkStart = (2 * sp.seqs.idle.ticks + makeSeq(move).ticks) / TICKS;
+        return sp;
+    }
+
     function prepare(data, img) {
+        if (data.type === 'sam') return prepareSam(data, img);
         const W = img.naturalWidth, H = img.naturalHeight;
         // i pezzi, già pronti da disegnare (ritagliati al foglio: Safari non disegna i pezzi che escono)
         const frames = data.frames.map(parts => parts.map(([x, y, mirror, blend, opacity, rot, sx, sy, w, h]) => {
@@ -169,7 +283,7 @@ const GameSprite = (() => {
                 if (!ok) return null;
                 return fetch(`${ROOT}${id}.json`)
                     .then(r => (r.ok ? r.json() : null))
-                    .then(data => (data && data.frames ? loadImage(ROOT + (data.img || `${id}.png`)).then(img => prepare(data, img)) : null));
+                    .then(data => (data && (data.frames || data.sam) ? loadImage(ROOT + (data.img || `${id}.png`)).then(img => prepare(data, img)) : null));
             }).catch(err => {
                 console.warn('Sprite non caricato:', id, err);
                 return null;
@@ -190,6 +304,25 @@ const GameSprite = (() => {
 
     // disegna un passo di una mossa (pezzi dall'ultimo al primo, come il gioco)
     function drawStep(ctx, sp, step, ox = sp.ox, oy = sp.oy, scale = SCALE) {
+        if (sp.sam) {
+            // SuperAnim: misure in ventesimi di pixel, il punto dell'unità è "ax, ay"
+            const S = sp.sam, k = scale / 20;
+            const list = S.frames[step.f] || [];
+            ctx.globalCompositeOperation = 'source-over';
+            for (let i = 0; i < list.length; i++) {
+                const [im, a, b, c, d, x, y, alpha] = list[i];
+                const pic = S.pics[im], info = S.images[im];
+                if (!pic || !pic[2] || alpha <= 0.004) continue;
+                ctx.globalAlpha = Math.min(1, alpha);
+                ctx.setTransform(k, 0, 0, k, ox - S.ax * k, oy - S.ay * k);
+                ctx.transform(a, b, c, d, x, y);
+                ctx.transform(info[0], info[1], info[2], info[3], info[4], info[5]);
+                ctx.drawImage(sp.img, pic[0], pic[1], pic[2], pic[3], 0, 0, pic[2], pic[3]);
+            }
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.globalAlpha = 1;
+            return;
+        }
         const parts = sp.frames[step.f] || [];
         for (let i = parts.length - 1; i >= 0; i--) {
             const p = parts[i];
