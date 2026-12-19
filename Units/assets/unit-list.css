@@ -2992,6 +2992,100 @@ video {
     letter-spacing: 1px;
 }
 
+/* Statistiche con Extra Skill (unità 7★, Omni e Dream): interruttore sotto le statistiche */
+.es-block {
+    margin-top: 10px;
+}
+
+.es-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 12px;
+    background: #111;
+    border: 1px solid #333;
+    border-left: 3px solid #d4af37;
+    border-radius: 4px;
+    color: #d4af37;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: bold;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+}
+
+.es-toggle:hover,
+.es-toggle:focus-visible {
+    background: #161616;
+    border-color: #d4af37;
+    outline: none;
+}
+
+/* interruttore: grigio spento, oro acceso */
+.es-switch {
+    position: relative;
+    flex-shrink: 0;
+    width: 30px;
+    height: 16px;
+    border-radius: 8px;
+    background: #333;
+    transition: background 0.2s;
+}
+
+.es-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #888;
+    transition: transform 0.2s, background 0.2s;
+}
+
+.es-block.is-on .es-switch {
+    background: #8a6d1f;
+}
+
+.es-block.is-on .es-switch::after {
+    transform: translateX(14px);
+    background: #f3d36b;
+}
+
+.es-title {
+    flex: 1 1 auto;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.es-sum {
+    flex-shrink: 0;
+    color: #ddd;
+    font-weight: normal;
+}
+
+.es-note {
+    display: block;
+    margin-top: 4px;
+    padding-left: 15px;
+    color: #999;
+    font-size: 0.7rem;
+}
+
+/* numeri con l'Extra Skill: in oro, con l'aumento accanto */
+.stat-item b.is-es {
+    color: #f3d36b;
+}
+
+.stat-item b .es-plus {
+    color: #8fd88a;
+    font-size: 0.7em;
+    font-weight: normal;
+}
+
 /* Imp: sotto le statistiche, accanto all'unità */
 .imp-block {
     margin-top: 14px;

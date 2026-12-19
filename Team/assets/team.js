@@ -2588,7 +2588,8 @@ function fitsUnit(f, j) {
 }
 
 // le condizioni che non dipendono dal momento (sfera, squadra, elementi)
-function staticCondOk(c) {
+// owner = posto dell'unità che ha l'abilità (per le sfere: se non si sa, la sfera c'è)
+function staticCondOk(c, owner) {
     if (!c) return true;
     if (c.gender) return false;     // nei dati non c'è il sesso delle unità
     const list = teamUnits();
@@ -2596,7 +2597,7 @@ function staticCondOk(c) {
         const want = c.unitIn.toLowerCase().replace(/[^a-z0-9 ]/g, '');
         return list.some(({ u }) => [u.name, unitName(u), (u.names || {}).en].some(n => String(n || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').includes(want)));
     };
-    if (c.sphere && !(c.or && c.unitIn && unitOk())) return false;   // le sfere non ci sono in questa demo
+    if (c.sphere && !sphereOn(c, owner) && !(c.or && c.unitIn && unitOk())) return false;   // sfera tolta (finestra "Sfere")
     if (c.unitIn && !c.or && !unitOk()) return false;
     const els = [...new Set(list.map(({ u }) => elementKey(u)).filter(Boolean))];
     if (c.mono && els.length !== 1) return false;
@@ -2609,10 +2610,10 @@ function staticCondOk(c) {
 const trigKey = f => JSON.stringify([f.k, f.stats, f.v, f.cond]);
 function isTrigger(c) { return !!c && !!(c.sparks || c.dmgTaken || c.dmgDealt || c.bcOver || c.hcOver || c.afterBurst); }
 
-function condOk(f, j, src, skipTrig) {
+function condOk(f, j, src, skipTrig, from) {
     const c = f.cond;
     if (!c) return true;
-    if (!staticCondOk(c)) return false;
+    if (!staticCondOk(c, from != null ? from : j)) return false;
     const a = actors[j];
     if (!a) return false;
     if (c.firstTurns && turn > c.firstTurns) return false;
@@ -2660,8 +2661,8 @@ function passiveSources(j) {
 function activeFx(j) {
     const a = actors[j];
     if (!a || a.dead) return [];
-    const out = passiveSources(j).filter(x => condOk(x.f, j, x.src));
-    (a.buffs || []).forEach(b => { if (b.turns > 0 && (!b.f.cond || condOk(b.f, j, b.src, true))) out.push({ f: b.f, src: b.src, from: b.from, turns: b.turns }); });
+    const out = passiveSources(j).filter(x => condOk(x.f, j, x.src, false, x.from));
+    (a.buffs || []).forEach(b => { if (b.turns > 0 && (!b.f.cond || condOk(b.f, j, b.src, true, b.from))) out.push({ f: b.f, src: b.src, from: b.from, turns: b.turns }); });
     return out;
 }
 
@@ -2932,11 +2933,11 @@ const buffKey = f => JSON.stringify([f.k, f.stats, f.els, f.ails, f.onAtk ? 1 : 
 function burstFx(u, kind, j) {
     const list = flatFx(skillFx(u, kind)).slice();
     flatFx(skillFx(u, 'extra')).forEach(f => {
-        if (f.k === 'onburst' && f.bursts.includes(kind) && staticCondOk(f.cond)) f.fx.forEach(x => list.push(x));
+        if (f.k === 'onburst' && f.bursts.includes(kind) && staticCondOk(f.cond, j)) f.fx.forEach(x => list.push(x));
     });
     // abilità SP "Adds ... effect to BB/SBB/UBB" dell'unità di questo posto
     if (j != null) spFx(j).forEach(f => {
-        if (f.k === 'onburst' && f.bursts.includes(kind) && staticCondOk(f.cond)) f.fx.forEach(x => list.push(x));
+        if (f.k === 'onburst' && f.bursts.includes(kind) && staticCondOk(f.cond, j)) f.fx.forEach(x => list.push(x));
     });
     return list;
 }
@@ -2987,7 +2988,7 @@ function applyBurstEffects(i, a, kind) {
     const note = () => {};
     list.forEach(f => {
         if (f.k === 'attack' || f.k === 'attackmod' || ENEMY_KINDS.includes(f.k) && !f.onAtk) return;
-        if (f.cond && !staticCondOk(f.cond)) return;
+        if (f.cond && !staticCondOk(f.cond, i)) return;
         const targets = burstTargets(i, f);
         if (f.k === 'heal') {
             targets.forEach(j => {
@@ -3090,8 +3091,8 @@ function bbCostCut(a) {
     const j = actors.indexOf(a);
     if (j < 0) return 0;
     let s = 0;
-    passiveSources(j).forEach(({ f }) => {
-        if (f.k !== 'bbcost' || !staticCondOk(f.cond)) return;
+    passiveSources(j).forEach(({ f, from }) => {
+        if (f.k !== 'bbcost' || !staticCondOk(f.cond, from)) return;
         if (f.cond && (f.cond.bbFull || f.cond.bbOver || isTrigger(f.cond))) return;
         s += f.v || 0;
     });
@@ -3225,9 +3226,9 @@ function fireTriggers(j, test) {
     const a = actors[j];
     if (!a || a.dead) return;
     let any = false;
-    passiveSources(j).forEach(({ f }) => {
+    passiveSources(j).forEach(({ f, from }) => {
         const c = f.cond;
-        if (!c || !isTrigger(c) || !staticCondOk(c) || !test(c, a)) return;
+        if (!c || !isTrigger(c) || !staticCondOk(c, from) || !test(c, a)) return;
         const key = trigKey(f);
         if (a.trig[key] > 0) return;
         a.trig[key] = (f.dur || 1) + 1;
@@ -3742,14 +3743,14 @@ function chipHtml(f, kind, owner) {
     if (FX_SHOW_ONLY.includes(f.k)) { state = 'info'; why = L2('non c\'è in questa demo', 'not in this demo'); }
     if (f.cond) {
         const cl = condLabel(f.cond, f);
-        if (!staticCondOk(f.cond)) {
+        if (!staticCondOk(f.cond, owner)) {
             state = 'off';
-            why = cl + (f.cond.sphere ? L2(' — le sfere non ci sono in questa demo', ' — spheres are not in this demo') : f.cond.gender ? L2(' — nei dati non c\'è il sesso delle unità', ' — unit gender is not in the data') : '');
+            why = cl + (f.cond.sphere && !sphereOn(f.cond, owner) ? L2(' — sfera non equipaggiata', ' — sphere not equipped') : f.cond.gender ? L2(' — nei dati non c\'è il sesso delle unità', ' — unit gender is not in the data') : '');
         } else {
             why = cl;
             if (!isBurstKind(kind) && state === 'on') {
                 const holders = kind === 'ls' ? actors.map((x, j) => (x ? j : -1)).filter(j => j >= 0 && fitsUnit(f, j)) : [owner];
-                if (!holders.some(j => condOk(f, j))) state = 'wait';
+                if (!holders.some(j => condOk(f, j, undefined, false, owner))) state = 'wait';
             }
         }
     }
@@ -6004,6 +6005,181 @@ function renderSpDialog() {
     body.scrollTop = top;
 }
 
+/* ---------- SFERE: le abilità che valgono solo con una sfera ("when X is equipped") ----------
+   Extra skill (unità 7★, Omni e Dream), abilità leader, abilità SP e BB possono chiedere una sfera.
+   All'inizio le sfere ci sono sempre: quelle abilità valgono. Con il bottone "Sfere" sotto l'unità
+   (finestra qui sotto) si sceglie quali sfere ha davvero equipaggiate; quelle tolte stanno in slot.sphOff
+   (e nell'indirizzo della pagina, "sph"). */
+const SPH_T = {
+    title: { it: 'Sfere', en: 'Spheres', es: 'Esferas', fr: 'Sphères', 'zh-CN': '球体', ja: 'スフィア' },
+    button: { it: 'Sfere equipaggiate (per le abilità che le chiedono)', en: 'Equipped spheres (for skills that need them)', es: 'Esferas equipadas (para las habilidades que las piden)', fr: 'Sphères équipées (pour les compétences qui les demandent)', 'zh-CN': '已装备的球体（需要球体的技能）', ja: '装備スフィア（スフィアが必要なスキル用）' },
+    hint: {
+        it: 'Queste abilità valgono solo con la sfera giusta. Tocca una sfera per equipaggiarla o toglierla: all\'inizio sono tutte equipaggiate. Nel gioco ogni unità ha 2 posti per le sfere.',
+        en: 'These skills only work with the right sphere. Tap a sphere to equip or remove it: at the start they are all equipped. In the game each unit has 2 sphere slots.',
+        es: 'Estas habilidades solo funcionan con la esfera adecuada. Toca una esfera para equiparla o quitarla: al principio están todas equipadas. En el juego cada unidad tiene 2 huecos para esferas.',
+        fr: 'Ces compétences ne fonctionnent qu\'avec la bonne sphère. Touchez une sphère pour l\'équiper ou l\'enlever : au début elles sont toutes équipées. Dans le jeu chaque unité a 2 emplacements de sphère.',
+        'zh-CN': '这些技能只有装备对应球体时才生效。点击球体即可装备或取下：一开始全部已装备。游戏中每个单位有2个球体栏位。',
+        ja: 'これらのスキルは対応するスフィアを装備したときだけ有効です。スフィアをタップして装備・解除します：最初はすべて装備されています。ゲームでは各ユニットにスフィア枠が2つあります。'
+    },
+    on: { it: 'Equipaggiata', en: 'Equipped', es: 'Equipada', fr: 'Équipée', 'zh-CN': '已装备', ja: '装備中' },
+    off: { it: 'Non equipaggiata', en: 'Not equipped', es: 'No equipada', fr: 'Non équipée', 'zh-CN': '未装备', ja: '未装備' },
+    usedBy: { it: 'Serve a', en: 'Used by', es: 'Sirve para', fr: 'Sert à', 'zh-CN': '用于', ja: '対象' },
+    all: { it: 'Equipaggia tutte', en: 'Equip all', es: 'Equipar todas', fr: 'Tout équiper', 'zh-CN': '全部装备', ja: 'すべて装備' }
+};
+const SPH_FROM = {
+    es: { it: 'Extra skill', en: 'Extra skill', es: 'Habilidad extra', fr: 'Compétence extra', 'zh-CN': '额外技能', ja: 'エクストラスキル' },
+    ls: { it: 'Abilità leader', en: 'Leader skill', es: 'Habilidad de líder', fr: 'Compétence de chef', 'zh-CN': '队长技能', ja: 'リーダースキル' },
+    sp: { it: 'Abilità SP', en: 'SP enhancement', es: 'Mejora SP', fr: 'Amélioration SP', 'zh-CN': 'SP强化', ja: 'SP強化' },
+    bb: { it: 'BB / SBB / UBB', en: 'BB / SBB / UBB', es: 'BB / SBB / UBB', fr: 'BB / SBB / UBB', 'zh-CN': 'BB / SBB / UBB', ja: 'BB / SBB / UBB' }
+};
+let sphOpen = -1;               // posto della squadra con la finestra "Sfere" aperta
+
+// nome della sfera -> codice corto (per l'indirizzo della pagina: non cambia se cambia l'ordine)
+function sphKey(name) {
+    const t = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    let h = 2166136261;
+    for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h.toString(36).slice(0, 5);
+}
+
+// le sfere che chiedono le abilità di un'unità: [{ key, name, from: ['es', 'ls', ...] }]
+function unitSpheres(u, slot) {
+    const found = new Map();
+    const add = (name, from) => {
+        const key = sphKey(name);
+        if (!found.has(key)) found.set(key, { key, name, from: [] });
+        const x = found.get(key);
+        if (!x.from.includes(from)) x.from.push(from);
+    };
+    const walk = (list, from) => list.forEach(f => {
+        if (f.cond && f.cond.sphere && f.cond.sphere !== 'sphere') add(f.cond.sphere, from);
+        if (f.fx) walk(f.fx, from);
+    });
+    if (!u) return [];
+    walk(flatFx(skillFx(u, 'extra')), 'es');
+    walk(flatFx(skillFx(u, 'ls')), 'ls');
+    ['bb', 'sbb', 'ubb'].forEach(k => walk(flatFx(skillFx(u, k)), 'bb'));
+    const list = spList(u);
+    if (list) list.forEach((r, n) => walk(spItemFx(list, n), 'sp'));
+    return [...found.values()];
+}
+
+// una condizione "con la sfera": vale se quella sfera è equipaggiata nell'unità del posto "owner"
+function sphereOn(c, owner) {
+    if (!c || !c.sphere) return true;
+    const s = owner != null && owner >= 0 ? team.slots[owner] : null;
+    if (!s || !s.sphOff || !s.sphOff.length) return true;
+    return !s.sphOff.includes(sphKey(c.sphere));
+}
+
+// indirizzo: le sfere tolte di ogni posto, codici separati da "."
+const sphToUrl = slot => (slot && slot.sphOff && slot.sphOff.length ? slot.sphOff.join('.') : '');
+function sphFromUrl(slot, text) {
+    if (!slot) return;
+    slot.sphOff = String(text || '').split('.').filter(k => /^[0-9a-z]{1,5}$/.test(k));
+}
+
+// bottone "Sfere" sotto l'unità (solo se qualche sua abilità chiede una sfera)
+function sphBtn(slot, u) {
+    const list = unitSpheres(u, slot);
+    if (!list.length) return '';
+    const on = list.filter(x => !(slot.sphOff || []).includes(x.key)).length;
+    return `<button type="button" class="sq-tb te-sph notranslate${on < list.length ? ' is-off' : ''}" data-act="sph" title="${esc(tx(SPH_T.button))}" aria-label="${esc(tx(SPH_T.button))}"><span class="te-sph-ico" aria-hidden="true"></span><small>${on}/${list.length}</small></button>`;
+}
+
+function ensureSphDialog() {
+    let box = $('sphDialog');
+    if (box) return box;
+    box = document.createElement('div');
+    box.id = 'sphDialog';
+    box.className = 'picker team-dialog sp-dialog sph-dialog';
+    box.setAttribute('aria-hidden', 'true');
+    box.innerHTML = `<div class="picker-box team-dialog-box sp-box" role="dialog" aria-modal="true" aria-labelledby="sphTitle">
+            <div class="picker-head">
+                <h3 id="sphTitle" class="notranslate"></h3>
+                <button type="button" class="picker-close" data-sph="close">&times;</button>
+            </div>
+            <div id="sphTop" class="sp-top"></div>
+            <div id="sphBody" class="team-dialog-body sp-body"></div>
+            <div class="team-dialog-foot sp-foot">
+                <button type="button" class="team-btn notranslate" data-sph="all"></button>
+                <button type="button" class="team-btn is-gold notranslate" data-sph="close"></button>
+            </div>
+        </div>`;
+    document.body.appendChild(box);
+    box.addEventListener('click', e => {
+        if (e.target === box) { closeSphDialog(); return; }
+        const btn = e.target.closest('[data-sph], [data-sph-k]');
+        if (!btn || btn.disabled) return;
+        const s = team.slots[sphOpen];
+        if (btn.dataset.sphK != null) {
+            if (!s) return;
+            const off = new Set(s.sphOff || []);
+            if (off.has(btn.dataset.sphK)) off.delete(btn.dataset.sphK); else off.add(btn.dataset.sphK);
+            s.sphOff = [...off];
+            sphChanged();
+        } else if (btn.dataset.sph === 'close') closeSphDialog();
+        else if (btn.dataset.sph === 'all' && s) { s.sphOff = []; sphChanged(); }
+    });
+    return box;
+}
+
+function openSphDialog(i) {
+    const s = team.slots[i];
+    if (!s || !unitSpheres(unitById.get(s.id), s).length) return;
+    const box = ensureSphDialog();
+    sphOpen = i;
+    renderSphDialog();
+    box.classList.add('is-open');
+    box.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('dialog-open');
+}
+
+function closeSphDialog() {
+    const box = $('sphDialog');
+    if (!box || sphOpen < 0) return;
+    sphOpen = -1;
+    box.classList.remove('is-open');
+    box.setAttribute('aria-hidden', 'true');
+    if (!openDialog && spOpen < 0) document.body.classList.remove('dialog-open');
+}
+
+// sfere cambiate: statistiche (HP massimi), effetti, elenco della squadra, indirizzo
+function sphChanged() {
+    actors.forEach((a, j) => { if (a) refreshMaxHp(j); });
+    renderAll();
+    if (sphOpen >= 0) renderSphDialog();
+}
+
+function renderSphDialog() {
+    const i = sphOpen;
+    const s = team.slots[i];
+    const u = s && unitById.get(s.id);
+    const list = unitSpheres(u, s);
+    if (!list.length) { closeSphDialog(); return; }
+    const off = s.sphOff || [];
+    const box = $('sphDialog');
+    $('sphTitle').textContent = tx(SPH_T.title);
+    box.querySelector('.picker-close').setAttribute('aria-label', tx(SP_T.close));
+    box.querySelector('[data-sph="all"]').textContent = tx(SPH_T.all);
+    box.querySelector('[data-sph="all"]').disabled = !off.length;
+    box.querySelector('.sp-foot [data-sph="close"]').textContent = tx(SP_T.done);
+    $('sphTop').innerHTML = `<div class="sp-unit">
+            <img class="te-thumb" src="${esc(u.image || '')}" alt="" loading="lazy" draggable="false">
+            <span class="sp-unit-main"><b class="sp-unit-name notranslate">${esc(unitName(u))}</b></span>
+        </div>
+        <p class="sp-hint ${txClass(SPH_T.hint)}">${esc(tx(SPH_T.hint))}</p>`;
+    const rows = list.map(x => {
+        const on = !off.includes(x.key);
+        const from = x.from.map(k => tx(SPH_FROM[k])).join(', ');
+        return `<button type="button" class="sp-item${on ? ' is-on' : ''}" data-sph-k="${esc(x.key)}" aria-pressed="${on}">
+                <span class="sp-check" aria-hidden="true"></span>
+                <span class="sp-desc"><b class="notranslate">${esc(x.name)}</b><small class="sph-state notranslate">${esc(tx(on ? SPH_T.on : SPH_T.off))}</small><small class="sp-req notranslate">${esc(tx(SPH_T.usedBy))}: ${esc(from)}</small></span>
+            </button>`;
+    }).join('');
+    $('sphBody').innerHTML = `<div class="sp-group"><div class="sp-list">${rows}</div></div>`;
+}
+
 // nell'elenco "Effetti in battaglia": le abilità SP scelte dell'unità
 function spBlock(j) {
     const s = team.slots[j];
@@ -6031,6 +6207,7 @@ function teamToUrl() {
     if (team.leader >= 0) parts.push('l=' + (team.leader + 1));
     if (team.friend >= 0) parts.push('f=' + (team.friend + 1));
     if (team.slots.some(s => spToUrl(s))) parts.push('sp=' + team.slots.map(spToUrl).join(','));
+    if (team.slots.some(s => sphToUrl(s))) parts.push('sph=' + team.slots.map(sphToUrl).join(','));
     if (team.imp) parts.push('imp=1');
     const bgId = dungeonIdFromBackground(team.bg);
     if (bgId) parts.push('bg=' + encodeURIComponent(bgId));
@@ -6069,6 +6246,9 @@ function teamFromUrl() {
     // abilità SP e Omni+ di ogni posto
     const sp = (p.get('sp') || '').split(',');
     team.slots.forEach((s, i) => spFromUrl(s, sp[i]));
+    // sfere tolte di ogni posto
+    const sph = (p.get('sph') || '').split(',');
+    team.slots.forEach((s, i) => sphFromUrl(s, sph[i]));
     const l = parseInt(p.get('l'), 10), f = parseInt(p.get('f'), 10);
     team.leader = l >= 1 && l <= 6 && team.slots[l - 1] ? l - 1 : -1;
     team.friend = f >= 1 && f <= 6 && team.slots[f - 1] ? f - 1 : -1;
@@ -7932,6 +8112,7 @@ function squadBox(i, slot, u) {
                 <button type="button" class="sq-tb notranslate" data-act="pick" title="${esc(tx(TT.change))}" aria-label="${esc(tx(TT.change))}">&#8644;</button>
                 <select class="sq-type notranslate" data-act="type" aria-label="${esc(tx(TT.type))}">${types}</select>
                 ${spBtn(slot, u).replace('class="tbtn te-sp', 'class="sq-tb te-sp')}
+                ${sphBtn(slot, u)}
                 <button type="button" class="sq-tb is-x notranslate" data-act="remove" title="${esc(tx(TT.remove))}" aria-label="${esc(tx(TT.remove))}">&#10005;</button>
             </span>
         </span>`;
@@ -7978,6 +8159,7 @@ function swapSlots(a, b) {
     if (team.friendSpot != null) team.friendSpot = fix(team.friendSpot);
     actors.forEach(x => { if (x && x.buffs) x.buffs.forEach(bf => { if (bf.from != null) bf.from = fix(bf.from); }); });
     if (spOpen === a || spOpen === b) closeSpDialog();
+    if (sphOpen === a || sphOpen === b) closeSphDialog();
 }
 
 function squadTap(i) {
@@ -8296,6 +8478,7 @@ function closePageDialog() {
     if (!dlg) return;
     if (pickSlot >= 0) closePicker();
     closeSpDialog();
+    closeSphDialog();
     dlg.parts.forEach(id => {
         const home = partHomes.get(id);
         if (home) home.parent.insertBefore($(id), home.next);
@@ -8423,7 +8606,7 @@ function blUnitHtml(j) {
     const ails = Object.keys(a.ails || {}).map(k => ({ ic: ailIcon(k), text: blAil(k), fixed: true, turns: blTurns(a.ails[k]) }));
     const debuffs = (a.debuffs || []).map(d => ({ ic: STAT_DOWN[d.stat], text: `${d.stat.toUpperCase()} −${d.v}%`, turns: blTurns(d.turns) }));
     // altri effetti: quelli sempre attivi (abilità leader, amico, extra skill) che adesso valgono per questa unità
-    const other = a.dead ? [] : passiveSources(j).filter(x => !FX_SHOW_ONLY.includes(x.f.k) && condOk(x.f, j, x.src)).map(x => ({ ic: fxIcons(x.f, a)[0], text: fxLabel(x.f) }));
+    const other = a.dead ? [] : passiveSources(j).filter(x => !FX_SHOW_ONLY.includes(x.f.k) && condOk(x.f, j, x.src, false, x.from)).map(x => ({ ic: fxIcons(x.f, a)[0], text: fxLabel(x.f) }));
     const st = unitFinal(j).final;
     const params = `<table class="bl-params notranslate"><tr><th>HP</th><td>:</td><td>${fmt(Math.max(0, Math.round(a.hp)))}/${fmt(a.maxHp)}</td></tr>` +
         ['atk', 'def', 'rec'].map(k => `<tr><th>${k.toUpperCase()}</th><td>:</td><td>${fmt(st[k])}</td></tr>`).join('') + '</table>';
@@ -8696,6 +8879,7 @@ function initEvents() {
         const act = btn.dataset.act;
         if (act === 'pick') { openPicker(i); return; }
         if (act === 'sp') { openSpDialog(i); return; }
+        if (act === 'sph') { openSphDialog(i); return; }
         if (act === 'remove') {
             team.slots[i] = null;
             if (team.leader === i) team.leader = -1;
@@ -8856,7 +9040,8 @@ function initEvents() {
     // Esc: prima si chiude la scelta dell'unità, poi la finestra
     document.addEventListener('keydown', e => {
         if (e.key !== 'Escape') return;
-        if (spOpen >= 0) closeSpDialog();
+        if (sphOpen >= 0) closeSphDialog();
+        else if (spOpen >= 0) closeSpDialog();
         else if (pickSlot >= 0) closePicker();
         else if (openDialog) closePageDialog();
         else if (blCur) closeBuffList();

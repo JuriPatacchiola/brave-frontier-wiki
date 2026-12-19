@@ -2047,6 +2047,7 @@ function openModal(u, options = {}) {
     renderSkills(u);
     renderBattleData(u);
     renderImps(u);
+    renderEsStats(u);
     renderSpSkills(u);
     renderOmniPlus(u);
     renderHowToObtain(u);
@@ -2372,6 +2373,677 @@ const IMP_TEXTS = {
 };
 
 function statLabel(k) { return getLocalizedText(STAT_LABELS[k]) || k.toUpperCase(); }
+
+/* ==========================================================================
+   STATISTICHE CON L'EXTRA SKILL (unità 7★, Omni e Dream)
+   Sotto le statistiche: "Statistiche con Extra Skill" mostra HP/ATK/DEF/REC con gli aumenti dell'Extra Skill.
+   La descrizione si legge con lo stesso lettore della pagina Squadra (SkillFx, copiato qui sotto da
+   Team/assets/team.js: se lo cambi là, cambialo anche qui).
+   Contano gli aumenti senza condizioni e quelli con una sfera (la sfera si considera equipaggiata, come
+   all'inizio nella pagina Squadra). Quelli che valgono solo in certi momenti della battaglia (HP sopra il 50%,
+   barra BB piena, primi turni, altre unità in squadra...) qui non contano.
+   ========================================================================== */
+const SkillFx = (() => {
+    const ELEMENTS = ['fire', 'water', 'earth', 'thunder', 'light', 'dark'];
+    /* --------------------------------------------------------------------------
+       EFFETTI DELLE ABILITÀ (abilità leader, extra skill, BB, SBB, UBB)
+       Si leggono dalla descrizione in inglese della wiki, frase per frase.
+       Quando la wiki scrive il numero (es. "60% boost to max HP") si usa quel numero.
+       Quando scrive solo una parola ("hugely boosts Atk") si usa la tabella qui sotto.
+       -------------------------------------------------------------------------- */
+
+    // parola -> quante volte il valore "normale" (boosts Atk = x1, hugely boosts Atk = x2.5 ...)
+    const FX_WORDS = [
+        [/\bmassive(ly)?\b|\bimmense(ly)?\b/i, 4],
+        [/\benormous(ly)?\b/i, 3.2],
+        [/\bhuge(ly)?\b|\btremendous(ly)?\b/i, 2.5],
+        [/\bgreat(ly)?\b|\blarge(ly)?\b|\bsharp(ly)?\b|\bhigh(ly)?\b|\bbig\b|\bpowerful(ly)?\b|\bstrong(ly)?\b/i, 2],
+        [/\bconsiderabl[ey]\b|\bsignificant(ly)?\b|\bnotabl[ey]\b/i, 1.5],
+        [/\bslight(ly)?\b|\bsmall\b|\blittle\b|\bminor\b|\blow\b/i, 0.4]
+    ];
+    // valore "normale" (in %) di ogni effetto quando la wiki non scrive il numero
+    const FX_BASE = {
+        stat: 50,        // ATK, DEF, REC
+        hp: 20,          // HP massimi
+        crit: 20,        // probabilità di colpo critico
+        critdmg: 50,     // danni critici
+        spark: 50,       // danni Spark
+        bbatk: 100,      // ATK della BB (danni delle BB/SBB/UBB)
+        elem: 50,        // danni elementali (contro il punto debole)
+        drop: 20,        // probabilità di cristalli (CB, CC), oggetti, Zel, Karma
+        eff: 20,         // efficacia dei cristalli
+        bbfill: 20,      // velocità della barra BB
+        odfill: 20,      // velocità della barra OD
+        bbcost: 15,      // la BB costa meno
+        bc: 8,           // CB aggiunti alla barra BB in un colpo solo
+        bcturn: 4,       // CB aggiunti a ogni turno
+        bchit: 3,        // CB quando si viene colpiti / si fa Spark / si fa critico
+        dr: 20,          // riduzione dei danni
+        drel: 20,        // riduzione dei danni di un elemento
+        critred: 50,     // riduzione dei danni critici
+        sparkred: 25,    // riduzione dei danni Spark
+        evasion: 20,     // probabilità di schivare
+        chance: 30,      // "probable": probabilità di un effetto
+        debuff: 25,      // riduzione di ATK/DEF/REC dei nemici
+        vuln: 25,        // vulnerabilità dei nemici (Spark, critico, elementale)
+        afflicted: 50,   // danni in più contro nemici con stati alterati
+        heal: 2,         // cura: REC x questo (x la parola)
+        regen: 0.8,      // cura graduale a ogni turno: REC x questo
+        hitheal: 20,     // "damage taken may restore HP": % del danno preso
+        drain: 15,       // assorbe HP: % del danno fatto
+        counter: 50,     // contrattacco: % del danno preso
+        hits: 50,        // colpi in più dell'attacco normale
+        shield: 1500,    // scudo ("barrier" in inglese): HP dello scudo (x la parola)
+        endatk: 150,     // attacco in più a fine turno: % dell'ATK
+        relstat: 20,     // "boosts Atk relative to Def": % dell'altra statistica
+        hprel: 50,       // danni in base agli HP rimasti
+        ko: 30,          // resistenza al KO / rianimare
+        double: 20,      // BB doppia
+        ailres: 30,      // resistenza a uno stato alterato
+        limit: 0         // limiti delle statistiche (solo scritto)
+    };
+    const FX_STATS = ['atk', 'def', 'rec', 'hp'];
+    const FX_AILMENTS = ['poison', 'weak', 'sick', 'injury', 'curse', 'paralysis'];
+    const FX_ELS_RX = /\b(fire|water|earth|thunder|light|dark)\b/gi;
+
+    function fxWord(text) {
+        for (const [rx, f] of FX_WORDS) if (rx.test(text)) return f;
+        return 1;
+    }
+    // riduzione dei danni: valori della wiki per le parole ("slightly reduces damage taken" = 25%, "greatly" = 40%...)
+    const FX_DR_WORDS = { 0.4: 25, 1: 30, 1.5: 35, 2: 40, 2.5: 50, 3.2: 60, 4: 75 };
+    const drPct = c => FX_DR_WORDS[fxWord(c)] || 30;
+
+    // numeri scritti nella frase: "60%", "(130%)", "2-5", "(5000)"
+    function fxPercents(text) {
+        const out = [];
+        const rx = /(\d+(?:\.\d+)?)\s*(?:-\s*(\d+(?:\.\d+)?)\s*)?%/g;
+        let m;
+        while ((m = rx.exec(text))) out.push({ v: +m[1], v2: m[2] ? +m[2] : 0, at: m.index });
+        return out;
+    }
+
+    function fxElements(text) {
+        const out = [];
+        let m;
+        const rx = new RegExp(FX_ELS_RX.source, 'gi');
+        while ((m = rx.exec(text))) { const e = m[1].toLowerCase(); if (!out.includes(e)) out.push(e); }
+        return out;
+    }
+
+    /* ---------- 1. dividere la descrizione in frasi ---------- */
+    const FX_VERB = /\b(boost|increas|rais|enhanc|improv|reduc|lower|decreas|negat|nullif|nulls?\b|immun|protect|attack|combo|restor|recover|heal|regenerat|cure|remov|purg|fill|adds?\b|added|inflict|probab|chance|may\b|activat|cast|ignor|convert|absorb|drain|evasion|evade|revive|resist|counter|taunt|stealth|angel idol|hits? all|double|extra action|shield|barrier|reflect|bypass|grant|prevent|halv|lessen|consum|sacrific|summon|transform|swap|switch|deal|lose|cuts?\b|steal|sets?\b|makes?\b|gives?\b|enables?|allows?|fully|guard|survive|endure|revers)/i;
+    const FX_STATWORD = /^(?:(?:and|or)\s+)?(?:max\s+)?(atk|def|rec|hp|bc|hc|zel|karma|exp|item|fire|water|earth|thunder|light|dark|critical|spark|bb atk|od)\b/i;
+    const FX_DANGLING = /\b(atk|def|rec|hp|bc|hc|zel|karma|fire|water|earth|thunder|light|dark|item)\s*$/i;
+
+    function fxSplit(desc) {
+        // virgole dentro le parentesi: non dividono
+        let s = String(desc || '').replace(/\s+/g, ' ').trim();
+        // "critical, elemental and Spark vulnerability" -> "critical/elemental/spark vulnerability": una frase sola (le virgole la dividerebbero)
+        s = s.replace(/\b((?:critical|elemental|spark)(?:\s*(?:,\s*(?:and\s+)?|and\s+|&\s*)(?:critical|elemental|spark))+)(\s+(?:damage\s+)?vulnerability)/gi,
+            (m, list, tail) => list.split(/\s*(?:,\s*(?:and\s+)?|and\s+|&\s*)/).map(w => w.toLowerCase()).join('/') + tail);
+        let depth = 0, buf = '';
+        for (const ch of s) {
+            if (ch === '(') depth++;
+            if (ch === ')') depth = Math.max(0, depth - 1);
+            buf += depth && (ch === ',' || ch === '&' || ch === ';') ? (ch === ',' ? '\u0001' : ch === '&' ? '\u0002' : '\u0003') : ch;
+        }
+        const raw = buf.split(/\s*(?:,|&|;|\.\s)\s*/).map(x => x.trim()).filter(Boolean);
+        const merged = [];
+        let prefix = '';
+        raw.forEach(f => {
+            if (prefix) { f = f + ' ' + prefix; prefix = ''; }
+            if (/^(?:when|if|while|upon)\b/i.test(f) && !FX_VERB.test(f.replace(/\b(?:is|are) in\b/i, ''))) { prefix = f; return; }
+            const prev = merged[merged.length - 1];
+            const noVerb = !FX_VERB.test(f) && !/^\d/.test(f);
+            const listy = prev && FX_DANGLING.test(prev) && FX_STATWORD.test(f) && !/^\d/.test(f);
+            if (prev && (noVerb || listy)) merged[merged.length - 1] = prev + ', ' + f;
+            else merged.push(f);
+        });
+        if (prefix) { if (merged.length) merged[merged.length - 1] += ' ' + prefix; else merged.push(prefix); }
+        // "... and boosts ...": due effetti nella stessa frase
+        const out = [];
+        const AND_SPLIT = / and (?=(?:\d+(?:\.\d+)?%|probab|boosts?\b|fills?\b|restores?\b|adds?\b|negates?\b|nullifies\b|reduces?\b|increases?\b|raises?\b|recovers?\b|cures?\b|removes?\b|inflicts?\b|hugely|greatly|enormously|massively|considerably|slightly|significantly|damage taken (?:may )?(?:\w+ )?(?:boosts?|fills?|restores?|heals?)|spark damage (?:\w+ )?(?:boosts?|fills?|restores?|heals?)|may\b|activates?\b|casts?\b|ignores?\b|absorbs?\b|grants?\b|gives?\b|enables?\b|lowers?\b|heals?\b|recovery\b|purges?\b|revives?\b|fully\b|boost to\b|reduction\b))/i;
+        merged.forEach(c => {
+            const parts = c.split(AND_SPLIT).map(x => x.trim()).filter(Boolean);
+            if (parts.length > 1) {
+                const last = parts[parts.length - 1];
+                const quals = [
+                    [/\bfor (?:the )?first \d+ turns?\b/i, /\bfirst \d+ turns?\b/i],
+                    [/\bfor \d+ turns?\b/i, /\bfor \d+ turns?\b|\bfor (?:the )?first\b/i],
+                    [/\b(?:of|for) (?:all )?(?:(?:fire|water|earth|thunder|light|dark)(?:,? (?:and |or )?)?)+ (?:types|units|allies)\b/i, /\btypes\b|\bunits\b/i],
+                    [/\b(?:for|to) all allies\b/i, /\ballies\b|\bown\b|\bself\b/i],
+                    [/\bwhen .+$/i, /\bwhen\b|\bif\b/i]
+                ];
+                for (let k = 0; k < parts.length - 1; k++) {
+                    quals.forEach(([rx, has]) => {
+                        const m = last.match(rx);
+                        if (m && !has.test(parts[k])) parts[k] += ' ' + m[0];
+                    });
+                }
+            }
+            parts.forEach(p => out.push(p.replace(/\u0001/g, ',').replace(/\u0002/g, '&').replace(/\u0003/g, ';')));
+        });
+        return out;
+    }
+
+    /* ---------- 2. capire una frase ---------- */
+    function fxContext(c) {
+        const ctx = {};
+        let m;
+        if ((m = c.match(/\bfor (?:the )?first (\d+) turns?\b|\bfirst (\d+) turns?\b/i))) ctx.firstTurns = +(m[1] || m[2]);
+        else if ((m = c.match(/\bfor (?:the )?(?:next )?(\d+) turns?\b/i))) ctx.dur = +m[1];
+        else if (/\bfor (?:the )?next turn\b/i.test(c)) ctx.dur = 1;
+        if (/\bto (?:all allies'? )?(?:normal )?attacks?\b|infliction to attack|effect to attack|when attacking|to attacks? for/i.test(c)) ctx.onAtk = true;
+        if (/\b(own|self|caster|oneself|one's|for self|to self|itself)\b/i.test(c)) ctx.who = 'self';
+        else if (/\b(all allies|allies'|for allies|to allies|all units|party|team)\b/i.test(c)) ctx.who = 'all';
+        if ((m = c.match(/\b(?:of|for|to)\s+((?:(?:fire|water|earth|thunder|light|dark)(?:,?\s*(?:and\s+|or\s+)?)?)+)\s*(?:type|types|units|elemental units|allies)\b/i)) || (m = c.match(/((?:(?:fire|water|earth|thunder|light|dark)(?:,?\s*(?:and\s+|or\s+)?)?)+)\s*types'/i))) ctx.els = fxElements(m[1]);
+        else if ((m = c.match(/^((?:(?:fire|water|earth|thunder|light|dark)(?:,?\s*(?:and\s+|or\s+)?)?)+)\s*types?\b/i))) ctx.els = fxElements(m[1]);
+        else if ((m = c.match(/\((fire|water|earth|thunder|light|dark)\)/i))) ctx.els = [m[1].toLowerCase()];
+        // condizioni
+        const cond = {};
+        if ((m = c.match(/hp is (?:above|over|higher than|more than|at least)\s*(\d+)%|hp (?:above|over) (\d+)%|above (\d+)% hp|hp is (?:over|above) (\d+)/i))) cond.hpAbove = +(m[1] || m[2] || m[3] || m[4]);
+        if ((m = c.match(/hp is (?:below|under|lower than|less than)\s*(\d+)%|hp (?:below|under) (\d+)%|below (\d+)% hp/i))) cond.hpBelow = +(m[1] || m[2] || m[3]);
+        if (/\bhp is full\b|\bfull hp\b|\bhp is at max/i.test(c)) cond.hpAbove = 100;
+        if (/bb gauge is full|when bb gauge is max/i.test(c)) cond.bbFull = true;
+        if ((m = c.match(/bb gauge is (?:over|above|at least)\s*(\d+)%/i))) cond.bbOver = +m[1];
+        if (/when (?:a )?spark|sparks? (?:exceed|over|has exceeded|have exceeded)|sparks? count/i.test(c) && /\bwhen\b/i.test(c)) cond.sparks = +((c.match(/sparks?[^()]*\((\d+)\)/i) || [])[1] || 10);
+        if (/damage taken (?:has |have )?exceed|damage taken (?:is )?over|when damage taken exceeds|damage taken has exceeded/i.test(c)) cond.dmgTaken = +((c.match(/\((\d+)\)/i) || [])[1] || 0) || +(((c.match(/(?:over|exceeds?) (\d+)k/i) || [])[1] || 0) * 1000) || +((c.match(/\((\d+)k\)/i) || [])[1] || 0) * 1000 || 5000;
+        if (/damage dealt (?:has )?exceed/i.test(c)) cond.dmgDealt = +((c.match(/\((\d+)\)/) || [])[1] || 100000);
+        if (/bc (?:collected|received) (?:has )?exceed|bc collected/i.test(c)) cond.bcOver = +((c.match(/\((\d+)\)/) || [])[1] || 30);
+        if (/hc (?:collected|received) (?:has )?exceed|hc collected/i.test(c)) cond.hcOver = +((c.match(/\((\d+)\)/) || [])[1] || 10);
+        if (/sphere|equipped|equips/i.test(c)) cond.sphere = ((c.match(/(?:when|if) ((?:(?!when |if ).)+?) (?:is |are )?equipped/i) || [])[1] || 'sphere').replace(/^an? /i, '').trim();
+        if ((m = c.match(/when ([A-Z][\w'. ]+?) (?:is |are )?in (?:the )?(?:same )?(?:squad|team|party)/i))) cond.unitIn = m[1].trim();
+        if (cond.sphere && cond.unitIn && /\bor when\b|\bor if\b/i.test(c)) cond.or = true;
+        if (/(?:when|if) (?:all )?(?:squad|team|allies|units)? ?(?:are|is)? ?(?:of )?(?:the )?same element/i.test(c)) cond.mono = true;
+        if ((m = c.match(/when ((?:(?:fire|water|earth|thunder|light|dark)(?:,?\s*(?:and\s+)?)?)+)\s*types? (?:are )?in (?:the )?(?:squad|team|party)/i))) cond.elsIn = fxElements(m[1]);
+        if (/when (?:\d+ |all )?(?:different )?elements? (?:or more )?(?:are )?(?:in (?:the )?(?:squad|team|party)|present)|elements? in squad|elements? or more are present/i.test(c)) cond.elsCount = +((c.match(/(\d+) (?:different )?elements?/i) || [])[1] || 6);
+        if (/when attacked|when hit|when receiving|when being attacked|when struck/i.test(c)) cond.attacked = true;
+        if (/when guarding|while guarding/i.test(c)) cond.guard = true;
+        if (/when (?:a )?critical|on critical|critical hits?\b.*(?:fill|boost) bb/i.test(c)) cond.crit = true;
+        if (/each turn|every turn|per turn|turn's end|end of turn/i.test(c)) cond.eachTurn = true;
+        if ((m = c.match(/up to (\d+) turns?/i))) cond.upTo = +m[1];
+        if (/after (?:using|activating) (?:a )?(?:bb|sbb|ubb)|when (?:bb|sbb|ubb) is (?:used|activated)|after bb|upon (?:bb|sbb) use/i.test(c)) cond.afterBurst = true;
+        if (/when (?:ally|allies|units?) (?:is |are )?ko|when (?:an )?ally (?:is )?(?:ko'd|defeated|fallen)/i.test(c)) cond.allyKo = true;
+        if (/(?:female|male|genderless) units?/i.test(c)) cond.gender = (c.match(/(female|male|genderless)/i) || [])[1].toLowerCase();
+        if (/(?:when|if|while) .*?(?:status ailment|afflicted)/i.test(c) && !/against status afflicted/i.test(c)) cond.ailed = true;
+        if (Object.keys(cond).length) ctx.cond = cond;
+        return ctx;
+    }
+
+    // regole: ognuna riconosce un tipo di effetto; il pezzo riconosciuto si "cancella" dalla frase
+    // make(m, c, ctx, near) -> effetto (o lista) | null
+    const FX_RULES = [];
+    const rule = (rx, make) => FX_RULES.push({ rx, make });
+
+    // numero vicino al pezzo riconosciuto: prima "60% ...", dopo "(60%)", o l'unico numero della frase
+    function fxNear(c, at, end) {
+        const before = c.slice(Math.max(0, at - 14), at);
+        let m = before.match(/(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?\s*%\s*(?:boost (?:to|in)\s*)?(?:of\s*)?$/i);
+        if (m) return m[2] ? Math.max(+m[1], +m[2]) : +m[1];
+        const inside = c.slice(at, end).match(/(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?\s*%/);
+        if (inside) return inside[2] ? Math.max(+inside[1], +inside[2]) : +inside[1];
+        const after = c.slice(end, end + 40).match(/^[^%&,]*?\((?:[^)]*?)(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?\s*%/);
+        if (after) return after[2] ? Math.max(+after[1], +after[2]) : +after[1];
+        return null;
+    }
+    const pct = (near, base, c) => (near != null ? near : Math.round(base * fxWord(c)));
+
+    function fxStatsIn(text) {
+        const t = text.replace(/\bbb atk\b|\bbb attack\b/ig, ' ');
+        if (/all (?:parameters|stats|status|params)|all parameters/i.test(t)) return ['atk', 'def', 'rec', 'hp'];
+        const out = [];
+        if (/\batk\b|\battack power\b|\battack\b(?! on| to all|s? (?:hit|deal))/i.test(t)) out.push('atk');
+        if (/\bdef\b|\bdefen[cs]e\b/i.test(t)) out.push('def');
+        if (/\brec\b|\brecovery (?:power|stat|parameter)/i.test(t)) out.push('rec');
+        if (/\b(?:max(?:imum)?\.?\s*)?hp\b/i.test(t) && !/hp (?:recovery|restor|absorb|drain)|restores? hp|recovers? hp|remaining hp|of hp|hp is|hp (?:above|below|over|under)|max hp of foe/i.test(t)) out.push('hp');
+        return out;
+    }
+
+    /* annullare i danni critici / elementali / Spark (prima delle altre regole sui danni) */
+    rule(/(?:negates?|nullif\w*|nulls?)\s+(?:all\s+)?(?:enemies'?\s+|foes'?\s+)?(?:critical|crit)(?:\s+hits?)?(?:\s*(?:,|and)\s*(?:spark|elemental|element based))*(?:\s+(?:damage|dmg|hits?))?|(?:and )?critical hits? from (?:enemies|foes)/i, (m, c) => {
+        if (!/negat|nullif|null/i.test(c)) return null;
+        const out = [{ k: 'nocrit' }];
+        if (/elemental|element based/i.test(m[0])) out.push({ k: 'noelem' });
+        if (/spark/i.test(m[0])) out.push({ k: 'sparkred', v: 100 });
+        return out;
+    });
+
+    /* "adds ... effect to BB/SBB\": l'effetto si aggiunge quando l'unità usa la BB/SBB */
+    rule(/adds? (?:an? )?(.+?)\s*(?:effects?\s+)?to (?:own )?(bb\/sbb\/ubb|bb\/sbb|bb and sbb|bb|sbb|ubb)\b(?:\s*\(([^)]*)\))?|add to (bb\/sbb\/ubb|bb\/sbb|bb|sbb|ubb)\s*\(([^)]*)\)/i, (m, c, ctx) => {
+        const what = m[4] ? m[5] : (m[1] + (m[3] ? ', ' + m[3] : ''));
+        const which = (m[2] || m[4] || 'bb/sbb').toLowerCase().split(/\/| and /);
+        const inner = [];
+        fxSplit(what.replace(/\bto attack\b/i, '')).forEach(t => parseClause(t).fx.forEach(f => inner.push(f)));
+        if (!inner.length) return null;
+        if (ctx.dur) inner.forEach(f => { if (f.dur == null && !['attack', 'heal', 'bc', 'bbmax', 'cure'].includes(f.k)) f.dur = ctx.dur; });
+        return { k: 'onburst', bursts: which, fx: inner };
+    });
+
+    rule(/(?:probable\s+|may\s+|chance\s+(?:of\s+)?)?normal attacks?\s+(?:may\s+|can\s+|will\s+)?(?:on|hits?|hitting|to|attacks?) all (?:foes|enemies)/i, (m, c) => ({ k: 'hitall', chance: /may|probab|chance/i.test(c) ? Math.round(FX_BASE.chance * fxWord(c)) : 100 }));
+
+    /* attacchi scritti in altro modo: "22 Earth and Dark combo on all foes", "2 Water attacks on all enemies", "30 light and dark atk on all foes" */
+    rule(/(?:(\d+)\s+(?:combo\s+)?)?((?:(?:incredibly |very |extremely )?(?:powerful|massive|mighty|strong)\s+)?(?:(?:fire|water|earth|thunder|light|dark)(?:,?\s*(?:and\s+)?)?)+\s*(?:elemental\s+)?)(?:combo|attacks|atk)\s+(?:on|to|against)\s+(all|a single|single|\d+ random|random|one|an?)?\s*(?:foes?|enemies|enemy|targets?)(?:\s*\(([^)]*)\))?/i, (m, c) => {
+        const words = m[2] || '';
+        const mode = /all/i.test(m[3] || '') ? 'all' : /random/i.test(m[3] || '') ? 'random' : 'single';
+        const fx = { k: 'attack', hits: m[1] ? +m[1] : 0, mode, els: fxElements(words), power: /massive/i.test(words) ? 'massive' : /powerful|mighty|strong/i.test(words) ? 'powerful' : '' };
+        const inner = m[4] || '';
+        if (/crit/i.test(inner)) fx.selfCrit = +((inner.match(/(\d+)%\s*crit/i) || [])[1] || Math.round(FX_BASE.crit * 1.5));
+        if (/relative to (?:remaining|current|own) hp/i.test(inner)) fx.hpRel = true;
+        return fx;
+    });
+
+    /* attacco della BB: "15 combo Fire attack on all foes (damage relative to remaining HP)" */
+    rule(/(?:(\d+)\s*combo\s+)?((?:random\s+)?(?:(?:slightly |very |extremely )?(?:powerful|massive|mighty|strong|enormous|huge|great|weak|light|ultimate)\s+)?(?:random\s+)?(?:(?:fire|water|earth|thunder|light|dark|random|non-elemental|elemental)(?:,?\s*(?:and\s+|or\s+)?)?)*\s*(?:elemental\s+)?(?:power\s+)?(?:powerful\s+)?(?:attack|strike|blow|damage))\s+(?:on|to|against|at)\s+(all|a single|single|\d+ random|random|one|an?|all of the)?\s*(?:foes?|enemies|enemy|targets?|opponents?)(?:\s*\(([^)]*)\))?/i, (m, c) => {
+        const words = m[2] || '';
+        const els = fxElements(words);
+        const mode = /all/i.test(m[3] || '') ? 'all' : /random/i.test(m[3] || '') ? 'random' : 'single';
+        const fx = { k: 'attack', hits: m[1] ? +m[1] : 0, mode, els, power: /massive|ultimate/i.test(words) ? 'massive' : /powerful|mighty|strong/i.test(words) ? 'powerful' : '' };
+        const inner = m[4] || '';
+        if (/relative to (?:remaining|current|own) hp|relative to hp/i.test(inner)) fx.hpRel = true;
+        if (/lost hp|as hp decreases|the lower|missing hp|hp lost/i.test(inner)) { fx.hpRel = false; fx.hpLow = true; }
+        if (/critical/i.test(inner)) fx.selfCrit = Math.round(FX_BASE.crit * fxWord(inner) * 1.5);
+        if (/ignor\w* def/i.test(inner)) fx.defIgnore = true;
+        if (/max hp/i.test(inner)) fx.maxHpDmg = true;
+        if (/consecutive|repeated/i.test(inner)) fx.combo = true;
+        if (/spark/i.test(inner)) fx.selfSpark = Math.round(FX_BASE.spark * fxWord(inner));
+        if (/random element/i.test(words)) fx.randomEl = true;
+        return fx;
+    });
+    // "Powerful Thunder attack" senza bersaglio scritto
+    rule(/(?:additional\s+)?(?:(\d+)\s*combo\s+)((?:random\s+)?(?:powerful|massive|mighty|strong)?\s*(?:(?:fire|water|earth|thunder|light|dark|random)(?:,?\s*(?:and\s+)?)?)+\s*(?:elemental\s+)?(?:power\s+)?(?:attack)?(?:\s+on\s+(?:(?:fire|water|earth|thunder|light|dark)(?:,?\s*(?:and\s+)?)?)+\s*(?:types|foes|enemies))?)/i, (m) => ({ k: 'attack', hits: +m[1], mode: 'all', els: fxElements(m[2]), power: /massive/i.test(m[2]) ? 'massive' : /powerful/i.test(m[2]) ? 'powerful' : '' }));
+    rule(/(?:damage|attack) (?:relative to|based on|scaling with) (?:remaining|current|own) hp/i, () => ({ k: 'attackmod', hpRel: true }));
+    rule(/consecutive uses boost damage/i, () => ({ k: 'attackmod', combo: true }));
+
+    /* attacco in più a fine turno */
+    rule(/(?:additional|extra|follow[- ]up)\s+(?:\w+\s+)?attack (?:at|on|during)?\s*(?:turn'?s? end|the end of (?:the )?turn|end of turn)|attack at turn'?s end/i, (m, c, ctx) => ({ k: 'endatk', v: Math.round(FX_BASE.endatk * fxWord(c)) }));
+
+    /* cure */
+    rule(/fully (?:restores?|recovers?|heals?) (?:own |all allies'? |allies'? )?hp|full hp (?:recovery|restore)|hp (?:is )?fully (?:restored|recovered)/i, () => ({ k: 'heal', full: true }));
+    rule(/(?:gradual(?:ly)?|regenerat\w*)\s+(?:\w+\s+)?(?:recover\w*|restor\w*|heal\w*|hp recovery)|(?:recover\w*|restor\w*|heal\w*) (?:all allies'? )?hp (?:gradually|each turn|every turn|per turn)|hp (?:recovery|regen\w*) (?:each|every|per) turn|(?:restores?|recovers?|heals?) hp (?:at turn'?s end|over \d+ turns)/i, (m, c, ctx, near) => ({ k: ctx.dur ? 'regen' : 'hpturn', v: +(FX_BASE.regen * fxWord(c)).toFixed(2), pctv: near }));
+    rule(/(?:spark damage|sparks?)\s+(?:\w+\s+)?(?:restores?|recovers?|heals?)\s+hp|hp recovery during spark/i, (m, c, ctx, near) => ({ k: 'sparkheal', v: pct(near, 5, c) }));
+    rule(/(?:damage taken|damage received)\s+(?:\w+\s+)?(?:may\s+)?(?:\w+\s+)?(?:restores?|recovers?|heals?)\s+hp|(?:probable\s+)?(?:\w+\s+)?hp recovery when attacked|damage taken restores hp|recovery of hp when attacked|(?:hp|heal) when attacked/i, (m, c, ctx, near) => ({ k: 'hitheal', v: pct(near, FX_BASE.hitheal, c), chance: /may|probab|chance/i.test(c) ? 50 : 100 }));
+    rule(/(?:\w+\s+)?(?:hp absorption|absorb\w* (?:max )?hp|hp drain|drain\w* hp|recovers? hp (?:relative to|from) damage (?:dealt|inflicted)|damage dealt (?:may )?(?:\w+ )?absorbs?)/i, (m, c, ctx, near) => ({ k: 'drain', v: pct(near, FX_BASE.drain, c), chance: /probab|may|chance/i.test(c) ? 50 : 100 }));
+    rule(/(?:restores?|recovers?|heals?|recovery of|recovery to|restoration of|replenish\w*)\s+(?:[\w']+\s+){0,3}hp|hp (?:recovery|restoration)\b|\bheals?\b(?! effect)/i, (m, c, ctx, near) => ({ k: 'heal', v: +(FX_BASE.heal * fxWord(c)).toFixed(2), pctv: near }));
+
+    /* barra BB */
+    rule(/fills? (?:own |all allies'? |allies'? )?bb gauge to max|fills? (?:own |all allies'? )?bb gauge (?:to )?(?:full|completely)|bb gauge (?:is )?fully (?:filled|charged)|fully (?:fills|charges) (?:the )?bb gauge/i, () => ({ k: 'bbmax' }));
+    rule(/(?:damage taken|damage received|when attacked|being hit)[^,]*?(?:boosts?|fills?|raises?|increases?|charges?) (?:\w+ )?bb gauge|bb gauge (?:boost|fill) when (?:attacked|hit|damage taken)|(?:boosts?|fills?|boost in|increase in) (?:the )?bb gauge when (?:attacked|hit|damaged)|bb gauge (?:\w+ )?(?:fills?|filling) when attacked/i, (m, c) => ({ k: 'bbhit', v: bcRange(c) || Math.round(FX_BASE.bchit * fxWord(c)) }));
+    rule(/spark(?:s| damage)?[^,]*?(?:boosts?|fills?|raises?|increases?|charges?) (?:\w+ )?bb gauge|bb gauge boost during spark|bb gauge (?:boost|fill) (?:when|on|during) spark/i, (m, c) => ({ k: 'bbspark', v: bcRange(c) || Math.round(FX_BASE.bchit * fxWord(c) * 0.5 * 10) / 10 }));
+    rule(/critical (?:hits?|damage)?[^,]*?(?:boosts?|fills?) (?:\w+ )?bb gauge|bb gauge (?:boost|fill) (?:when|on) critical/i, (m, c) => ({ k: 'bbcrit', v: bcRange(c) || Math.round(FX_BASE.bchit * fxWord(c)) }));
+    rule(/(?:normal attacks?|attacking|when attacking)[^,]*?(?:boosts?|fills?) (?:\w+ )?bb gauge|bb gauge (?:boost|fill) when attacking|bb gauge (?:\w+ )?(?:fills?|filling) when attacking/i, (m, c) => ({ k: 'bbonhit', v: bcRange(c) || 1 }));
+    rule(/gradual(?:ly)? (?:\w+ )?(?:boosts?|fills?|recovers?|charges?|restores?) (?:own )?bb gauge|bb gauge (?:receives )?gradual boost|gradually (?:recovers|fills) bb/i, (m, c, ctx) => ({ k: 'bbturn', v: Math.round(FX_BASE.bcturn * fxWord(c)) }));
+    rule(/(?:boosts?|fills?) (?:bb gauge|bb) (?:each|every|per|after each) turn|bb gauge (?:each|every|per|after each) turn|bb gauge (?:\w+ )?fills (?:after )?each turn|boost in bb gauge after each turn|(?:boosts?|fills?) (?:\w+ )?bb gauge at turn'?s end|fills? bb gauge for \d+ turns/i, (m, c, ctx) => ({ k: 'bbturn', v: bcRange(c) || Math.round(FX_BASE.bcturn * fxWord(c)) }));
+    rule(/(?:boosts?|increases?|raises?) (?:in )?(?:the )?(?:bb gauge|bb) fill(?:ing)? (?:rate|speed)|bb gauge fill rate|(?:boosts?|increases?) (?:in )?bb fill rate|fill rate of bb/i, (m, c, ctx, near) => ({ k: 'bbfill', v: pct(near, FX_BASE.bbfill, c) }));
+    rule(/bb gauge consumed reduction|(?:reduc\w*|lowers?|decreases?|cuts?)\s+(?:\w+\s+)?(?:bb gauge required|bb cost|bb activation cost|bb gauge (?:needed|consumption|consumed)|amount of bb gauge|bb gauge usage)|(?:reduction|decrease) (?:to|in|of) bb (?:activation )?cost|bb gauge (?:required|consumption) (?:reduc|lower)|reduction to bb activation cost/i, (m, c, ctx, near) => ({ k: 'bbcost', v: pct(near, FX_BASE.bbcost, c) }));
+    rule(/(?:boosts?|fills?|increases?|raises?|charges?|restores?|recovers?)\s+(?:own\s+|all allies'?\s+|allies'?\s+|the\s+)?bb gauge|bb gauge (?:boost|fill|charge)|increases? allies'? bb gauge|(?:boost|fill) to bb gauge/i, (m, c, ctx) => ({ k: 'bc', v: bcRange(c) || Math.round(FX_BASE.bc * fxWord(c)) }));
+
+    /* barra OD */
+    rule(/(?:boosts?|increases?|raises?)?\s*(?:in )?od gauge fill(?:ing)? (?:rate|speed)|od fill rate/i, (m, c, ctx, near) => ({ k: 'odfill', v: pct(near, FX_BASE.odfill, c) }));
+    rule(/(?:boosts?|fills?|increases?)\s+(?:\w+\s+)?od gauge (?:fill rate )?(?:at turn'?s end|each turn|every turn)|od gauge boost each turn/i, (m, c, ctx, near) => ({ k: 'odturn', v: near != null ? near : Math.round(3 * fxWord(c)) }));
+    rule(/(?:boosts?|fills?|increases?|raises?|charges?)\s+(?:\w+\s+)?od gauge|od gauge (?:boost|fill)|fills? od/i, (m, c, ctx, near) => ({ k: 'od', v: near != null ? near : Math.round(5 * fxWord(c)) }));
+
+    /* cristalli, oggetti, Zel, Karma */
+    rule(/(?:bc|hc|battle crystals?|heart crystals?|item|items|zel|karma|exp|bc, hc|bc and hc|bc & hc)[^%]*?(?:efficacy|efficiency|effectiveness|effect)|(?:efficacy|efficiency|effectiveness) of (?:bc|hc|battle crystals?|heart crystals?)(?:,? (?:and )?(?:bc|hc))*/i, (m, c, ctx, near) => {
+        const t = m[0];
+        const kinds = [];
+        if (/\bbc\b|battle crystal/i.test(t)) kinds.push('bceff');
+        if (/\bhc\b|heart crystal/i.test(t)) kinds.push('hceff');
+        return kinds.map(k => ({ k, v: pct(near, FX_BASE.eff, c) }));
+    });
+    rule(/(?:(?:bc|hc|battle crystals?|heart crystals?|items?|zel|karma|exp|sphere|crystals?)(?:,?\s*(?:and\s+|&\s+)?))+(?:drop|drops)\s*(?:rates?)?|drop rates? (?:of|for) (?:(?:bc|hc|items?|zel|karma)(?:,?\s*(?:and\s+)?)?)+|(?:boost|increase) (?:to|in) drop rates?/i, (m, c, ctx, near) => {
+        const t = m[0] + ' ' + c.slice(c.indexOf(m[0]) + m[0].length, c.indexOf(m[0]) + m[0].length + 30);
+        const out = [];
+        const v = pct(near, FX_BASE.drop, c);
+        if (/\bbc\b|battle crystal|crystals(?! of)/i.test(t)) out.push({ k: 'bcdrop', v });
+        if (/\bhc\b|heart crystal/i.test(t)) out.push({ k: 'hcdrop', v });
+        if (/\bitems?\b/i.test(t)) out.push({ k: 'itemdrop', v });
+        if (/\bzel\b/i.test(t)) out.push({ k: 'zel', v });
+        if (/\bkarma\b/i.test(t)) out.push({ k: 'karma', v });
+        if (/\bexp\b/i.test(t)) out.push({ k: 'exp', v });
+        if (!out.length) out.push({ k: 'bcdrop', v }, { k: 'hcdrop', v });
+        return out;
+    });
+    rule(/^\s*\d+(?:\.\d+)?%\s*(?:(?:bc|hc|items?|zel|karma|exp)(?:,?\s*(?:and\s+)?)?)+(?:\s*gained)?\s*$/i, (m, c, ctx, near) => {
+        const v = fxPercents(m[0])[0].v, out = [];
+        if (/\bbc\b/i.test(m[0])) out.push({ k: 'bcdrop', v });
+        if (/\bhc\b/i.test(m[0])) out.push({ k: 'hcdrop', v });
+        if (/\bitems?\b/i.test(m[0])) out.push({ k: 'itemdrop', v });
+        if (/\bzel\b/i.test(m[0])) out.push({ k: 'zel', v });
+        if (/\bkarma\b/i.test(m[0])) out.push({ k: 'karma', v });
+        if (/\bexp\b/i.test(m[0])) out.push({ k: 'exp', v });
+        return out;
+    });
+    rule(/(?:battle crystals?|bc) produced during spark|bc (?:drop|produced) (?:during|on) spark/i, (m, c, ctx, near) => ({ k: 'sparkbc', v: pct(near, FX_BASE.drop, c) }));
+    rule(/\b(?:abp|cbp)\b(?:\s*(?:and|&)\s*(?:abp|cbp))?(?:\s*gain)?|arena points|colosseum/i, (m, c) => ({ k: 'arena', text: m[0] }));
+    rule(/(?:bb\/sbb|bb and sbb|bb|sbb)(?:\/ubb)? activation rates?/i, (m, c, ctx, near) => ({ k: 'bbrate', v: pct(near, 20, c) }));
+    rule(/\(?pvp modes? only\)?|purg\w* (?:\w+ )*?(?:negation|boost|lock|skip|disable)\w*(?: effects?)?(?: from (?:\w+ )+)?|ls lock|es lock|turn skip/i, (m, c) => ({ k: 'other', text: c.trim() }));
+    rule(/(?:probable |adds? |chance of )*(?:powerful |great |massive )?spark critical/i, (m, c, ctx, near) => ({ k: 'sparkcrit', v: near != null ? near : chanceOf(c) === 100 ? FX_BASE.chance : chanceOf(c), mult: /powerful|great|massive/i.test(m[0]) ? 2.5 : 2 }));
+    rule(/(?:\d+ turns? )?(?:\bdot\b|damage over time)(?: infliction)?/i, (m, c, ctx, near) => ({ k: 'dot', v: pct(near, 10, c), turns: +((c.match(/(\d+) turns? (?:dot|damage over)/i) || [])[1] || 2) }));
+    rule(/(?:boost|increase)s? (?:to |in )?(?:zel|karma|exp)(?: and (?:zel|karma|exp))*(?: (?:gain|obtained|earned))?/i, (m, c, ctx, near) => {
+        const out = [];
+        const v = pct(near, FX_BASE.drop, c);
+        if (/zel/i.test(m[0])) out.push({ k: 'zel', v });
+        if (/karma/i.test(m[0])) out.push({ k: 'karma', v });
+        if (/exp/i.test(m[0])) out.push({ k: 'exp', v });
+        return out;
+    });
+
+    /* danni */
+    rule(/(?:boosts?|increases?|raises?|enhances?)?\s*(?:\w+\s+)?(?:bb\/sbb\/ubb|bb|brave burst) (?:atk|attack|damage|power)|bb atk|bb damage/i, (m, c, ctx, near) => ({ k: 'bbatk', v: pct(near, FX_BASE.bbatk, c) }));
+    // più vulnerabilità insieme ("critical/elemental/spark vulnerability", vedi fxSplit)
+    rule(/\b((?:critical|elemental|spark)(?:\/(?:critical|elemental|spark))+)\s+(?:damage\s+)?vulnerability/i, (m, c, ctx, near) =>
+        m[1].toLowerCase().split('/').map(w => ({ k: { spark: 'vspark', critical: 'vcrit', elemental: 'velem' }[w], v: pct(near, FX_BASE.vuln, c), chance: chanceOf(c) })));
+    rule(/spark (?:damage )?(?:vulnerability|weakness)|vulnerab\w* (?:to|against) spark/i, (m, c, ctx, near) => ({ k: 'vspark', v: pct(near, FX_BASE.vuln, c), chance: chanceOf(c) }));
+    rule(/critical (?:damage )?(?:vulnerability|weakness)|vulnerab\w* (?:to|against) critical/i, (m, c, ctx, near) => ({ k: 'vcrit', v: pct(near, FX_BASE.vuln, c), chance: chanceOf(c) }));
+    rule(/elemental (?:damage )?(?:vulnerability|weakness)|vulnerab\w* (?:to|against) elemental/i, (m, c, ctx, near) => ({ k: 'velem', v: pct(near, FX_BASE.vuln, c), chance: chanceOf(c) }));
+    rule(/spark damage reduc\w*|reduc\w* (?:\w+ )?spark damage|negates? spark|spark (?:damage )?negation|nullif\w* spark/i, (m, c, ctx, near) => ({ k: 'sparkred', v: /negat|nullif/i.test(m[0]) ? 100 : pct(near, FX_BASE.sparkred, c) }));
+    rule(/(?:boosts?|increases?|raises?|enhances?)?\s*(?:\w+\s+)?(?:own\s+)?spark (?:damage|dmg)|spark damage|spark dmg|(?:boost|increase) (?:to|in) spark/i, (m, c, ctx, near) => ({ k: 'spark', v: pct(near, FX_BASE.spark, c) }));
+    rule(/critical(?:,|\s+and)\s+spark damage(?! reduc)/i, (m, c, ctx, near) => [{ k: 'critdmg', v: pct(near, FX_BASE.critdmg, c) }, { k: 'spark', v: pct(near, FX_BASE.spark, c) }]);
+    rule(/critical(?:,| and) elemental damage reduc\w*/i, (m, c, ctx, near) => [{ k: 'critred', v: pct(near, FX_BASE.critred, c) }, { k: 'drel', els: ELEMENTS.slice(), v: pct(near, FX_BASE.drel, c), weakOnly: true }]);
+    rule(/critical damage (?:reduc\w*|resist\w*)|reduc\w* (?:\w+ )?critical damage|critical (?:damage )?negation/i, (m, c, ctx, near) => ({ k: 'critred', v: pct(near, FX_BASE.critred, c) }));
+    rule(/(?:boosts?|increases?|raises?)?\s*(?:\w+\s+)?critical (?:hit )?(?:damage|dmg)|crit(?:ical)? (?:hit )?dmg|crit damage/i, (m, c, ctx, near) => ({ k: 'critdmg', v: pct(near, FX_BASE.critdmg, c) }));
+    rule(/(?:boosts?|increases?|raises?)?\s*(?:\w+\s+)?(?:own\s+)?critical (?:hit )?(?:rate|chance|hits?)|crit(?:ical)? rate|crit chance|critical(?=\s*(?:for|\(|&)|\s*$)/i, (m, c, ctx, near) => ({ k: 'crit', v: pct(near, FX_BASE.crit, c) }));
+    rule(/(?:boosts?|increases?|raises?|enhances?)?\s*(?:\w+\s+)?(?:(?:fire|water|earth|thunder|light|dark|all)(?:,?\s*(?:and\s+)?)*)*\s*(?:elemental|element based) (?:weakness )?damage(?! reduc)(?! taken)(?! received)|elemental damage/i, (m, c, ctx, near) => {
+        if (/reduc|resist|mitigat|taken|received|negat/i.test(c)) return { k: 'drel', els: fxElements(c).length ? fxElements(c) : ELEMENTS.slice(), v: pct(near, FX_BASE.drel, c), weakOnly: !fxElements(c).length };
+        const fx = { k: 'elem', v: pct(near, FX_BASE.elem, c) };
+        const els = fxElements(m[0]);
+        if (els.length && !ctx.els) fx.els = els;
+        return fx;
+    });
+    rule(/(?:damage (?:dealt )?(?:to|against) weak elements?|weakness damage|elemental weakness damage|damage to (?:foes|enemies) weak to (?:\w+ )?element)/i, (m, c, ctx, near) => ({ k: 'elem', v: pct(near, FX_BASE.elem, c) }));
+    rule(/damage (?:against|to|vs\.?) (?:status )?(?:afflicted|ailment)|(?:afflicted|ailing) (?:foes|enemies)|against status afflicted/i, (m, c, ctx, near) => ({ k: 'afflicted', v: pct(near, FX_BASE.afflicted, c) }));
+    rule(/(?:boosts?|increases?)?\s*(?:\w+\s+)?damage (?:against|to|vs\.?) (?:(?:fire|water|earth|thunder|light|dark)(?:,?\s*(?:and\s+)?)?)+\s*(?:types|foes|enemies)/i, (m, c, ctx, near) => ({ k: 'dmgvs', v: pct(near, 50, c), els: fxElements(m[0]) }));
+    rule(/(?:boosts?|increases?)\s+(?:\w+\s+)?(?:damage|dmg)\b(?! reduc)(?! taken)/i, (m, c, ctx, near) => ({ k: 'dmgup', v: pct(near, 30, c) }));
+
+    /* difesa ignorata, elementi aggiunti, colpi in più, attacco a tutti */
+    rule(/(?:negates?|nullif\w*|prevents?)\s+(?:\w+\s+)?(?:def(?:ense)?[- ]ignor\w*|ignore def\w*)(?:\s+effects?)?/i, () => ({ k: 'nodefign' }));
+    rule(/(?:ignor\w*|disregard\w*|bypass\w*|piercing)\s+(?:of\s+)?(?:an?\s+)?(?:enemy\s+|enemies'?\s+|enemy's\s+|foes'?\s+|foe's\s+|opponents?'?\s+|opponent's\s+)?def(?:ense)?|def(?:ense)?[- ]ignor\w*|ignores? defense/i, (m, c) => ({ k: 'defign', chance: /chance|probab|may/i.test(c) ? Math.round(FX_BASE.chance * fxWord(c)) : 100 }));
+    rule(/^\s*(?:(?:fire|water|earth|thunder|light|dark)(?:,?\s*(?:and\s+|&\s+)?)?)+\s*elements?\b|adds? (?:all elements|(?:(?:fire|water|earth|thunder|light|dark)(?:,?\s*(?:and\s+|&\s+)?)?)+)\s*(?:elements?)?\s*(?:to (?:all allies'? )?(?:attacks?|bb|sbb|ubb))?|(?:fire|water|earth|thunder|light|dark) element added|elements? (?:added )?to attack|adds? element/i, (m) => ({ k: 'addel', els: /all elements/i.test(m[0]) ? ELEMENTS.slice() : fxElements(m[0]) }));
+    rule(/(?:raises?|increases?|boosts?)?\s*(?:\w+\s+)?normal (?:hit|attack) (?:amount|count|number|hits?)|number of hits|hit count|extra hits? (?:to|for) normal|normal attacks? (?:hits?|deal) (?:\d+ )?(?:extra|additional) (?:hits?|times)/i, (m, c, ctx, near) => ({ k: 'hits', v: pct(near, FX_BASE.hits, c) }));
+    rule(/normal attacks?\s+(?:may\s+|can\s+|will\s+)?(?:hits?|hitting|attacks?|damages?|deal damage to|on) all (?:foes|enemies)|(?:attack|hit) all (?:foes|enemies) with normal attacks?/i, (m, c) => ({ k: 'hitall', chance: /may|probab|chance/i.test(c) ? Math.round(FX_BASE.chance * fxWord(c)) : 100 }));
+    rule(/(?:may|probab\w*|chance\w* (?:of|to)|activates?)\s+(?:\w+\s+)?(?:cast|activate|use|trigger)?\s*(?:bb\/sbb\/ubb|bb|sbb|ubb|brave burst)\s+(?:twice|double)|(?:bb\/sbb\/ubb|bb\/sbb|bb|sbb) twice|double (?:bb|brave burst)|cast double|(?:bb|sbb|ubb)(?:\/(?:bb|sbb|ubb))*\s+double activation/i, (m, c, ctx, near) => ({ k: 'double', v: near != null ? near : /may|probab|chance/i.test(c) ? Math.round(FX_BASE.double * fxWord(c)) : 100 }));
+    rule(/(\d+)?\s*extra action|additional action|act (?:twice|again)/i, (m, c) => ({ k: 'extraact', v: +(m[1] || 1) }));
+
+    /* stati alterati e indebolimenti dei nemici */
+    rule(/(?:negates?|nullif\w*|immun\w*|prevents?|resist\w* (?:to|against)|protect\w* (?:from|against)|nulls?)\s+(?:\w+\s+)?(?:all\s+)?(?:status ailments?|ailments?|status (?:effects|conditions))(?:\s+and\s+(?:all\s+)?(?:atk|def|rec)(?:,?\s*(?:and\s+)?(?:atk|def|rec))*\s*(?:reductions?|debuffs?))?|status ailments? (?:negation|nullif\w*|immunity)|(?:all )?ailments? null/i, (m) => {
+        const out = [{ k: 'immune' }];
+        if (/reduc|debuff/i.test(m[0])) out.push({ k: 'nodebuff', stats: fxStatsIn(m[0].replace(/^.*?ailments?/i, '')).filter(s => s !== 'hp') });
+        return out;
+    });
+    rule(/(?:negates?|nullif\w*|prevents?|immun\w* to|resist\w* (?:to|against))\s+(?:\w+\s+)?(?:(?:atk|def|rec|attack|defense|recovery)(?:,?\s*(?:and\s+)?))+\s*(?:reduction|debuff|down|decrease)s?(?:\s+effects?)?|(?:atk|def|rec)(?:,? (?:and )?(?:atk|def|rec))* reduction (?:negation|immunity|resistance)/i, (m) => ({ k: 'nodebuff', stats: fxStatsIn(m[0].replace(/negat\w*|nullif\w*|reduction|resist\w*/ig, '')) }));
+    rule(/(?:negates?|nullif\w*|resist\w* (?:to|against)|immun\w* (?:to|against))\s+(?:\w+\s+)?(poison|weak(?:ness)?|sick(?:ness)?|injury|curse|paralysis)(?:(?:,?\s*(?:and\s+)?)(?:poison|weak(?:ness)?|sick(?:ness)?|injury|curse|paralysis))*/i, (m) => ({ k: 'immune', ails: ailmentsIn(m[0]) }));
+    rule(/negates them|nullifies them/i, () => [{ k: 'immune' }]);
+    rule(/(?:removes?|cures?|purges?|clears?|recover\w* from|heals?)\s+(?:all\s+)?(?:allies'?\s+)?(?:negative\s+)?(?:status ailments?|ailments?|status (?:effects|conditions))|(?:status ailments?|ailments?) (?:removal|cure|recovery)|removal of (?:all )?(?:status )?ailments?|reverses? all irregular conditions|reverses? (?:all )?(?:status|ailments)/i, () => ({ k: 'cure' }));
+    rule(/(?:removes?|purges?|clears?)\s+(?:all\s+)?(?:atk|def|rec|stat)(?:,?\s*(?:and\s+)?(?:atk|def|rec))*\s*(?:reductions?|debuffs?)|purges? (?:\w+ )+ (?:disable|reduction) effects?/i, () => ({ k: 'cure', debuffs: true }));
+    rule(/(?:random|all) (?:status )?ailments?(?:\s+(?:infliction|counter))?|(?:random|all) status ailment|status ailments? (?:infliction|to attack)/i, (m, c) => ({ k: /counter|when attacked|damage taken/i.test(c) ? 'counterail' : 'inflict', ails: /all/i.test(m[0]) ? FX_AILMENTS.slice() : ['random'], chance: chanceOf(c) }));
+    rule(/counter\w*(?: attacks?)? with ((?:(?:poison|weak(?:ness)?|sick(?:ness)?|injury|curse|paralysis|random status ailments?)(?:,?\s*(?:and\s+|or\s+)?)?)+)/i, (m, c) => ({ k: 'counterail', ails: /random/i.test(m[1]) ? ['random'] : ailmentsIn(m[1]), chance: chanceOf(c) }));
+    rule(/(?:poison|weak(?:ness)?(?! elem)(?!er)|sick(?:ness)?|injury|curse|paralysis)(?:(?:,?\s*(?:and\s+|or\s+|&\s+)?)(?:poison|weak(?:ness)?(?! elem)|sick(?:ness)?|injury|curse|paralysis))*/i, (m, c) => {
+        if (/(?:when attacked|damage taken|counter)/i.test(c)) return { k: 'counterail', ails: ailmentsIn(m[0]), chance: chanceOf(c) };
+        return { k: 'inflict', ails: ailmentsIn(m[0]), chance: chanceOf(c) };
+    });
+    rule(/(?:\d+ turns? )?(?:(?:atk|def|rec|attack|defense|recovery)(?:,?\s*(?:and\s+|&\s+)?))+\s*(?:reductions?|reduce|reducing|down|decrease|debuffs?)(?:\s+(?:infliction|effects?|counter))?|(?:lower\w*|reduc\w*|decreas\w*)\s+(?:enemy|enemies'?|enemy's|foes'?|foe's|target'?s?|opponents?'?\s+)?\s*(?:(?:atk|def|rec)\b(?:,?\s*(?:and\s+)?)?)+/i, (m, c, ctx, near) => {
+        const stats = fxStatsIn(m[0]).filter(s => s !== 'hp');
+        const counter = /counter|when attacked|damage taken/i.test(c);
+        const self = /own|self|lowers own/i.test(c);
+        const turns = +((c.match(/(\d+) turns? (?:\w+ )?(?:atk|def|rec|attack)/i) || c.match(/(\d+) turns?\)?\s*$/i) || [])[1] || (ctx.onAtk ? 1 : ctx.dur) || 1);
+        return { k: self ? 'selfdown' : counter ? 'counterdebuff' : 'debuff', stats: stats.length ? stats : ['atk'], v: pct(near, FX_BASE.debuff, c), chance: self ? 100 : chanceOf(c), turns };
+    });
+    rule(/(?:bb gauge|bb fill rate|bb gauge fill rate) reduc\w*|reduc\w* (?:\w+ )*?(?:of )?(?:foe's |foes'? |enemy's |enemies'? )?bb gauge(?: fill rate)?|bb gauge reduction/i, (m, c, ctx, near) => ({ k: 'enemybb', v: pct(near, 30, c), chance: chanceOf(c) }));
+    rule(/taunt\w*|draws? (?:enemy )?attacks?|targeted by (?:all )?(?:enemies|foes)/i, () => ({ k: 'taunt' }));
+    rule(/stealth|(?:less|unlikely) (?:likely )?to be targeted/i, (m, c) => ({ k: 'stealth' }));
+
+    /* difesa */
+    rule(/(?:negates?|nullif\w*|nulls?)\s+(?:all\s+)?(?:critical(?:\s+hits?)?|crit)(?:\s*(?:,|and)\s*(?:spark|elemental))*\s*(?:and\s+(?:spark|elemental)\s+)?(?:damage|dmg|hits?)?/i, (m) => {
+        const out = [{ k: 'nocrit' }];
+        if (/elemental/i.test(m[0])) out.push({ k: 'noelem' });
+        if (/spark/i.test(m[0])) out.push({ k: 'sparkred', v: 100 });
+        return out;
+    });
+    rule(/(?:negates?|nullif\w*|nulls?)\s+(?:all\s+)?(?:elemental|element based)(?:\s+(?:weakness|damage|dmg))*(?:\s+and\s+critical(?:\s+damage)?)?/i, (m) => {
+        const out = [{ k: 'noelem' }];
+        if (/critical/i.test(m[0])) out.push({ k: 'nocrit' });
+        return out;
+    });
+    rule(/(?:chance|probab\w*) (?:of|to)? ?(?:reduc\w*|lower\w*) (?:\w+ )*damage (?:taken )?to 1|damage (?:taken )?(?:reduction )?to 1\b|reduces? (?:\w+ )*damage (?:taken )?to 1/i, (m, c, ctx, near) => ({ k: 'dr1', v: near != null ? near : Math.round(15 * fxWord(c)) }));
+    rule(/(?:chance|probab\w*|may)\s+(?:of\s+)?(?:\w+\s+)?(?:\d+%\s+)?(?:\w+\s+)?damage reduction|(?:probable|chance of) (?:\w+ )?reduc\w* (?:\w+ )?damage/i, (m, c, ctx, near) => ({ k: 'drchance', v: near != null ? near : Math.round(FX_BASE.dr * fxWord(c) * 1.5), chance: chanceOf(c) }));
+    rule(/(?:reduc\w*|resist\w*|mitigat\w*|cuts?)\s+(?:\w+\s+)?(?:damage|dmg)\s+(?:taken\s+)?(?:\(\d+%\)\s+)?(?:from|by|of)\s+(?:all\s+)?((?:(?:fire|water|earth|thunder|light|dark)(?:,?\s*(?:and\s+|&\s+)?)?)+)\s*(?:elements?|elemental|types?|units?|foes|attacks)?|(?:(?:fire|water|earth|thunder|light|dark)(?:,?\s*(?:and\s+)?)?)+\s*(?:elemental )?damage (?:taken )?(?:reduction|reduc\w*)|(?:damage )?reduction (?:in damage )?from (?:(?:fire|water|earth|thunder|light|dark)(?:,?\s*(?:and\s+)?)?)+|reduc\w* (?:(?:fire|water|earth|thunder|light|dark)(?:,?\s*(?:and\s+)?)?)+\s*(?:elemental )?damage|resistance (?:to|against) (?:(?:fire|water|earth|thunder|light|dark)(?:,?\s*(?:and\s+)?)?)+|(?:fire|water|earth|thunder|light|dark) (?:element )?(?:resistance|resistant)/i, (m, c, ctx, near) => ({ k: 'drel', els: fxElements(m[0]).length ? fxElements(m[0]) : ELEMENTS.slice(), v: pct(near, FX_BASE.drel, c) }));
+    rule(/(?:reduc\w*|resist\w*)\s+(?:\w+\s+)?damage\s+(?:taken\s+)?from all (?:elements?|types)|all elemental damage (?:reduc\w*|taken)|elemental (?:based )?damage reduc\w*|reduc\w* (?:\w+ )?elemental damage/i, (m, c, ctx, near) => ({ k: 'drel', els: ELEMENTS.slice(), v: pct(near, FX_BASE.drel, c) }));
+    rule(/(?:reduc\w*|lowers?|decreases?)\s+(?:\w+\s+)?damage (?:taken|received)?\s*(?:by half|in half|by 50%)|halves? damage|damage (?:taken )?(?:is )?halved/i, () => ({ k: 'dr', v: 50 }));
+    rule(/(?:boosts? )?damage reduction (?:when|while) guarding|guard\w* (?:damage )?reduc\w*/i, (m, c, ctx, near) => ({ k: 'guard', v: pct(near, 30, c) }));
+    rule(/(?:dot|damage over time|poison damage) (?:reduc\w*|resist\w*)/i, (m, c, ctx, near) => ({ k: 'dotred', v: pct(near, 50, c) }));
+    rule(/(?:additional|extra|end of turn|turn'?s? end) (?:\w+ )?damage reduction|damage reduction at turn'?s end/i, (m, c, ctx, near) => ({ k: 'dr2', v: pct(near, FX_BASE.dr, c) }));
+    rule(/(?:reduc\w*|lowers?|decreases?|mitigat\w*|cuts?|resist\w*)\s+(?:\w+\s+){0,2}(?:damage|dmg)(?:\s+(?:taken|received))?|damage (?:taken )?(?:reduction|mitigation|reduced)|mitigat\w*|damage (?:resistance|cut)|reduction in damage|resistance to damage/i, (m, c, ctx, near) => ({ k: 'dr', v: near != null ? near : drPct(c) }));
+    rule(/(?:probable\s+|chance\s+(?:of|to)\s+|may\s+)?(?:evasion|evade|dodge)/i, (m, c, ctx, near) => ({ k: 'evasion', v: near != null ? near : Math.round(FX_BASE.evasion * fxWord(c)) }));
+    rule(/angel idol|(?:resistance|resist\w*|survive) (?:against )?(?:\d+ )?(?:ko|fatal)(?: attacks?)?|ko resistance|prevent\w* (?:against )?ko|endure|survive (?:a )?fatal|guts/i, (m, c, ctx, near) => ({ k: 'ko', v: near != null ? near : /angel idol/i.test(m[0]) ? 100 : /probab|chance|may|low/i.test(c) ? Math.round(FX_BASE.ko * fxWord(c)) : 100, times: +((c.match(/(\d+) ko/i) || [])[1] || 1) }));
+    rule(/(?:reviv\w*|rais\w*(?: of)?|resurrect\w*|recovers?)\s+(?:\w+\s+)?(?:allies )?(?:from )?(?:ko|fallen|defeated)|ko'?d allies|revival/i, (m, c, ctx, near) => ({ k: 'revive', v: near != null ? near : /probab|may|chance/i.test(c) ? Math.round(FX_BASE.ko * fxWord(c)) : 100 }));
+    rule(/(?:(?:fire|water|earth|thunder|light|dark)\s+)?(?:barrier|shield)/i, (m, c, ctx, near) => {
+        const hp = c.match(/\((\d[\d,.]*)\s*(k)?\s*hp\)|(\d[\d,.]*)\s*(k)?\s*hp barrier/i);
+        const v = hp ? Math.round(parseFloat(String(hp[1] || hp[3]).replace(/,/g, '')) * ((hp[2] || hp[4]) ? 1000 : 1)) : Math.round(FX_BASE.shield * fxWord(c));
+        const rec = /mana bubble|\(\d+% rec\)/i.test(c) ? +((c.match(/(\d+)% rec/i) || [])[1] || 0) : 0;
+        return { k: 'shield', v, rec, els: fxElements(m[0]) };
+    });
+    rule(/(?:counter\w*|reflect\w*)\s+(?:\w+\s+)*?(?:damage|attacks?)|damage (?:taken|received) (?:is )?(?:counter|reflect)\w*|counter ?attack|damage counter/i, (m, c, ctx, near) => ({ k: 'counter', v: pct(near, FX_BASE.counter, c), chance: chanceOf(c) }));
+
+    /* statistiche in base ad altre statistiche: "boosts Atk relative to Def" / "convert Def into Atk" */
+    rule(/(?:boosts?|increases?|raises?|converts?)?\s*(?:\w+\s+)?(?:(?:atk|def|rec|max hp|hp)(?:,?\s*(?:and\s+)?))+\s*(?:relative to|based on|by|according to|in proportion to)\s+(?:own\s+)?(?:remaining\s+|current\s+|max(?:imum)?\s+)?(atk|def|rec|hp)|converts? (?:[\w']+ )*?(atk|def|rec|hp) (?:into|to) (atk|def|rec)/i, (m, c, ctx, near) => {
+        const t = m[0];
+        let from, to;
+        const conv = t.match(/converts? (?:[\w']+ )*?(atk|def|rec|hp) (?:into|to) (atk|def|rec)/i);
+        if (conv) { from = conv[1].toLowerCase(); to = [conv[2].toLowerCase()]; }
+        else {
+            const parts = t.split(/relative to|based on|according to|in proportion to|\bby\b/i);
+            to = fxStatsIn(parts[0] || '');
+            from = (m[1] || '').toLowerCase();
+            if (/remaining|current/i.test(t) && from === 'hp') return { k: 'hprelstat', stats: to.length ? to : ['atk'], v: pct(near, FX_BASE.hprel, c), low: /low|inverse/i.test(c) };
+        }
+        if (!to || !to.length) to = ['atk'];
+        return { k: 'relstat', stats: to.filter(s => s !== from), from, v: pct(near, /half/i.test(c) ? 50 : FX_BASE.relstat, c) };
+    });
+    rule(/(?:boosts?|increases?)\s+(?:\w+\s+)?(?:atk|damage|attack)\s+(?:relative to|based on|the lower|the more)\s+(?:remaining|current|own)?\s*hp/i, (m, c, ctx, near) => ({ k: 'hprelstat', stats: ['atk'], v: pct(near, FX_BASE.hprel, c), low: /low|lower|less/i.test(c) }));
+    rule(/(?:boosts?|increases?)\s+(?:\w+\s+)?(?:atk|attack|stats?)\s+each turn|each turn (?:\w+ )?boosts? (?:\w+ )?atk|^\s*\d+%\s*(?:(?:atk|def|rec)(?:,?\s*(?:and\s+)?)?)+\s*each turn/i, (m, c, ctx, near) => ({ k: 'stack', stats: fxStatsIn(m[0]).length ? fxStatsIn(m[0]) : ['atk'], v: pct(near, 20, c) }));
+    rule(/(?:lowers?|reduces?|decreases?) own (?:(?:atk|def|rec)(?:,? (?:and )?)?)+/i, (m, c, ctx, near) => ({ k: 'selfdown', stats: fxStatsIn(m[0]), v: pct(near, 50, c), turns: ctx.dur || 1, chance: 100 }));
+
+    /* limiti dei parametri (solo scritto) */
+    rule(/(?:raises?|increases?|breaks?) (?:\w+ )*?(?:parameter |stat |atk |def |rec |hp )*(?:limits?|caps?|max(?:imum)? (?:atk )?value)|(?:atk|def|rec|hp) limit|parameter limit/i, (m, c) => ({ k: 'limit', text: m[0] }));
+
+    /* aumenti di statistiche (alla fine: prendono quello che resta) */
+    rule(/(?:(?:\d+(?:\.\d+)?%\s*)?(?:boosts?|boosting|increases?|raises?|enhances?|boost (?:to|in)|boost \d+(?:\.\d+)?% to|increase (?:to|in)|ups?)\s+(?:[\w']+\s+){0,4}?|^\s*\d+(?:\.\d+)?%\s*(?:boost\s*(?:to|in)?\s*)?)(?:(?:max(?:imum)?\.?\s+)?(?:atk|def|rec|hp|attack|defense|recovery|all parameters|all stats|parameters|stats)(?:\s+power)?(?:,?\s*(?:and\s+|&\s+)?(?:\d+(?:\.\d+)?%\s*)?(?:boost to\s+)?))+/i, (m, c, ctx, near) => {
+        const stats = fxStatsIn(m[0]);
+        if (!stats.length) return null;
+        const pcts = fxPercents(m[0]);
+        const after = c.slice(c.indexOf(m[0]) + m[0].length).match(/^\s*\((\d+(?:\.\d+)?)%\)/);
+        let v = pcts.length ? (pcts[0].v2 ? Math.max(pcts[0].v, pcts[0].v2) : pcts[0].v) : after ? +after[1] : near;
+        const out = [];
+        const base = stats.length === 1 && stats[0] === 'hp' ? FX_BASE.hp : FX_BASE.stat;
+        out.push({ k: 'stat', stats, v: v != null ? v : Math.round(base * fxWord(c)) });
+        return out;
+    });
+    // "60% Atk", "Atk, Def (50%)": statistiche senza verbo
+    rule(/^\s*(?:\d+(?:\.\d+)?%\s*)?(?:(?:max(?:imum)?\.?\s+)?(?:atk|def|rec|hp|attack|all parameters|all stats)(?:,?\s*(?:and\s+|&\s+)?(?:\d+(?:\.\d+)?%\s*)?))+(?:\s*\(\d+(?:\.\d+)?%\))?/i, (m, c, ctx, near) => {
+        const stats = fxStatsIn(m[0]);
+        if (!stats.length) return null;
+        const p = fxPercents(m[0]);
+        const v = p.length ? p[0].v : near;
+        return { k: 'stat', stats, v: v != null ? v : Math.round(FX_BASE.stat * fxWord(c)) };
+    });
+
+    function ailmentsIn(t) {
+        const out = [];
+        if (/poison/i.test(t)) out.push('poison');
+        if (/weak/i.test(t)) out.push('weak');
+        if (/sick/i.test(t)) out.push('sick');
+        if (/injur/i.test(t)) out.push('injury');
+        if (/curse/i.test(t)) out.push('curse');
+        if (/paraly/i.test(t)) out.push('paralysis');
+        return out;
+    }
+
+    // probabilità scritta: "probable" = 30%, "high probability" = 60%, "(20%)" = 20%, niente = sempre
+    function chanceOf(c) {
+        const m = c.match(/(\d+(?:\.\d+)?)%\s*(?:chance|probability)|(?:chance|probability)\s*(?:of\s*)?\(?(\d+(?:\.\d+)?)%/i);
+        if (m) return +(m[1] || m[2]);
+        if (/high(?:ly)? probab|great probab|likely/i.test(c)) return 60;
+        if (/low probab|slight probab|small chance|small probab/i.test(c)) return 15;
+        if (/probab|may\b|chance|random(?:ly)? inflict|occasional/i.test(c)) return FX_BASE.chance;
+        return 100;
+    }
+    // CB scritti: "(2-5 BC)", "(10 BC)", "by 5 BC"
+    function bcRange(c) {
+        const m = c.match(/(\d+(?:\.\d+)?)\s*(?:-\s*(\d+(?:\.\d+)?)\s*)?bc\b/i);
+        if (!m) return 0;
+        return m[2] ? [+m[1], +m[2]] : +m[1];
+    }
+
+    function parseClause(text, src) {
+        const ctx = fxContext(text);
+        let rest = ' ' + text + ' ';
+        const out = [];
+        for (let pass = 0; pass < 6; pass++) {
+            let found = false;
+            for (const r of FX_RULES) {
+                const m = rest.match(r.rx);
+                if (!m || !m[0].trim()) continue;
+                const at = m.index, end = at + m[0].length;
+                const near = fxNear(rest, at, end);
+                let fx = r.make(m, rest, ctx, near);
+                rest = rest.slice(0, at) + ' \u00a6 ' + rest.slice(end);
+                if (!fx) continue;
+                (Array.isArray(fx) ? fx : [fx]).forEach(f => {
+                    if (!f) return;
+                    if (f.k === 'heal' && ctx.dur && !/gradual/i.test(text)) { f.k = 'regen'; if (f.full) f.v = 100; }
+                    if (f.k === 'bc' && ctx.dur) f.k = 'bbturn';
+                    const onEnemy = ['debuff', 'inflict', 'vspark', 'vcrit', 'velem', 'enemybb', 'dot'].includes(f.k);
+                    if (onEnemy && ctx.onAtk) f.onAtk = true;
+                    if (onEnemy && !f.turns) {
+                        const tm = text.match(/(\d+) turns? (?:\w+ ){0,3}(?:atk|def|rec|attack|spark|critical|elemental|dot|damage|bb|vulnerab|poison|weak|sick|injury|curse|paralysis)/i);
+                        f.turns = tm ? +tm[1] : (!ctx.onAtk && ctx.dur) || (f.k === 'inflict' ? 2 : 1);
+                    }
+                    if (ctx.dur && f.dur == null && !['attack', 'attackmod', 'heal', 'bc', 'bbmax', 'od', 'cure', 'revive', 'limit'].includes(f.k) && (!onEnemy || ctx.onAtk)) f.dur = ctx.dur;
+                    if (ctx.who && !f.who) f.who = ctx.who;
+                    if (ctx.els && !f.els && f.k !== 'attack' && f.k !== 'drel' && f.k !== 'addel') f.els = ctx.els;
+                    if (ctx.cond && !f.cond) f.cond = ctx.cond;
+                    if (ctx.firstTurns && !f.cond) f.cond = { firstTurns: ctx.firstTurns };
+                    else if (ctx.firstTurns) f.cond = Object.assign({ firstTurns: ctx.firstTurns }, f.cond);
+                    out.push(f);
+                });
+                found = true;
+                break;
+            }
+            if (!found) break;
+        }
+        // cosa è rimasto senza significato
+        const left = rest.replace(/\b(for|to|of|the|a|an|and|or|all|allies'?|ally|own|self|foes?|enemies|enemy|turns?|types?|units?|effects?|when|is|are|has|have|with|by|in|on|at|from|its|their|that|this|each|every|per|chance|probable|probability|may|slightly|hugely|greatly|enormously|massively|considerably|significantly|boosts?|boost|effect|added|adds?|attack|infliction|inflicts?|turn|while|during|over|certain|amount|exceeded|exceeds?|up|max|target|squad|team|party|gauge|bb|also|than|after|before|first|then|be|being|its|it)\b|[\d%().,:;+\/&'\-\u00a6]|\s+/gi, ' ').trim();
+        return { text, fx: out, left };
+    }
+
+    function parseSkillFx(desc) {
+        const list = fxSplit(desc).map(c => parseClause(c));
+        // "A, B & C when X is equipped": la sfera (o l'unità in squadra) vale per tutte le frasi prima, finché una non ha la sua condizione
+        for (let k = list.length - 1; k > 0; k--) {
+            const cond = list[k].fx.map(f => f.cond).find(x => x && (x.sphere || x.unitIn));
+            if (!cond || !/(?:equipped|squad|team|party)\W*$/i.test(list[k].text)) continue;
+            for (let j = k - 1; j >= 0; j--) {
+                if (list[j].fx.some(f => f.cond)) break;
+                list[j].fx.forEach(f => { f.cond = Object.assign({}, cond); });
+            }
+            break;
+        }
+        return list;
+    }
+    return { parseSkillFx };
+})();
+
+const ES_STAT_KEY = 'bf_es_stats';
+const ES_TEXTS = {
+    title: { it: 'Statistiche con Extra Skill', en: 'Stats with Extra Skill', es: 'Estadísticas con habilidad extra', fr: 'Stats avec compétence extra', 'zh-CN': '含额外技能的能力值', ja: 'エクストラスキル込みのステータス' },
+    sphere: { it: 'con la sfera "{s}"', en: 'with "{s}" equipped', es: 'con la esfera "{s}"', fr: 'avec la sphère « {s} »', 'zh-CN': '装备“{s}”时', ja: '「{s}」装備時' },
+    show: { it: 'Mostra le statistiche con l\'Extra Skill', en: 'Show stats with the Extra Skill', es: 'Mostrar las estadísticas con la habilidad extra', fr: 'Afficher les stats avec la compétence extra', 'zh-CN': '显示含额外技能的能力值', ja: 'エクストラスキル込みのステータスを表示' }
+};
+const esStatCache = new Map();
+
+function esStatsOn() {
+    try { return localStorage.getItem(ES_STAT_KEY) === '1'; } catch (err) { return false; }
+}
+
+// aumenti di HP/ATK/DEF/REC dell'Extra Skill: { pct: { hp, atk, def, rec }, spheres: [...] } (null se non ce ne sono)
+function esStatBoost(u) {
+    const desc = u && u.skills && u.skills.extra && u.skills.extra.desc && u.skills.extra.desc.en;
+    if (!desc) return null;
+    const key = String(u.realId) + '|' + desc;
+    if (esStatCache.has(key)) return esStatCache.get(key);
+    let fx = [];
+    try { fx = SkillFx.parseSkillFx(desc).reduce((all, c) => all.concat(c.fx), []); } catch (err) { fx = []; }
+    const el = unitElementKey(u);
+    const pct = { hp: 0, atk: 0, def: 0, rec: 0 };
+    const spheres = [];
+    fx.forEach(f => {
+        if (f.k !== 'stat' || !f.stats || !f.v) return;
+        const c = f.cond;
+        // solo in certi momenti della battaglia: qui non conta
+        if (c && Object.keys(c).some(k => !['sphere', 'unitIn', 'or'].includes(k))) return;
+        if (c && c.unitIn && !(c.sphere && c.or)) return;      // serve un'altra unità in squadra
+        if (f.els && f.els.length && el && !f.els.includes(el)) return;
+        f.stats.forEach(k => { if (pct[k] != null) pct[k] += f.v; });
+        if (c && c.sphere && c.sphere !== 'sphere' && !spheres.includes(c.sphere)) spheres.push(c.sphere);
+    });
+    const res = Object.values(pct).some(v => v > 0) ? { pct, spheres } : null;
+    esStatCache.set(key, res);
+    return res;
+}
+
+function statNumber(v) {
+    const n = Number(String(v == null ? '' : v).replace(/[^\d.]/g, ''));
+    return String(v || '').trim() && Number.isFinite(n) ? n : null;
+}
+
+// tipo di statistiche scelto adesso (Base, Lord...)
+function currentStatType() {
+    const btn = document.querySelector('.btn-type.active');
+    const t = btn && ['base', 'lord', 'anima', 'breaker', 'guardian', 'oracle'].find(k => btn.classList.contains(k));
+    return t || 'base';
+}
+
+// riquadro sotto le statistiche: interruttore "Statistiche con Extra Skill"
+function renderEsStats(u) {
+    const grid = document.querySelector('.unit_stats_side .stats_grid');
+    if (!grid) return;
+    let area = document.getElementById('esStatArea');
+    if (!area) {
+        area = document.createElement('div');
+        area.id = 'esStatArea';
+        area.className = 'es-block';
+        grid.parentNode.insertBefore(area, grid.nextSibling);
+        area.addEventListener('click', e => {
+            if (!e.target.closest('.es-toggle')) return;
+            try { localStorage.setItem(ES_STAT_KEY, esStatsOn() ? '0' : '1'); } catch (err) { /* memoria non disponibile */ }
+            renderEsStats(currentUnitOpen);
+            changeType(currentStatType());
+        });
+    }
+    const es = esStatBoost(u);
+    if (!es) { area.style.display = 'none'; area.innerHTML = ''; return; }
+    const on = esStatsOn();
+    // "PS/ATT/DIF/REC +20%" (le statistiche con lo stesso aumento insieme)
+    const groups = new Map();
+    ['hp', 'atk', 'def', 'rec'].forEach(k => {
+        const v = Math.round(es.pct[k] * 10) / 10;
+        if (!v) return;
+        if (!groups.has(v)) groups.set(v, []);
+        groups.get(v).push(k.toUpperCase());   // come le scritte delle statistiche qui sopra (HP, ATK, DEF, REC)
+    });
+    const sum = [...groups.entries()].map(([v, names]) => `${names.join('/')} +${v}%`).join(' · ');
+    const note = es.spheres.length
+        ? `<span class="es-note">${escapeHtml(es.spheres.map(n => getLocalizedText(ES_TEXTS.sphere).replace('{s}', n)).join(', '))}</span>` : '';
+    area.innerHTML = `<button type="button" class="es-toggle" aria-pressed="${on}" title="${escapeHtml(getLocalizedText(ES_TEXTS.show))}">
+            <span class="es-switch" aria-hidden="true"></span>
+            <span class="es-title">${escapeHtml(getLocalizedText(ES_TEXTS.title))}</span>
+            <span class="es-sum">${escapeHtml(sum)}</span>
+        </button>${note}`;
+    area.classList.toggle('is-on', on);
+    area.classList.add('notranslate');
+    area.style.display = '';
+}
 
 function renderImps(u) {
     const grid = document.querySelector('.unit_stats_side .stats_grid');
@@ -5618,12 +6290,26 @@ function changeType(type) {
     if (!currentUnitOpen) return;
     const stats = currentUnitOpen.stats || {};
     const s = stats[type] || stats['lord'] || { hp: '---', atk: '---', def: '---', rec: '---' };
-
-    document.getElementById('statHp').innerText = s.hp || '---';
-    document.getElementById('statAtk').innerText = s.atk || '---';
-    document.getElementById('statDef').innerText = s.def || '---';
-    document.getElementById('statRec').innerText = s.rec || '---';
+    // con l'interruttore "Statistiche con Extra Skill" acceso: i numeri con gli aumenti dell'Extra Skill
+    const es = esStatsOn() ? esStatBoost(currentUnitOpen) : null;
+    [['hp', 'statHp'], ['atk', 'statAtk'], ['def', 'statDef'], ['rec', 'statRec']].forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const base = statNumber(s[k]);
+        const p = es ? es.pct[k] : 0;
+        el.classList.toggle('is-es', !!(p && base != null));
+        if (p && base != null) {
+            el.innerHTML = `${escapeHtml(formatStat(Math.round(base * (1 + p / 100))))} <small class="es-plus">+${Math.round(p * 10) / 10}%</small>`;
+        } else el.innerText = s[k] || '---';
+    });
 }
+
+// lingua cambiata: il riquadro dell'Extra Skill si riscrive
+window.addEventListener('sitelanguagechange', () => {
+    if (!currentUnitOpen) return;
+    renderEsStats(currentUnitOpen);
+    changeType(currentStatType());
+});
 
 function initListeners() {
     const search = document.getElementById('mainSearch');

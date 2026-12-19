@@ -4087,6 +4087,41 @@ body.dialog-open .team-content {
     padding: 1px 3px;
 }
 
+/* sfere: pallino della sfera e quante sono equipaggiate (sfere equipaggiate / sfere che servono alle abilità) */
+.sq-tb.te-sph {
+    color: #ffd76a;
+}
+
+.sq-tb.te-sph .te-sph-ico {
+    width: 0.95em;
+    height: 0.95em;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff6c8 0 18%, #f0c040 42%, #a8771a 75%, #5a3c08 100%);
+    box-shadow: 0 0 3px rgba(240, 192, 64, 0.6);
+}
+
+.sq-tb.te-sph small {
+    font-size: 0.85em;
+    color: #fff;
+    background: #a8771a;
+    border-radius: 3px;
+    padding: 1px 3px;
+}
+
+.sq-tb.te-sph.is-off small {
+    background: #8a3030;
+}
+
+/* finestra "Sfere": equipaggiata in verde, tolta in rosso */
+.sph-dialog .sph-state {
+    color: #e88080;
+    font-weight: bold;
+}
+
+.sph-dialog .sp-item.is-on .sph-state {
+    color: #7fd88a;
+}
+
 .sq-tb.is-x {
     background: linear-gradient(180deg, #6a2a2a, #3d1414);
     border-color: #8a4a4a;
