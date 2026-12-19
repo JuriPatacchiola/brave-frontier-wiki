@@ -38,7 +38,8 @@ const GameSprite = (() => {
     // elenco delle unità con lo sprite (si scarica una volta sola)
     function index() {
         if (!indexPromise) {
-            indexPromise = fetch(ROOT + 'index.json')
+            // "no-cache": il browser chiede sempre se il file è cambiato (dopo crea-sprite si vede subito)
+            indexPromise = fetch(ROOT + 'index.json', { cache: 'no-cache' })
                 .then(r => (r.ok ? r.json() : null))
                 .catch(() => null)
                 .then(data => {
@@ -56,14 +57,18 @@ const GameSprite = (() => {
         return index().then(set => set.has(String(id)));
     }
 
+    // il foglio dei pezzi (anche lui sempre aggiornato, insieme al suo .json)
     function loadImage(src) {
-        return new Promise((resolve, reject) => {
-            const img = new Image();
-            img.decoding = 'async';
-            img.onload = () => resolve(img);
-            img.onerror = reject;
-            img.src = src;
-        });
+        return fetch(src, { cache: 'no-cache' })
+            .then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+            .then(blob => new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(blob);
+                const img = new Image();
+                img.decoding = 'async';
+                img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+                img.onerror = err => { URL.revokeObjectURL(url); reject(err); };
+                img.src = url;
+            }));
     }
 
     // i pezzi che si sommano (luci): il nero diventa trasparente, così sopra lo sfondo del sito
@@ -273,7 +278,7 @@ const GameSprite = (() => {
         if (!cache.has(id)) {
             cache.set(id, has(id).then(ok => {
                 if (!ok) return null;
-                return fetch(`${ROOT}${id}.json`)
+                return fetch(`${ROOT}${id}.json`, { cache: 'no-cache' })
                     .then(r => (r.ok ? r.json() : null))
                     .then(data => (data && (data.frames || data.sam) ? loadImage(ROOT + (data.img || `${id}.png`)).then(img => prepare(data, img)) : null));
             }).catch(err => {

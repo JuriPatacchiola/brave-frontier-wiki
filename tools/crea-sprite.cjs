@@ -1,23 +1,28 @@
 // CREA GLI SPRITE DELLE UNITÀ PER IL SITO (al posto dei video)
 // -------------------------------------------------------------------------------------------
-// Legge i file originali del gioco dalla tua cartella "Animaction Files":
-//   cgg\unit_cgg_<id>.csv          come si montano i pezzi di ogni fotogramma
-//   cgs\unit_idle_cgs_<id>.csv     la mossa "idle" (fermo)
-//   cgs\unit_atk_cgs_<id>.csv      la mossa "atk" (attacco; è anche la posa del BB)
-//   cgs\unit_move_cgs_<id>.csv     la mossa "move" (lo scatto verso il nemico)
-//   img\unit_anime_<id>.png        il foglio con i pezzi
-// Le unità europee si prendono dalla sottocartella "Eu" (Eu\CGG, Eu\CGS, Eu\Img): lì i file possono
-// avere la versione nel nome (es. unit_cgg_710195__v2.csv: si usa la più nuova) e possono stare
-// in una qualsiasi delle tre cartelle.
-// Le unità fatte con SuperAnim (cartella "sam": sam\unit_<id>\unit_anime_<id>.sam più tante piccole
-// immagini) si leggono da lì: le immagini si mettono insieme in un solo foglio (sprite\<id>.png)
-// e il file .sam va dentro sprite\<id>.json.
-// e per ogni unità del sito scrive nella cartella "sprite" del sito:
+// Legge i file originali del gioco dalla tua cartella "Animaction Files" e per ogni unità del sito
+// scrive nella cartella "sprite" del sito:
 //   sprite\<id>.json   tutte le mosse (idle, atk, move) e come si montano i fotogrammi
-//   sprite\<id>.png    il foglio dei pezzi (copiato così com'è)
+//   sprite\<id>.png    il foglio dei pezzi
 //   sprite\index.json  l'elenco delle unità che hanno lo sprite (il sito guarda qui)
 // Il sito disegna le animazioni da questi file, come fa il gioco: niente più video per queste unità.
-// Le unità senza file in "Animaction Files" continuano a usare i video di prima.
+//
+// DOVE CERCA I FILE (in tutta la cartella "Animaction Files", sottocartelle comprese):
+//   unit_cgg_<id>.csv         come si montano i pezzi di ogni fotogramma
+//   unit_idle_cgs_<id>.csv    la mossa "idle" (fermo)
+//   unit_atk_cgs_<id>.csv     la mossa "atk" (attacco; è anche la posa del BB)
+//   unit_move_cgs_<id>.csv    la mossa "move" (lo scatto verso il nemico)
+//   unit_anime_<id>.png       il foglio con i pezzi
+//  - prima nelle cartelle cgg, cgs e img;
+//  - le unità europee prima nella cartella Eu (Eu\CGG, Eu\CGS, Eu\Img);
+//  - poi in tutte le altre cartelle e dentro i file .zip (es. "file zip\10324-unita.zip"):
+//    se la stessa unità c'è in più posti si usa la versione più recente;
+//  - la versione nel nome vale (unit_cgg_710195__v2.csv è più nuovo di unit_cgg_710195.csv);
+//  - le unità SuperAnim: sam\unit_<id>\unit_anime_<id>.sam più tante piccole immagini (vanno
+//    tutte in un foglio solo; il .sam va dentro sprite\<id>.json).
+// I .csv vanno bene anche salvati da Excel (con il ; al posto della , ).
+// Le unità senza file continuano a usare i video di prima: alla fine c'è l'elenco
+// (anche nel file "rapporto-sprite.txt" dentro la cartella Animaction Files).
 //
 // Come si usa: doppio clic su tools\crea-sprite.bat
 // oppure dalla cartella del sito, nel terminale di VS Code:
@@ -36,10 +41,11 @@ const SOURCE = path.resolve(process.argv[2] || 'D:\\Animaction Files');
 const OUT = path.join(SITE, 'sprite');
 const ADD_DARK = 8;      // pezzi "che si sommano" (luci): i pixel più scuri di così non si vedono
 const SOLID_ALPHA = 128; // per la sagoma del personaggio fermo: solo i pixel pieni
+const MAX_DEPTH = 8;     // fin quante sottocartelle si cerca
 
-/* ---------- PNG: lettura (solo con zlib, già dentro Node) ---------- */
-function readPng(file) {
-    const buf = fs.readFileSync(file);
+/* ---------- PNG: lettura (solo con zlib, già dentro Node) ----------
+   Va bene qualsiasi PNG: a colori, in scala di grigi, con tavolozza, 8 o 16 bit, interlacciato. */
+function readPng(buf) {
     if (buf.length < 8 || buf.readUInt32BE(0) !== 0x89504e47) throw new Error("non e' un PNG");
     let p = 8, width = 0, height = 0, depth = 0, type = 0, interlace = 0, palette = null, trns = null;
     const idat = [];
@@ -56,60 +62,67 @@ function readPng(file) {
         else if (name === 'IEND') break;
         p += 12 + len;
     }
-    if (interlace) throw new Error('PNG interlacciato: non supportato');
-    if (depth === 16) throw new Error('PNG a 16 bit: non supportato');
     const channels = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[type];
-    if (!channels) throw new Error('tipo di PNG sconosciuto');
+    if (!channels || !width || !height) throw new Error('PNG non leggibile');
     const raw = zlib.inflateSync(Buffer.concat(idat));
     const bpp = Math.max(1, (channels * depth) >> 3);
-    const stride = Math.ceil(width * channels * depth / 8);
-    const lines = Buffer.alloc(stride * height);
-    let prev = Buffer.alloc(stride);
-    for (let y = 0; y < height; y++) {
-        const f = raw[y * (stride + 1)];
-        const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
-        const out = lines.subarray(y * stride, (y + 1) * stride);
-        for (let x = 0; x < stride; x++) {
-            const a = x >= bpp ? out[x - bpp] : 0, b = prev[x], c = x >= bpp ? prev[x - bpp] : 0;
-            let v = line[x];
-            if (f === 1) v += a;
-            else if (f === 2) v += b;
-            else if (f === 3) v += (a + b) >> 1;
-            else if (f === 4) {
-                const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c);
-                v += (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c);
-            }
-            out[x] = v & 255;
-        }
-        prev = out;
-    }
-    // tutto in RGBA
     const rgba = Buffer.alloc(width * height * 4);
+    const max = (1 << depth) - 1;
+    // valore del campione numero i della riga (8 bit)
     const sample = (row, i) => {
         if (depth === 8) return row[i];
+        if (depth === 16) return row[i * 2];
         const per = 8 / depth, byte = row[Math.floor(i / per)];
-        const shift = 8 - depth * (1 + (i % per));
-        return (byte >> shift) & ((1 << depth) - 1);
+        return (byte >> (8 - depth * (1 + (i % per)))) & max;
     };
-    const scale = depth < 8 && type !== 3 ? 255 / ((1 << depth) - 1) : 1;
-    for (let y = 0; y < height; y++) {
-        const row = lines.subarray(y * stride, (y + 1) * stride);
-        for (let x = 0; x < width; x++) {
-            const o = (y * width + x) * 4;
-            if (type === 3) {
-                const i = sample(row, x);
-                rgba[o] = palette[i * 3]; rgba[o + 1] = palette[i * 3 + 1]; rgba[o + 2] = palette[i * 3 + 2];
-                rgba[o + 3] = trns && i < trns.length ? trns[i] : 255;
-            } else if (type === 0 || type === 4) {
-                const g = Math.round(sample(row, x * channels) * scale);
-                rgba[o] = rgba[o + 1] = rgba[o + 2] = g;
-                rgba[o + 3] = type === 4 ? row[x * 2 + 1] : 255;
-            } else {
-                rgba[o] = row[x * channels]; rgba[o + 1] = row[x * channels + 1]; rgba[o + 2] = row[x * channels + 2];
-                rgba[o + 3] = type === 6 ? row[x * 4 + 3] : 255;
-            }
+    const index = (row, i) => (depth === 16 ? (row[i * 2] << 8) | row[i * 2 + 1] : sample(row, i));
+    const put = (row, x, o) => {
+        if (type === 3) {
+            const i = sample(row, x);
+            rgba[o] = palette[i * 3]; rgba[o + 1] = palette[i * 3 + 1]; rgba[o + 2] = palette[i * 3 + 2];
+            rgba[o + 3] = trns && i < trns.length ? trns[i] : 255;
+        } else if (type === 0 || type === 4) {
+            const g = depth < 8 ? Math.round(sample(row, x * channels) * 255 / max) : sample(row, x * channels);
+            rgba[o] = rgba[o + 1] = rgba[o + 2] = g;
+            rgba[o + 3] = type === 4 ? sample(row, x * 2 + 1) : 255;
+            if (type === 0 && trns && trns.length >= 2 && index(row, x) === trns.readUInt16BE(0)) rgba[o + 3] = 0;
+        } else {
+            rgba[o] = sample(row, x * channels); rgba[o + 1] = sample(row, x * channels + 1); rgba[o + 2] = sample(row, x * channels + 2);
+            rgba[o + 3] = type === 6 ? sample(row, x * 4 + 3) : 255;
         }
-    }
+    };
+    let pos = 0;
+    // toglie i filtri di un'immagine (o di un passaggio dell'interlacciatura) w x h e la mette al suo posto
+    const pass = (w, h, x0, y0, dx, dy) => {
+        if (!w || !h) return;
+        const stride = Math.ceil(w * channels * depth / 8);
+        let prev = Buffer.alloc(stride);
+        for (let y = 0; y < h; y++) {
+            const f = raw[pos];
+            const line = raw.subarray(pos + 1, pos + 1 + stride);
+            pos += stride + 1;
+            const out = Buffer.alloc(stride);
+            for (let x = 0; x < stride; x++) {
+                const a = x >= bpp ? out[x - bpp] : 0, b = prev[x], c = x >= bpp ? prev[x - bpp] : 0;
+                let v = line[x];
+                if (f === 1) v += a;
+                else if (f === 2) v += b;
+                else if (f === 3) v += (a + b) >> 1;
+                else if (f === 4) {
+                    const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c);
+                    v += (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c);
+                }
+                out[x] = v & 255;
+            }
+            prev = out;
+            for (let x = 0; x < w; x++) put(out, x, ((y0 + y * dy) * width + x0 + x * dx) * 4);
+        }
+    };
+    if (interlace) {
+        [[0, 0, 8, 8], [4, 0, 8, 8], [0, 4, 4, 8], [2, 0, 4, 4], [0, 2, 2, 4], [1, 0, 2, 2], [0, 1, 1, 2]].forEach(([x0, y0, dx, dy]) => {
+            pass(Math.ceil((width - x0) / dx), Math.ceil((height - y0) / dy), x0, y0, dx, dy);
+        });
+    } else pass(width, height, 0, 0, 1, 1);
     return { width, height, rgba };
 }
 
@@ -269,12 +282,13 @@ function packRects(list, pad) {
 }
 
 /* ---------- file cgg / cgs ---------- */
+// righe di numeri; vanno bene la virgola, il punto e virgola (Excel in italiano) e il tab
 function readCsv(file) {
-    if (!fs.existsSync(file)) return null;
-    return fs.readFileSync(file, 'utf8').split(/\r?\n/)
-        .map(l => l.trim().replace(/,+$/, ''))
+    if (!file) return null;
+    return file.read().toString('utf8').replace(/^\uFEFF/, '').split(/\r?\n/)
+        .map(l => l.trim().replace(/[,;\t ]+$/, ''))
         .filter(Boolean)
-        .map(l => l.split(',').map(Number));
+        .map(l => l.split(/\s*[,;\t]\s*/).map(Number));
 }
 // una riga del cgg: ancora, numero di pezzi, poi per ogni pezzo
 // x, y, specchio, fusione, opacità, rotazione, sx, sy, w, h, pagina
@@ -293,12 +307,13 @@ function readCgg(file) {
 // una riga del cgs: fotogramma, spostamento x, spostamento y, durata (in sessantesimi di secondo)
 function readCgs(file) {
     const rows = readCsv(file);
-    return rows ? rows.filter(r => r.length >= 4 && r.every(Number.isFinite)).map(r => r.slice(0, 4)) : null;
+    return rows ? rows.map(r => r.slice(0, 4)).filter(r => r.length === 4 && r.every(Number.isFinite) && r[0] >= 0) : null;
 }
 
 /* ---------- misure ---------- */
 // rettangolo dei pixel visibili dentro un pezzo del foglio (null = pezzo vuoto)
 function tightRect(sheet, sx, sy, w, h, add, minAlpha) {
+    if (!sheet.rgba) return [0, 0, w, h];
     let l = w, t = h, r = -1, b = -1;
     for (let y = 0; y < h; y++) {
         const yy = sy + y;
@@ -338,7 +353,92 @@ function growBox(box, part, rect, dx, dy) {
     }));
 }
 
-/* ---------- dove sono i file ---------- */
+/* ---------- dove sono i file: cartelle e file .zip ----------
+   Ogni file trovato diventa { name, where, size, time, read() }: così un file dentro uno .zip
+   si usa come uno normale. */
+function looseFile(file, st) {
+    return { name: path.basename(file), where: file, size: st.size, time: st.mtimeMs, read: () => fs.readFileSync(file) };
+}
+
+// legge l'elenco dei file di uno .zip (solo la fine del file: va bene anche per zip molto grandi)
+function zipEntries(file) {
+    const fd = fs.openSync(file, 'r');
+    try {
+        const size = fs.fstatSync(fd).size;
+        const tailLen = Math.min(size, 65557);
+        const tail = Buffer.alloc(tailLen);
+        fs.readSync(fd, tail, 0, tailLen, size - tailLen);
+        let e = -1;
+        for (let i = tailLen - 22; i >= 0; i--) if (tail.readUInt32LE(i) === 0x06054b50) { e = i; break; }
+        if (e < 0) return [];
+        const count = tail.readUInt16LE(e + 10);
+        const cdSize = tail.readUInt32LE(e + 12), cdStart = tail.readUInt32LE(e + 16);
+        if (cdStart === 0xffffffff || cdStart + cdSize > size) return [];
+        const cd = Buffer.alloc(cdSize);
+        fs.readSync(fd, cd, 0, cdSize, cdStart);
+        const st = fs.fstatSync(fd);
+        const list = [];
+        let p = 0;
+        for (let n = 0; n < count && p + 46 <= cd.length; n++) {
+            if (cd.readUInt32LE(p) !== 0x02014b50) break;
+            const method = cd.readUInt16LE(p + 10);
+            const csize = cd.readUInt32LE(p + 20), usize = cd.readUInt32LE(p + 24);
+            const nlen = cd.readUInt16LE(p + 28), xlen = cd.readUInt16LE(p + 30), clen = cd.readUInt16LE(p + 32);
+            const local = cd.readUInt32LE(p + 42);
+            const name = cd.toString('utf8', p + 46, p + 46 + nlen);
+            p += 46 + nlen + xlen + clen;
+            if (name.endsWith('/')) continue;
+            list.push({
+                name: name.split('/').pop(), where: `${file} > ${name}`, size: usize, time: st.mtimeMs,
+                read: () => {
+                    const fd2 = fs.openSync(file, 'r');
+                    try {
+                        const head = Buffer.alloc(30);
+                        fs.readSync(fd2, head, 0, 30, local);
+                        const start = local + 30 + head.readUInt16LE(26) + head.readUInt16LE(28);
+                        const data = Buffer.alloc(csize);
+                        fs.readSync(fd2, data, 0, csize, start);
+                        if (method === 0) return data;
+                        if (method === 8) return zlib.inflateRawSync(data);
+                        throw new Error('zip compresso in un modo non supportato');
+                    } finally { fs.closeSync(fd2); }
+                }
+            });
+        }
+        return list;
+    } finally { fs.closeSync(fd); }
+}
+
+// i file del gioco tra questi file: "tipo:id" -> il file con la versione più nuova
+// (unit_cgg_123__v2.csv è più nuovo di unit_cgg_123.csv; a parità, il più recente)
+const FILE_RE = /^unit_(?:(cgg)|(idle|atk|move)_cgs|(anime))_(\d+)(?:__v(\d+))?\.(csv|png)$/i;
+function gameFiles(list) {
+    const found = new Map();
+    list.forEach(f => {
+        const m = FILE_RE.exec(f.name);
+        if (!m) return;
+        const kind = m[1] ? 'cgg' : m[2] ? m[2].toLowerCase() : 'png';
+        if ((kind === 'png') !== (m[6].toLowerCase() === 'png')) return;
+        const key = kind + ':' + m[4];
+        const ver = m[5] ? Number(m[5]) : 1;
+        const old = found.get(key);
+        if (!old || ver > old.ver || (ver === old.ver && f.time > old.file.time)) found.set(key, { file: f, ver });
+    });
+    return found;
+}
+
+function filesOf(dir) {
+    const out = [];
+    let names = [];
+    try { names = fs.readdirSync(dir, { withFileTypes: true }); } catch (err) { return out; }
+    names.forEach(e => {
+        if (!e.isFile()) return;
+        const file = path.join(dir, e.name);
+        try { out.push(looseFile(file, fs.statSync(file))); } catch (err) { /* niente */ }
+    });
+    return out;
+}
+
 // sottocartella di "dir" con questo nome (maiuscole e minuscole non contano)
 function subDir(dir, name) {
     try {
@@ -347,46 +447,79 @@ function subDir(dir, name) {
     } catch (err) { return null; }
 }
 
-// tutti i file del gioco in queste cartelle (solo quelle, non le sottocartelle):
-// "tipo:id" -> il file con la versione più nuova (unit_cgg_123__v2.csv è più nuovo di unit_cgg_123.csv)
-const FILE_RE = /^unit_(?:(cgg)|(idle|atk|move)_cgs|(anime))_(\d+)(?:__v(\d+))?\.(csv|png)$/i;
-function scanFiles(dirs) {
-    const found = new Map();
-    dirs.filter(Boolean).forEach(dir => {
-        let names = [];
-        try { names = fs.readdirSync(dir, { withFileTypes: true }).filter(e => e.isFile()).map(e => e.name); } catch (err) { return; }
-        names.forEach(name => {
-            const m = FILE_RE.exec(name);
-            if (!m) return;
-            const kind = m[1] ? 'cgg' : m[2] ? m[2].toLowerCase() : 'png';
-            if ((kind === 'png') !== (m[6].toLowerCase() === 'png')) return;
-            const key = kind + ':' + m[4];
-            const ver = m[5] ? Number(m[5]) : 1;
-            const old = found.get(key);
-            if (!old || ver > old.ver) found.set(key, { file: path.join(dir, name), ver });
+// tutte le raccolte di file: cartelle principali, Eu, ogni altra cartella e ogni .zip
+function scanAll() {
+    const main = ['cgg', 'cgs', 'img'].map(n => subDir(SOURCE, n)).filter(Boolean);
+    const eu = subDir(SOURCE, 'eu');
+    const euDirs = eu ? ['cgg', 'cgs', 'img'].map(n => subDir(eu, n)).filter(Boolean) : [];
+    const sam = subDir(SOURCE, 'sam');
+    const skip = new Set([...main, ...euDirs, sam].filter(Boolean).map(d => d.toLowerCase()));
+    const others = [];
+    let zips = 0;
+    const walk = (dir, depth) => {
+        let entries = [];
+        try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (err) { return; }
+        if (dir !== SOURCE && !skip.has(dir.toLowerCase())) {
+            const files = gameFiles(filesOf(dir));
+            if (files.size) others.push({ name: dir, files });
+        }
+        entries.forEach(e => {
+            const p = path.join(dir, e.name);
+            if (e.isDirectory()) {
+                // "org" = vecchi originali; sam ha il suo modo
+                if (depth < MAX_DEPTH && e.name.toLowerCase() !== 'org' && (!sam || p.toLowerCase() !== sam.toLowerCase())) walk(p, depth + 1);
+            } else if (/\.zip$/i.test(e.name)) {
+                try {
+                    const files = gameFiles(zipEntries(p));
+                    if (files.size) { others.push({ name: p, files }); zips++; }
+                } catch (err) { /* zip rovinato: si salta */ }
+            }
         });
-    });
-    return found;
-}
-
-// i file di un'unità in una delle due raccolte (null se manca qualcosa di indispensabile)
-function filesIn(set, id) {
-    const get = k => (set.files.get(k + ':' + id) || {}).file || null;
-    const files = { cgg: get('cgg'), idle: get('idle'), atk: get('atk'), move: get('move'), png: get('png') };
-    return files.cgg && files.idle && files.png ? Object.assign(files, { from: set.name }) : null;
+    };
+    walk(SOURCE, 0);
+    return {
+        main: { name: 'main', files: gameFiles(main.flatMap(filesOf)) },
+        eu: eu ? { name: 'eu', files: gameFiles(euDirs.flatMap(filesOf)) } : null,
+        others,
+        sam: scanSam(sam),
+        eu_dir: eu,
+        zips
+    };
 }
 
 let SETS = null;
+// i file di un'unità: foglio e cgg dalla stessa raccolta (devono andare insieme); i cgs, se lì mancano,
+// da un'altra raccolta. Ordine: cartelle principali (le europee prima Eu), poi le altre (la più recente).
 function sourceFiles(id, european) {
-    // unità europee: prima la cartella Eu; le altre: prima le cartelle normali
-    const order = european ? [SETS.eu, SETS.main] : [SETS.main, SETS.eu];
-    for (const set of order) {
-        const files = set && filesIn(set, id);
-        if (files) return files;
+    const get = (set, k) => (set && set.files.get(k + ':' + id) || {}).file || null;
+    const others = SETS.others
+        .filter(s => get(s, 'cgg') && get(s, 'png'))
+        .sort((a, b) => Math.max(get(b, 'cgg').time, get(b, 'png').time) - Math.max(get(a, 'cgg').time, get(a, 'png').time));
+    const first = european ? [SETS.eu, SETS.main] : [SETS.main, SETS.eu];
+    const order = [...first, ...others].filter(Boolean);
+    const all = [...first, ...SETS.others].filter(Boolean);
+    const base = order.find(s => get(s, 'cgg') && get(s, 'png'));
+    if (base) {
+        const pick = k => get(base, k) || all.map(s => get(s, k)).find(Boolean) || null;
+        const files = { cgg: get(base, 'cgg'), png: get(base, 'png'), idle: pick('idle'), atk: pick('atk'), move: pick('move'), from: base.name };
+        if (files.idle || files.atk) return files;
     }
     // unità SuperAnim (cartella sam)
     const sam = SETS.sam && SETS.sam.get(id);
-    return sam ? { from: 'sam', sam } : null;
+    if (sam) return { from: 'sam', sam };
+    return null;
+}
+
+// cosa manca a un'unità senza sprite (per il rapporto)
+function whatIsMissing(id) {
+    const all = [SETS.main, SETS.eu, ...SETS.others].filter(Boolean);
+    const has = k => all.some(s => s.files.has(k + ':' + id));
+    const miss = [];
+    if (!has('cgg')) miss.push('cgg');
+    if (!has('png')) miss.push('png');
+    if (!has('idle') && !has('atk')) miss.push('cgs');
+    if (!miss.length) return 'il cgg e il png non sono nella stessa cartella';
+    return 'manca ' + miss.join(', ');
 }
 
 /* ---------- un'unità ---------- */
@@ -402,8 +535,14 @@ function stampOf(files) {
         return `${VERSION}:sam:${count}-${size}-${Math.round(time)}`;
     }
     return VERSION + ':' + files.from + ':' + ['cgg', 'idle', 'atk', 'move', 'png'].map(k => {
-        try { const s = fs.statSync(files[k]); return path.basename(files[k]) + '-' + s.size + '-' + Math.round(s.mtimeMs); } catch (err) { return '-'; }
+        const f = files[k];
+        return f ? `${f.name}-${f.size}-${Math.round(f.time)}` : '-';
     }).join(',');
+}
+
+// larghezza e altezza scritte all'inizio del PNG (anche se il resto non si riesce a leggere)
+function pngSize(buf) {
+    return buf.length >= 24 && buf.readUInt32BE(0) === 0x89504e47 ? { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) } : null;
 }
 
 function buildUnit(id, files) {
@@ -413,7 +552,9 @@ function buildUnit(id, files) {
         atk: readCgs(files.atk) || [],
         move: readCgs(files.move) || []
     };
-    if (!cgg || !seq.idle.length || !fs.existsSync(files.png)) return { skip: 'mancano dei file' };
+    if (!cgg || !cgg.length || !files.png) return { skip: 'mancano dei file' };
+    // senza idle: si usa il primo fotogramma dell'attacco, fermo
+    if (!seq.idle.length) seq.idle = [[seq.atk.length ? seq.atk[0][0] : 0, 0, 0, 60]];
     // fotogrammi usati, nell'ordine in cui compaiono
     const used = [];
     ['idle', 'atk', 'move'].forEach(k => seq[k].forEach(s => { if (!used.includes(s[0])) used.push(s[0]); }));
@@ -421,10 +562,25 @@ function buildUnit(id, files) {
     if (missing.length) {
         // un cgs che usa fotogrammi che il cgg non ha: si tolgono quei passi
         ['idle', 'atk', 'move'].forEach(k => { seq[k] = seq[k].filter(s => cgg[s[0]]); });
-        if (!seq.idle.length) return { skip: "l'idle usa fotogrammi che nel cgg non ci sono" };
+        // idle tutto fuori dal cgg: si usa il primo fotogramma che c'è
+        if (!seq.idle.length) {
+            const f = seq.atk.length ? seq.atk[0][0] : cgg.findIndex(parts => parts.length);
+            if (f < 0) return { skip: "i cgs usano fotogrammi che nel cgg non ci sono" };
+            seq.idle = [[f, 0, 0, 60]];
+            if (!used.includes(f)) used.push(f);
+        }
         used.splice(0, used.length, ...used.filter(f => cgg[f]));
     }
-    const sheet = readPng(files.png);
+    const pngBuf = files.png.read();
+    let sheet;
+    try {
+        sheet = readPng(pngBuf);
+    } catch (err) {
+        // PNG che non si riesce a leggere qui (ma il browser sì): si usano i pezzi interi, senza ritagliarli
+        const size = pngSize(pngBuf);
+        if (!size) return { skip: 'il png non si apre: ' + err.message };
+        sheet = { width: size.width, height: size.height, rgba: null };
+    }
     const rects = new Map();
     const rectOf = (p, minAlpha) => {
         const add = p[3] === 1;
@@ -475,7 +631,7 @@ function buildUnit(id, files) {
         move: seq.move.map(step),
         frames
     };
-    return { data, otherPages, outside };
+    return { data, otherPages, outside, png: pngBuf };
 }
 
 /* ---------- un'unità SuperAnim ---------- */
@@ -487,9 +643,10 @@ function buildSamUnit(id, files) {
     const pics = sam.images.map(im => {
         const name = byName.get(String(im.name).toLowerCase());
         if (!name) { missingPics++; return { w: 0, h: 0, png: null }; }
-        const png = readPng(path.join(files.sam.folder, name));
+        const png = readPng(fs.readFileSync(path.join(files.sam.folder, name)));
         return { w: png.width, h: png.height, png };
     });
+    if (missingPics === pics.length) return { skip: "nella cartella non ci sono le immagini del .sam" };
     const PAD = 2;
     const { W, H } = packRects(pics, PAD);
     const atlas = Buffer.alloc(W * H * 4);
@@ -568,43 +725,46 @@ function buildSamUnit(id, files) {
 
 /* ---------- tutte le unità del sito ---------- */
 function main() {
-    if (!fs.existsSync(path.join(SOURCE, 'cgg')) || !fs.existsSync(path.join(SOURCE, 'cgs'))) {
-        console.error(`Non trovo le cartelle "cgg" e "cgs" dentro: ${SOURCE}`);
+    if (!fs.existsSync(SOURCE)) {
+        console.error(`Non trovo la cartella: ${SOURCE}`);
         console.error('Scrivi il percorso giusto, per esempio: node tools/crea-sprite.cjs "D:\\Animaction Files"');
         process.exit(1);
     }
     const units = JSON.parse(fs.readFileSync(path.join(SITE, 'data', 'units.json'), 'utf8'));
     const ids = [...new Set(units.map(u => String(u.realId || '')).filter(id => /^\d+$/.test(id)))];
+    const names = new Map(units.map(u => [String(u.realId), String(u.name || '').trim()]));
     // unità europee: immagini in "img Europe" o video nella cartella EU
     const european = new Set(units.filter(u => /img Europe/i.test(u.image || '') || /\/EU\//.test(JSON.stringify(u.animations || {})))
         .map(u => String(u.realId)));
-    const eu = subDir(SOURCE, 'eu');
-    SETS = {
-        main: { name: 'main', files: scanFiles(['cgg', 'cgs', 'img'].map(n => subDir(SOURCE, n))) },
-        eu: eu ? { name: 'eu', files: scanFiles(['cgg', 'cgs', 'img'].map(n => subDir(eu, n))) } : null,
-        sam: scanSam(subDir(SOURCE, 'sam'))
-    };
-    if (eu) console.log(`Cartella delle unita' europee: ${eu}`);
-    let fromEu = 0, fromSam = 0;
+    console.log(`Cerco i file in: ${SOURCE}`);
+    SETS = scanAll();
+    console.log(`  cartelle con file del gioco: ${SETS.others.length - SETS.zips} in piu' di cgg/cgs/img${SETS.eu ? ' e Eu' : ''}, file .zip: ${SETS.zips}, unita' SuperAnim (sam): ${SETS.sam.size}`);
+    const count = { eu: 0, sam: 0, other: 0 };
     fs.mkdirSync(OUT, { recursive: true });
     const done = [];
-    let written = 0, same = 0, missing = 0, errors = 0, bytes = 0;
+    let written = 0, same = 0, errors = 0, bytes = 0;
+    const missing = [];
     const problems = [];
     const t0 = Date.now();
     ids.forEach((id, n) => {
         if ((n + 1) % 100 === 0) process.stdout.write(`  ${n + 1}/${ids.length}...\n`);
-        const files = sourceFiles(id, european.has(id));
+        let files = null;
+        try { files = sourceFiles(id, european.has(id)); } catch (err) { files = null; }
         const jsonFile = path.join(OUT, `${id}.json`);
         const pngFile = path.join(OUT, `${id}.png`);
-        if (!files) { missing++; return; }
-        if (files.from === 'eu') fromEu++;
-        if (files.from === 'sam') fromSam++;
+        if (!files) { missing.push(`${id} ${names.get(id) || ''}: ${whatIsMissing(id)}`); return; }
+        const counted = () => {
+            if (files.from === 'eu') count.eu++;
+            else if (files.from === 'sam') count.sam++;
+            else if (files.from !== 'main') count.other++;
+        };
         const stamp = stampOf(files);
         // già fatta e niente è cambiato: non si rilegge
         try {
             const old = JSON.parse(fs.readFileSync(jsonFile, 'utf8'));
-            if (old.stamp === stamp && fs.existsSync(pngFile) && (files.from === 'sam' || fs.statSync(pngFile).size === fs.statSync(files.png).size)) {
+            if (old.stamp === stamp && fs.existsSync(pngFile) && (files.from === 'sam' || fs.statSync(pngFile).size === files.png.size)) {
                 done.push(id);
+                counted();
                 same++;
                 bytes += fs.statSync(jsonFile).size + fs.statSync(pngFile).size;
                 return;
@@ -613,8 +773,8 @@ function main() {
         let res;
         try { res = files.from === 'sam' ? buildSamUnit(id, files) : buildUnit(id, files); } catch (err) { res = { skip: 'errore: ' + err.message }; }
         if (res.skip) {
-            if (res.skip === 'mancano dei file') missing++;
-            else { errors++; problems.push(`${id}: ${res.skip}`); }
+            errors++;
+            problems.push(`${id} ${names.get(id) || ''}: NON FATTA, ${res.skip}`);
             return;
         }
         if (res.otherPages) problems.push(`${id}: ${res.otherPages} pezzi su un altro foglio (non usati)`);
@@ -622,11 +782,12 @@ function main() {
         if (res.missingPics) problems.push(`${id}: ${res.missingPics} immagini del .sam non trovate`);
         res.data.stamp = stamp;
         const text = JSON.stringify(res.data);
-        const png = res.png || fs.readFileSync(files.png);
+        const png = res.png;
         if (!fs.existsSync(pngFile) || !fs.readFileSync(pngFile).equals(png)) fs.writeFileSync(pngFile, png);
         if (!fs.existsSync(jsonFile) || fs.readFileSync(jsonFile, 'utf8') !== text) fs.writeFileSync(jsonFile, text);
         bytes += text.length + png.length;
         done.push(id);
+        counted();
         written++;
     });
     // elenco delle unità con lo sprite
@@ -634,18 +795,31 @@ function main() {
     const indexText = JSON.stringify({ v: VERSION, ids: done.map(Number) });
     const indexFile = path.join(OUT, 'index.json');
     if (!fs.existsSync(indexFile) || fs.readFileSync(indexFile, 'utf8') !== indexText) fs.writeFileSync(indexFile, indexText);
+    const lines = [];
+    lines.push(`Fatto in ${Math.round((Date.now() - t0) / 1000)} secondi. Unita' del sito: ${ids.length}`);
+    lines.push(`  con lo sprite:               ${done.length}`);
+    lines.push(`    dalla cartella Eu:         ${count.eu}`);
+    lines.push(`    dalla cartella sam:        ${count.sam}`);
+    lines.push(`    da altre cartelle o .zip:  ${count.other}`);
+    lines.push(`    create o aggiornate:       ${written}`);
+    lines.push(`    gia' pronte (non toccate): ${same}`);
+    lines.push(`  NON fatte per un problema:   ${errors}`);
+    lines.push(`  senza file del gioco:        ${missing.length}  (usano ancora i video)`);
+    lines.push(`  grandezza della cartella sprite: ${(bytes / 1048576).toFixed(1)} MB`);
+    if (problems.length) { lines.push(''); lines.push('PROBLEMI:'); problems.forEach(p => lines.push('   - ' + p)); }
+    if (missing.length) { lines.push(''); lines.push('SENZA FILE DEL GIOCO (cosa manca):'); missing.forEach(p => lines.push('   - ' + p)); }
     console.log('');
-    console.log(`Fatto in ${Math.round((Date.now() - t0) / 1000)} secondi. Unita' del sito: ${ids.length}`);
-    console.log(`  con lo sprite:              ${done.length}`);
-    if (SETS.eu) console.log(`    dalla cartella Eu:        ${fromEu}`);
-    if (SETS.sam.size) console.log(`    dalla cartella sam:       ${fromSam}`);
-    console.log(`    create o aggiornate:      ${written}`);
-    console.log(`    gia' pronte (non toccate): ${same}`);
-    console.log(`  senza file del gioco:       ${missing}  (usano ancora i video)`);
-    if (errors) console.log(`  con problemi:               ${errors}`);
-    console.log(`  grandezza della cartella sprite: ${(bytes / 1048576).toFixed(1)} MB`);
-    problems.slice(0, 30).forEach(p => console.log('   - ' + p));
-    if (problems.length > 30) console.log(`   ... e altri ${problems.length - 30}`);
+    lines.slice(0, 10).forEach(l => console.log(l));
+    const rest = lines.slice(10);
+    rest.slice(0, 60).forEach(l => console.log(l));
+    if (rest.length > 60) console.log(`   ... (elenco completo nel rapporto)`);
+    // rapporto completo accanto ai file del gioco
+    try {
+        const report = path.join(SOURCE, 'rapporto-sprite.txt');
+        fs.writeFileSync(report, `${new Date().toLocaleString()}\r\n` + lines.join('\r\n') + '\r\n');
+        console.log('');
+        console.log(`Rapporto completo: ${report}`);
+    } catch (err) { /* cartella di sola lettura */ }
 }
 
 main();

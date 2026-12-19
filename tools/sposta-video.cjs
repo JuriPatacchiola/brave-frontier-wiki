@@ -66,22 +66,36 @@ function allFiles(dir, out = []) {
     return out;
 }
 
+// file che non si sono potuti spostare (di solito perché aperti in un altro programma)
+function reportFailed(failed) {
+    if (!failed.length) return;
+    console.log('');
+    console.log(`ATTENZIONE: ${failed.length} file non si sono potuti spostare (forse sono aperti in un altro programma:`);
+    console.log('chiudi il browser con il sito, Live Server e le anteprime, poi rilancia).');
+    failed.slice(0, 15).forEach(f => console.log('   - ' + f));
+    if (failed.length > 15) console.log(`   ... e altri ${failed.length - 15}`);
+}
+
 function rimetti() {
     if (!fs.existsSync(BACKUP)) {
         console.log(`Non c'e' niente da rimettere (manca la cartella ${BACKUP}).`);
         return;
     }
     let back = 0, there = 0;
+    const failed = [];
     allFiles(BACKUP).forEach(file => {
         if (file === LIST) return;
         const target = path.join(SITE, path.relative(BACKUP, file));
         if (fs.existsSync(target)) { there++; return; }
-        moveFile(file, target);
-        removeEmptyDirs(path.dirname(file), BACKUP);
-        back++;
+        try {
+            moveFile(file, target);
+            removeEmptyDirs(path.dirname(file), BACKUP);
+            back++;
+        } catch (err) { failed.push(`${path.relative(BACKUP, file)} (${err.code || err.message})`); }
     });
     console.log(`Fatto. File rimessi nel sito: ${back}`);
     if (there) console.log(`  gia' presenti nel sito (lasciati nella cartella ${path.basename(BACKUP)}): ${there}`);
+    reportFailed(failed);
 }
 
 function main() {
@@ -136,17 +150,23 @@ function main() {
     console.log(`Totale: ${mb(bytes)}`);
     console.log(`Vanno nella cartella: ${BACKUP}`);
     if (PROVA || !list.length) return;
-    const lines = [];
+    fs.mkdirSync(BACKUP, { recursive: true });
+    fs.appendFileSync(LIST, `--- ${new Date().toLocaleString()} ---\r\n`);
+    let moved = 0;
+    const failed = [];
     list.forEach(file => {
         const rel = path.relative(SITE, file);
-        moveFile(file, path.join(BACKUP, rel));
-        removeEmptyDirs(path.dirname(file), SITE);
-        lines.push(rel);
+        try {
+            moveFile(file, path.join(BACKUP, rel));
+            fs.appendFileSync(LIST, rel + '\r\n');      // subito nell'elenco: così si può sempre rimettere
+            removeEmptyDirs(path.dirname(file), SITE);
+            moved++;
+        } catch (err) { failed.push(`${rel} (${err.code || err.message})`); }
     });
-    fs.appendFileSync(LIST, `--- ${new Date().toLocaleString()} ---\r\n` + lines.join('\r\n') + '\r\n');
     console.log('');
-    console.log(`Fatto. Spostati ${lines.length} file (${mb(bytes)}). Elenco in ${LIST}`);
-    console.log("Ora fai Commit e Push. Per rimetterli: tools\\rimetti-video.bat");
+    console.log(`Fatto. Spostati ${moved} file. Elenco in ${LIST}`);
+    reportFailed(failed);
+    console.log("Ora controlla il sito con Live Server, poi fai Commit e Push. Per rimetterli: tools\\rimetti-video.bat");
 }
 
 main();
