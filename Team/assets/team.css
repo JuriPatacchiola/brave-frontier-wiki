@@ -461,6 +461,11 @@ body {
     -webkit-user-drag: none;
 }
 
+/* sprite del gioco (al posto dei video): pixel netti */
+.sprite-media {
+    image-rendering: pixelated;
+}
+
 .scene-media.is-icon {
     border-radius: 8px;
     border: 2px solid #d4af37;

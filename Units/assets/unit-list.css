@@ -2254,6 +2254,20 @@ body.modal-open {
     image-rendering: pixelated;
 }
 
+/* sprite del gioco (al posto dei video): stessa posizione, pixel netti, solo da guardare */
+#container_default canvas.sprite-media,
+#container_idle canvas.sprite-media,
+#container_atk canvas.sprite-media {
+    position: absolute;
+    left: 50%;
+    top: var(--ground-y, 67%);
+    image-rendering: pixelated;
+    pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
 /* ==========================================================================
    TABLET E TELEFONO: ANIMAZIONI CENTRATE (.webp, .webm)
    main.js trova da solo dove si trova il personaggio in ogni file e lo porta

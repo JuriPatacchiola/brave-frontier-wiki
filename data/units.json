@@ -152512,9 +152512,9 @@
       }
     },
     "animations": {
-      "default": "../Video/Raid/Noah/Noah/Noah-default.webp",
-      "idle": "../Video/Raid/Noah/Noah/Noah-idle.webp",
-      "atk": "../Video/Raid/Noah/Noah/Noah-atk.webp"
+      "default": "../Video/Raid/Noah/Noah/Noah-default.webm",
+      "idle": "../Video/Raid/Noah/Noah/Noah-idle.webm",
+      "atk": "../Video/Raid/Noah/Noah/Noah-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -152686,9 +152686,9 @@
       }
     },
     "animations": {
-      "default": "../Video/Raid/Noah/Skilled Lance Noah/Skilled-Lance-Noah-default.webp",
-      "idle": "../Video/Raid/Noah/Skilled Lance Noah/Skilled-Lance-Noah-idle.webp",
-      "atk": "../Video/Raid/Noah/Skilled Lance Noah/Skilled-Lance-Noah-atk.webp"
+      "default": "../Video/Raid/Noah/Skilled Lance Noah/Skilled-Lance-Noah-default.webm",
+      "idle": "../Video/Raid/Noah/Skilled Lance Noah/Skilled-Lance-Noah-idle.webm",
+      "atk": "../Video/Raid/Noah/Skilled Lance Noah/Skilled-Lance-Noah-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -152843,9 +152843,9 @@
       }
     },
     "animations": {
-      "default": "../video/Collabs/Tables of Link/Stahn/Stahn/Stahn-default.webp",
-      "idle": "../video/Collabs/Tables of Link/Stahn/Stahn/Stahn-idle.webp",
-      "atk": "../video/Collabs/Tables of Link/Stahn/Stahn/Stahn-atk.webp"
+      "default": "../video/Collabs/Tables of Link/Stahn/Stahn/Stahn-default.webm",
+      "idle": "../video/Collabs/Tables of Link/Stahn/Stahn/Stahn-idle.webm",
+      "atk": "../video/Collabs/Tables of Link/Stahn/Stahn/Stahn-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -153015,9 +153015,9 @@
       }
     },
     "animations": {
-      "default": "../video/Collabs/Tables of Link/Stahn/Stahn (5)/Stahn-default.webp",
-      "idle": "../video/Collabs/Tables of Link/Stahn/Stahn (5)/Stahn-idle.webp",
-      "atk": "../video/Collabs/Tables of Link/Stahn/Stahn (5)/Stahn-atk.webp"
+      "default": "../video/Collabs/Tables of Link/Stahn/Stahn (5)/Stahn-default.webm",
+      "idle": "../video/Collabs/Tables of Link/Stahn/Stahn (5)/Stahn-idle.webm",
+      "atk": "../video/Collabs/Tables of Link/Stahn/Stahn (5)/Stahn-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -153187,9 +153187,9 @@
       }
     },
     "animations": {
-      "default": "../video/Collabs/Tables of Link/Rutee/Rutee/Rutee-default.webp",
-      "idle": "../video/Collabs/Tables of Link/Rutee/Rutee/Rutee-idle.webp",
-      "atk": "../video/Collabs/Tables of Link/Rutee/Rutee/Rutee-atk.webp"
+      "default": "../video/Collabs/Tables of Link/Rutee/Rutee/Rutee-default.webm",
+      "idle": "../video/Collabs/Tables of Link/Rutee/Rutee/Rutee-idle.webm",
+      "atk": "../video/Collabs/Tables of Link/Rutee/Rutee/Rutee-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -153359,9 +153359,9 @@
       }
     },
     "animations": {
-      "default": "../video/Collabs/Tables of Link/Rutee/Rutee (5)/Rutee-default.webp",
-      "idle": "../video/Collabs/Tables of Link/Rutee/Rutee (5)/Rutee-idle.webp",
-      "atk": "../video/Collabs/Tables of Link/Rutee/Rutee (5)/Rutee-atk.webp"
+      "default": "../video/Collabs/Tables of Link/Rutee/Rutee (5)/Rutee-default.webm",
+      "idle": "../video/Collabs/Tables of Link/Rutee/Rutee (5)/Rutee-idle.webm",
+      "atk": "../video/Collabs/Tables of Link/Rutee/Rutee (5)/Rutee-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -153531,9 +153531,9 @@
       }
     },
     "animations": {
-      "default": "../video/Collabs/Tables of Link/Rita/Rita/Rita-default.webp",
-      "idle": "../video/Collabs/Tables of Link/Rita/Rita/Rita-idle.webp",
-      "atk": "../video/Collabs/Tables of Link/Rita/Rita/Rita-atk.webp"
+      "default": "../video/Collabs/Tables of Link/Rita/Rita/Rita-default.webm",
+      "idle": "../video/Collabs/Tables of Link/Rita/Rita/Rita-idle.webm",
+      "atk": "../video/Collabs/Tables of Link/Rita/Rita/Rita-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -153703,9 +153703,9 @@
       }
     },
     "animations": {
-      "default": "../video/Collabs/Tables of Link/Rita/Rita (5)/Rita-default.webp",
-      "idle": "../video/Collabs/Tables of Link/Rita/Rita (5)/Rita-idle.webp",
-      "atk": "../video/Collabs/Tables of Link/Rita/Rita (5)/Rita-atk.webp"
+      "default": "../video/Collabs/Tables of Link/Rita/Rita (5)/Rita-default.webm",
+      "idle": "../video/Collabs/Tables of Link/Rita/Rita (5)/Rita-idle.webm",
+      "atk": "../video/Collabs/Tables of Link/Rita/Rita (5)/Rita-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -153875,9 +153875,9 @@
       }
     },
     "animations": {
-      "default": "../video/Collabs/Tables of Link/Arche/Arche/Arche-default.webp",
-      "idle": "../video/Collabs/Tables of Link/Arche/Arche/Arche-idle.webp",
-      "atk": "../video/Collabs/Tables of Link/Arche/Arche/Arche-atk.webp"
+      "default": "../video/Collabs/Tables of Link/Arche/Arche/Arche-default.webm",
+      "idle": "../video/Collabs/Tables of Link/Arche/Arche/Arche-idle.webm",
+      "atk": "../video/Collabs/Tables of Link/Arche/Arche/Arche-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -154047,9 +154047,9 @@
       }
     },
     "animations": {
-      "default": "../video/Collabs/Tables of Link/Arche/Arche (5)/Arche-default.webp",
-      "idle": "../video/Collabs/Tables of Link/Arche/Arche (5)/Arche-idle.webp",
-      "atk": "../video/Collabs/Tables of Link/Arche/Arche (5)/Arche-atk.webp"
+      "default": "../video/Collabs/Tables of Link/Arche/Arche (5)/Arche-default.webm",
+      "idle": "../video/Collabs/Tables of Link/Arche/Arche (5)/Arche-idle.webm",
+      "atk": "../video/Collabs/Tables of Link/Arche/Arche (5)/Arche-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -154219,9 +154219,9 @@
       }
     },
     "animations": {
-      "default": "../video/Collabs/Tables of Link/Cress/Cress/Cress-default.webp",
-      "idle": "../video/Collabs/Tables of Link/Cress/Cress/Cress-idle.webp",
-      "atk": "../video/Collabs/Tables of Link/Cress/Cress/Cress-atk.webp"
+      "default": "../video/Collabs/Tables of Link/Cress/Cress/Cress-default.webm",
+      "idle": "../video/Collabs/Tables of Link/Cress/Cress/Cress-idle.webm",
+      "atk": "../video/Collabs/Tables of Link/Cress/Cress/Cress-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -154391,9 +154391,9 @@
       }
     },
     "animations": {
-      "default": "../video/Collabs/Tables of Link/Cress/Cress (5)/Cress-default.webp",
-      "idle": "../video/Collabs/Tables of Link/Cress/Cress (5)/Cress-idle.webp",
-      "atk": "../video/Collabs/Tables of Link/Cress/Cress (5)/Cress-atk.webp"
+      "default": "../video/Collabs/Tables of Link/Cress/Cress (5)/Cress-default.webm",
+      "idle": "../video/Collabs/Tables of Link/Cress/Cress (5)/Cress-idle.webm",
+      "atk": "../video/Collabs/Tables of Link/Cress/Cress (5)/Cress-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -154563,9 +154563,9 @@
       }
     },
     "animations": {
-      "default": "../video/Collabs/Tables of Link/Yuri/Yuri/Yuri-default.webp",
-      "idle": "../video/Collabs/Tables of Link/Yuri/Yuri/Yuri-idle.webp",
-      "atk": "../video/Collabs/Tables of Link/Yuri/Yuri/Yuri-atk.webp"
+      "default": "../video/Collabs/Tables of Link/Yuri/Yuri/Yuri-default.webm",
+      "idle": "../video/Collabs/Tables of Link/Yuri/Yuri/Yuri-idle.webm",
+      "atk": "../video/Collabs/Tables of Link/Yuri/Yuri/Yuri-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -154735,9 +154735,9 @@
       }
     },
     "animations": {
-      "default": "../video/Collabs/Tables of Link/Yuri/Yuri (5)/Yuri-default.webp",
-      "idle": "../video/Collabs/Tables of Link/Yuri/Yuri (5)/Yuri-idle.webp",
-      "atk": "../video/Collabs/Tables of Link/Yuri/Yuri (5)/Yuri-atk.webp"
+      "default": "../video/Collabs/Tables of Link/Yuri/Yuri (5)/Yuri-default.webm",
+      "idle": "../video/Collabs/Tables of Link/Yuri/Yuri (5)/Yuri-idle.webm",
+      "atk": "../video/Collabs/Tables of Link/Yuri/Yuri (5)/Yuri-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -158958,9 +158958,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10354/10354_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10354/10354_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10354/10354_atk.png"
+      "default": "../video/Evolve Material/Fire/Fire Mecha God/Fire-Mecha-God-default.webm",
+      "idle": "../video/Evolve Material/Fire/Fire Mecha God/Fire-Mecha-God-idle.webm",
+      "atk": "../video/Evolve Material/Fire/Fire Mecha God/Fire-Mecha-God-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -159099,9 +159099,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20344/20344_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20344/20344_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20344/20344_atk.png"
+      "default": "../video/Evolve Material/Water/Water Mecha God/Water-Mecha-God-default.webm",
+      "idle": "../video/Evolve Material/Water/Water Mecha God/Water-Mecha-God-idle.webm",
+      "atk": "../video/Evolve Material/Water/Water Mecha God/Water-Mecha-God-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -159240,9 +159240,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30334/30334_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30334/30334_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30334/30334_atk.png"
+      "default": "../video/Evolve Material/Earth/Earth Mecha God/Earth-Mecha-God-default.webm",
+      "idle": "../video/Evolve Material/Earth/Earth Mecha God/Earth-Mecha-God-idle.webm",
+      "atk": "../video/Evolve Material/Earth/Earth Mecha God/Earth-Mecha-God-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -159381,9 +159381,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40334/40334_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40334/40334_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40334/40334_atk.png"
+      "default": "../video/Evolve Material/Thunder/Thunder Mecha God/Thunder-Mecha-God-default.webm",
+      "idle": "../video/Evolve Material/Thunder/Thunder Mecha God/Thunder-Mecha-God-idle.webm",
+      "atk": "../video/Evolve Material/Thunder/Thunder Mecha God/Thunder-Mecha-God-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -159522,9 +159522,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50394/50394_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50394/50394_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50394/50394_atk.png"
+      "default": "../video/Evolve Material/Light/Light Mecha God/Light-Mecha-God-default.webm",
+      "idle": "../video/Evolve Material/Light/Light Mecha God/Light-Mecha-God-idle.webm",
+      "atk": "../video/Evolve Material/Light/Light Mecha God/Light-Mecha-God-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -159663,9 +159663,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60344/60344_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60344/60344_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60344/60344_atk.png"
+      "default": "../video/Evolve Material/Dark/Dark Mecha God/Dark-Mecha-God-default.webm",
+      "idle": "../video/Evolve Material/Dark/Dark Mecha God/Dark-Mecha-God-idle.webm",
+      "atk": "../video/Evolve Material/Dark/Dark Mecha God/Dark-Mecha-God-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -159804,9 +159804,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10313/10313_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10313/10313_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10313/10313_atk.png"
+      "default": "../video/Seal material and fusion material/BB Level Up/Burst Emperor/Burst-Emperor-default.webm",
+      "idle": "../video/Seal material and fusion material/BB Level Up/Burst Emperor/Burst-Emperor-idle.webm",
+      "atk": "../video/Seal material and fusion material/BB Level Up/Burst Emperor/Burst-Emperor-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -159960,9 +159960,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50612/50612_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50612/50612_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50612/50612_atk.png"
+      "default": "../video/Seal material and fusion material/Statistic Up/Almighty Imp Arton/Almighty-Imp-Arton-default.webm",
+      "idle": "../video/Seal material and fusion material/Statistic Up/Almighty Imp Arton/Almighty-Imp-Arton-idle.webm",
+      "atk": "../video/Seal material and fusion material/Statistic Up/Almighty Imp Arton/Almighty-Imp-Arton-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -160101,9 +160101,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10583/10583_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10583/10583_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10583/10583_atk.png"
+      "default": "../video/Summon/4 star start/Vanberk/Gilded Armor Vanberk/Gilded-Armor-Vanberk-default.webm",
+      "idle": "../video/Summon/4 star start/Vanberk/Gilded Armor Vanberk/Gilded-Armor-Vanberk-idle.webm",
+      "atk": "../video/Summon/4 star start/Vanberk/Gilded Armor Vanberk/Gilded-Armor-Vanberk-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -160285,9 +160285,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10584/10584_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10584/10584_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10584/10584_atk.png"
+      "default": "../video/Summon/4 star start/Vanberk/Blaze Armor Vanberk/Blaze-Armor-Vanberk-default.webm",
+      "idle": "../video/Summon/4 star start/Vanberk/Blaze Armor Vanberk/Blaze-Armor-Vanberk-idle.webm",
+      "atk": "../video/Summon/4 star start/Vanberk/Blaze Armor Vanberk/Blaze-Armor-Vanberk-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -160487,9 +160487,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10585/10585_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10585/10585_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10585/10585_atk.png"
+      "default": "../video/Summon/4 star start/Vanberk/Pyre Aegis Vanberk/Pyre-Aegis-Vanberk-default.webm",
+      "idle": "../video/Summon/4 star start/Vanberk/Pyre Aegis Vanberk/Pyre-Aegis-Vanberk-idle.webm",
+      "atk": "../video/Summon/4 star start/Vanberk/Pyre Aegis Vanberk/Pyre-Aegis-Vanberk-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -160672,9 +160672,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20553/20553_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20553/20553_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20553/20553_atk.png"
+      "default": "../video/Summon/4 star start/Rigness/Alchemist Rigness/Alchemist-Rigness-default.webm",
+      "idle": "../video/Summon/4 star start/Rigness/Alchemist Rigness/Alchemist-Rigness-idle.webm",
+      "atk": "../video/Summon/4 star start/Rigness/Alchemist Rigness/Alchemist-Rigness-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -160856,9 +160856,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20554/20554_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20554/20554_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20554/20554_atk.png"
+      "default": "../video/Summon/4 star start/Rigness/Synthesizer Rigness/Synthesizer-Rigness-default.webm",
+      "idle": "../video/Summon/4 star start/Rigness/Synthesizer Rigness/Synthesizer-Rigness-idle.webm",
+      "atk": "../video/Summon/4 star start/Rigness/Synthesizer Rigness/Synthesizer-Rigness-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -161058,9 +161058,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20555/20555_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20555/20555_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20555/20555_atk.png"
+      "default": "../video/Summon/4 star start/Rigness/Magnum Opus Rigness/Magnum-Opus-Rigness-default.webm",
+      "idle": "../video/Summon/4 star start/Rigness/Magnum Opus Rigness/Magnum-Opus-Rigness-idle.webm",
+      "atk": "../video/Summon/4 star start/Rigness/Magnum Opus Rigness/Magnum-Opus-Rigness-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -161243,9 +161243,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30543/30543_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30543/30543_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30543/30543_atk.png"
+      "default": "../video/Summon/4 star start/Rosetta/Floret Petal Rosetta/Floret-Petal-Rosetta-default.webm",
+      "idle": "../video/Summon/4 star start/Rosetta/Floret Petal Rosetta/Floret-Petal-Rosetta-idle.webm",
+      "atk": "../video/Summon/4 star start/Rosetta/Floret Petal Rosetta/Floret-Petal-Rosetta-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -161450,9 +161450,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30544/30544_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30544/30544_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30544/30544_atk.png"
+      "default": "../video/Summon/4 star start/Rosetta/Floret Queen Rosetta/Floret-Queen-Rosetta-default.webm",
+      "idle": "../video/Summon/4 star start/Rosetta/Floret Queen Rosetta/Floret-Queen-Rosetta-idle.webm",
+      "atk": "../video/Summon/4 star start/Rosetta/Floret Queen Rosetta/Floret-Queen-Rosetta-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -161675,9 +161675,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30545/30545_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30545/30545_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30545/30545_atk.png"
+      "default": "../video/Summon/4 star start/Rosetta/Jewel Floret Rosetta/Jewel-Floret-Rosetta-default.webm",
+      "idle": "../video/Summon/4 star start/Rosetta/Jewel Floret Rosetta/Jewel-Floret-Rosetta-idle.webm",
+      "atk": "../video/Summon/4 star start/Rosetta/Jewel Floret Rosetta/Jewel-Floret-Rosetta-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -219038,9 +219038,9 @@
       }
     },
     "animations": {
-      "default": "../video/Collabs/Tables of Link/Stahn/Stahn (6)/Stahn-default.webp",
-      "idle": "../video/Collabs/Tables of Link/Stahn/Stahn (6)/Stahn-idle.webp",
-      "atk": "../video/Collabs/Tables of Link/Stahn/Stahn (6)/Stahn-atk.webp"
+      "default": "../video/Collabs/Tables of Link/Stahn/Stahn (6)/Stahn-default.webm",
+      "idle": "../video/Collabs/Tables of Link/Stahn/Stahn (6)/Stahn-idle.webm",
+      "atk": "../video/Collabs/Tables of Link/Stahn/Stahn (6)/Stahn-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -219229,9 +219229,9 @@
       }
     },
     "animations": {
-      "default": "../video/Collabs/Tables of Link/Rutee/Rutee (6)/Rutee-default.webp",
-      "idle": "../video/Collabs/Tables of Link/Rutee/Rutee (6)/Rutee-idle.webp",
-      "atk": "../video/Collabs/Tables of Link/Rutee/Rutee (6)/Rutee-atk.webp"
+      "default": "../video/Collabs/Tables of Link/Rutee/Rutee (6)/Rutee-default.webm",
+      "idle": "../video/Collabs/Tables of Link/Rutee/Rutee (6)/Rutee-idle.webm",
+      "atk": "../video/Collabs/Tables of Link/Rutee/Rutee (6)/Rutee-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -219420,9 +219420,9 @@
       }
     },
     "animations": {
-      "default": "../video/Collabs/Tables of Link/Rita/Rita (6)/Rita-default.webp",
-      "idle": "../video/Collabs/Tables of Link/Rita/Rita (6)/Rita-idle.webp",
-      "atk": "../video/Collabs/Tables of Link/Rita/Rita (6)/Rita-atk.webp"
+      "default": "../video/Collabs/Tables of Link/Rita/Rita (6)/Rita-default.webm",
+      "idle": "../video/Collabs/Tables of Link/Rita/Rita (6)/Rita-idle.webm",
+      "atk": "../video/Collabs/Tables of Link/Rita/Rita (6)/Rita-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -219611,9 +219611,9 @@
       }
     },
     "animations": {
-      "default": "../video/Collabs/Tables of Link/Arche/Arche (6)/Arche-default.webp",
-      "idle": "../video/Collabs/Tables of Link/Arche/Arche (6)/Arche-idle.webp",
-      "atk": "../video/Collabs/Tables of Link/Arche/Arche (6)/Arche-atk.webp"
+      "default": "../video/Collabs/Tables of Link/Arche/Arche (6)/Arche-default.webm",
+      "idle": "../video/Collabs/Tables of Link/Arche/Arche (6)/Arche-idle.webm",
+      "atk": "../video/Collabs/Tables of Link/Arche/Arche (6)/Arche-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -219802,9 +219802,9 @@
       }
     },
     "animations": {
-      "default": "../video/Collabs/Tables of Link/Cress/Cress (6)/Cress-default.webp",
-      "idle": "../video/Collabs/Tables of Link/Cress/Cress (6)/Cress-idle.webp",
-      "atk": "../video/Collabs/Tables of Link/Cress/Cress (6)/Cress-atk.webp"
+      "default": "../video/Collabs/Tables of Link/Cress/Cress (6)/Cress-default.webm",
+      "idle": "../video/Collabs/Tables of Link/Cress/Cress (6)/Cress-idle.webm",
+      "atk": "../video/Collabs/Tables of Link/Cress/Cress (6)/Cress-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -219993,9 +219993,9 @@
       }
     },
     "animations": {
-      "default": "../video/Collabs/Tables of Link/Yuri/Yuri (6)/Yuri-default.webp",
-      "idle": "../video/Collabs/Tables of Link/Yuri/Yuri (6)/Yuri-idle.webp",
-      "atk": "../video/Collabs/Tables of Link/Yuri/Yuri (6)/Yuri-atk.webp"
+      "default": "../video/Collabs/Tables of Link/Yuri/Yuri (6)/Yuri-default.webm",
+      "idle": "../video/Collabs/Tables of Link/Yuri/Yuri (6)/Yuri-idle.webm",
+      "atk": "../video/Collabs/Tables of Link/Yuri/Yuri (6)/Yuri-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -262003,9 +262003,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30546/30546_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30546/30546_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30546/30546_atk.png"
+      "default": "../video/Summon/4 star start/Rosetta/Floral Princess Rosetta/Floral-Princess-Rosetta-default.webm",
+      "idle": "../video/Summon/4 star start/Rosetta/Floral Princess Rosetta/Floral-Princess-Rosetta-idle.webm",
+      "atk": "../video/Summon/4 star start/Rosetta/Floral Princess Rosetta/Floral-Princess-Rosetta-atk.webm"
     },
     "effects": {
       "atk": "",

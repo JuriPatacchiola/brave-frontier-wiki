@@ -17,6 +17,401 @@ let displayedCount = 40;
 const BATCH_SIZE = 40;
 let scrollObserver = null;
 
+/* ==========================================================================
+   SPRITE DEL GIOCO (al posto dei video)
+   Le unità che hanno i file in sprite/ (creati da tools/crea-sprite.bat dalla cartella
+   "Animaction Files") si disegnano come nel gioco, pezzo per pezzo:
+     sprite/index.json   elenco delle unità con lo sprite
+     sprite/<id>.json    mosse idle, atk e move + come si monta ogni fotogramma
+     sprite/<id>.png     il foglio dei pezzi
+   Il disegno è una <canvas> che si comporta come un <video> (play, pause, currentTime,
+   duration, loop, playbackRate, eventi loadeddata/seeked/ended): così il resto del sito
+   la usa come prima. È grande il doppio dei pixel del gioco, come i vecchi .webm e .webp.
+   Mosse: 'idle', 'atk', 'move' e 'default' (idle, idle, move, atk: come i vecchi video "default").
+   Le unità senza sprite continuano a usare i video.
+   (Questo blocco è uguale in Units/assets/main.js e in Team/assets/team.js)
+   ========================================================================== */
+const GameSprite = (() => {
+    const ROOT = '../sprite/';
+    const SCALE = 2;     // 1 pixel del gioco = 2 pixel (come i .webm e le .webp)
+    const TICKS = 60;    // il gioco conta il tempo in sessantesimi di secondo
+    const ADD_DARK = 8;  // pezzi che si sommano (luci): i pixel più scuri di così non si vedono
+    let indexPromise = null;
+    let indexSet = null;
+    const cache = new Map();   // id -> Promise<sprite | null>
+    const ticking = new Set(); // disegni che stanno andando
+    let raf = 0;
+
+    // elenco delle unità con lo sprite (si scarica una volta sola)
+    function index() {
+        if (!indexPromise) {
+            indexPromise = fetch(ROOT + 'index.json')
+                .then(r => (r.ok ? r.json() : null))
+                .catch(() => null)
+                .then(data => {
+                    indexSet = new Set(((data && data.ids) || []).map(String));
+                    return indexSet;
+                });
+        }
+        return indexPromise;
+    }
+    // true / false se l'elenco è già arrivato, undefined se non ancora
+    function hasNow(id) {
+        return indexSet ? indexSet.has(String(id)) : undefined;
+    }
+    function has(id) {
+        return index().then(set => set.has(String(id)));
+    }
+
+    function loadImage(src) {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+            img.decoding = 'async';
+            img.onload = () => resolve(img);
+            img.onerror = reject;
+            img.src = src;
+        });
+    }
+
+    // i pezzi che si sommano (luci): il nero diventa trasparente, così sopra lo sfondo del sito
+    // si vedono come nel gioco e sopra l'unità si sommano davvero (si disegnano con 'lighter')
+    function buildAddSheet(img, frames) {
+        const rects = new Map();
+        frames.forEach(parts => parts.forEach(p => {
+            if (p.add) rects.set(`${p.sx},${p.sy},${p.cw},${p.ch}`, p);
+        }));
+        if (!rects.size) return null;
+        let W = 0, H = 0;
+        rects.forEach(p => { W = Math.max(W, p.sx + p.cw); H = Math.max(H, p.sy + p.ch); });
+        const src = document.createElement('canvas');
+        src.width = W;
+        src.height = H;
+        const sctx = src.getContext('2d', { willReadFrequently: true });
+        sctx.drawImage(img, 0, 0);
+        const out = document.createElement('canvas');
+        out.width = W;
+        out.height = H;
+        const octx = out.getContext('2d');
+        rects.forEach(p => {
+            const d = sctx.getImageData(p.sx, p.sy, p.cw, p.ch);
+            const px = d.data;
+            for (let i = 0; i < px.length; i += 4) {
+                const a = px[i + 3] / 255;
+                const r = px[i] * a, g = px[i + 1] * a, b = px[i + 2] * a;
+                const m = Math.max(r, g, b);
+                if (m <= ADD_DARK) { px[i] = px[i + 1] = px[i + 2] = px[i + 3] = 0; continue; }
+                px[i] = Math.round(r * 255 / m);
+                px[i + 1] = Math.round(g * 255 / m);
+                px[i + 2] = Math.round(b * 255 / m);
+                px[i + 3] = Math.round(m);
+            }
+            octx.putImageData(d, p.sx, p.sy);
+        });
+        return out;
+    }
+
+    // passi di una mossa, con il tempo di inizio e di fine (in sessantesimi)
+    function makeSeq(steps) {
+        let t = 0;
+        const list = steps.map(([f, dx, dy, ticks]) => {
+            const s = { f, dx, dy, t0: t, t1: t + Math.max(0, ticks) };
+            t = s.t1;
+            return s;
+        });
+        return { steps: list, ticks: t };
+    }
+
+    function prepare(data, img) {
+        const W = img.naturalWidth, H = img.naturalHeight;
+        // i pezzi, già pronti da disegnare (ritagliati al foglio: Safari non disegna i pezzi che escono)
+        const frames = data.frames.map(parts => parts.map(([x, y, mirror, blend, opacity, rot, sx, sy, w, h]) => {
+            const x0 = Math.max(0, sx), y0 = Math.max(0, sy);
+            const cw = Math.min(W, sx + w) - x0, ch = Math.min(H, sy + h) - y0;
+            return {
+                x, y, w, h, mirror, rot: (rot || 0) * Math.PI / 180,
+                add: blend === 1, alpha: Math.max(0, Math.min(1, opacity / 100)),
+                sx: x0, sy: y0, cw, ch, ox: x0 - sx, oy: y0 - sy
+            };
+        }).filter(p => p.cw > 0 && p.ch > 0));
+        const [l, t, r, b] = data.box;
+        const idle = data.idle.length ? data.idle : [[0, 0, 0, 1]];
+        const atk = data.atk.length ? data.atk : idle;
+        const move = data.move.length ? data.move : [idle[0]];
+        const seqs = {
+            idle: makeSeq(idle),
+            atk: makeSeq(atk),
+            move: makeSeq(move),
+            default: makeSeq(idle.concat(idle, data.move, atk))
+        };
+        const sp = {
+            id: String(data.id), data, img, frames, seqs,
+            add: buildAddSheet(img, frames),
+            w: (r - l) * SCALE,
+            h: (b - t) * SCALE,
+            ox: -l * SCALE,          // dove sta l'unità (il suo punto nel gioco) dentro il disegno
+            oy: -t * SCALE,
+            box: data.box,
+            boxes: data.boxes || {},
+            stand: data.stand || data.box
+        };
+        // nel "default": dove comincia lo scatto (move) e dove comincia l'attacco, in secondi
+        sp.moveStart = (2 * sp.seqs.idle.ticks) / TICKS;
+        sp.atkStart = (2 * sp.seqs.idle.ticks + makeSeq(data.move).ticks) / TICKS;
+        return sp;
+    }
+
+    // carica lo sprite di un'unità (una volta sola); null se non c'è
+    function load(id) {
+        id = String(id || '');
+        if (!/^\d+$/.test(id)) return Promise.resolve(null);
+        if (!cache.has(id)) {
+            cache.set(id, has(id).then(ok => {
+                if (!ok) return null;
+                return fetch(`${ROOT}${id}.json`)
+                    .then(r => (r.ok ? r.json() : null))
+                    .then(data => (data && data.frames ? loadImage(ROOT + (data.img || `${id}.png`)).then(img => prepare(data, img)) : null));
+            }).catch(err => {
+                console.warn('Sprite non caricato:', id, err);
+                return null;
+            }));
+        }
+        return cache.get(id);
+    }
+
+    function stepAt(seq, tick) {
+        const steps = seq.steps;
+        if (!steps.length) return null;
+        if (seq.ticks <= 0) return steps[0];
+        for (let i = 0; i < steps.length; i++) {
+            if (tick < steps[i].t1) return steps[i];
+        }
+        return steps[steps.length - 1];
+    }
+
+    // disegna un passo di una mossa (pezzi dall'ultimo al primo, come il gioco)
+    function drawStep(ctx, sp, step, ox = sp.ox, oy = sp.oy, scale = SCALE) {
+        const parts = sp.frames[step.f] || [];
+        for (let i = parts.length - 1; i >= 0; i--) {
+            const p = parts[i];
+            const src = p.add ? sp.add : sp.img;
+            if (!src) continue;
+            ctx.globalAlpha = p.alpha;
+            ctx.globalCompositeOperation = p.add ? 'lighter' : 'source-over';
+            ctx.setTransform(scale, 0, 0, scale, ox + (p.x + step.dx + p.w / 2) * scale, oy + (p.y + step.dy + p.h / 2) * scale);
+            if (p.rot) ctx.rotate(p.rot);
+            if (p.mirror) ctx.scale(p.mirror & 1 ? -1 : 1, p.mirror & 2 ? -1 : 1);
+            ctx.drawImage(src, p.sx, p.sy, p.cw, p.ch, -p.w / 2 + p.ox, -p.h / 2 + p.oy, p.cw, p.ch);
+        }
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function loop(now) {
+        // (raf resta pieno mentre si disegna: così nessuno chiede un secondo giro)
+        ticking.forEach(c => c._tick(now));
+        raf = ticking.size ? requestAnimationFrame(loop) : 0;
+    }
+    function startLoop() {
+        if (!raf && ticking.size) raf = requestAnimationFrame(loop);
+    }
+
+    // il disegno che fa da <video>
+    function createPlayer(sp, motion = 'default', opts = {}) {
+        const c = document.createElement('canvas');
+        c.width = sp.w;
+        c.height = sp.h;
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        const st = {
+            motion: sp.seqs[motion] ? motion : 'default',
+            t: 0, paused: true, ended: false, loop: !!opts.loop, rate: 1, last: 0,
+            drawn: null, over: null, overT0: 0
+        };
+        let seq = sp.seqs[st.motion];
+        const dur = () => seq.ticks / TICKS;
+        const fire = name => c.dispatchEvent(new Event(name));
+        const fireLater = name => setTimeout(() => fire(name), 0);
+        const render = force => {
+            let step;
+            if (st.over) {
+                const now = performance.now();
+                const tick = Math.floor((now - st.overT0) / 1000 * st.rate * TICKS);
+                step = stepAt(st.over, st.over.ticks > 0 ? tick % st.over.ticks : 0);
+            } else {
+                step = stepAt(seq, Math.floor(st.t * TICKS + 1e-6));
+            }
+            if (!step || (!force && step === st.drawn)) return;
+            st.drawn = step;
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, c.width, c.height);
+            drawStep(ctx, sp, step);
+        };
+        const keepTicking = () => {
+            if (!st.paused || st.over) { ticking.add(c); startLoop(); } else ticking.delete(c);
+        };
+        c._tick = now => {
+            // tolto dalla pagina: si ferma (come un video che non serve più)
+            if (c.isConnected) st.seen = true;
+            else if (st.seen) { c.stop(); return; }
+            const dt = Math.max(0, Math.min(0.25, (now - st.last) / 1000));
+            st.last = now;
+            if (!st.paused) {
+                const d = dur();
+                st.t += dt * st.rate;
+                if (st.t >= d) {
+                    if (st.loop && d > 0) st.t %= d;
+                    else {
+                        st.t = d;
+                        st.paused = true;
+                        st.ended = true;
+                        render();
+                        keepTicking();
+                        fire('pause');
+                        fire('ended');
+                        return;
+                    }
+                }
+            }
+            if (c.isConnected) render();
+            keepTicking();
+        };
+        Object.defineProperties(c, {
+            isSprite: { value: true },
+            sprite: { value: sp },
+            videoWidth: { get: () => c.width },
+            videoHeight: { get: () => c.height },
+            readyState: { get: () => 4 },
+            duration: { get: () => dur() },
+            currentTime: {
+                get: () => st.t,
+                set: v => {
+                    const d = dur();
+                    st.t = Math.max(0, Math.min(d, Number(v) || 0));
+                    st.ended = false;
+                    st.last = performance.now();
+                    render();
+                    fireLater('seeked');
+                    fireLater('timeupdate');
+                }
+            },
+            paused: { get: () => st.paused },
+            ended: { get: () => st.ended },
+            loop: { get: () => st.loop, set: v => { st.loop = !!v; } },
+            playbackRate: { get: () => st.rate, set: v => { st.rate = Math.max(0.0625, Number(v) || 1); } },
+            defaultPlaybackRate: { get: () => 1, set: () => { } },
+            motion: {
+                get: () => st.motion,
+                set: m => {
+                    if (!sp.seqs[m] || m === st.motion) return;
+                    st.motion = m;
+                    seq = sp.seqs[m];
+                    st.t = 0;
+                    st.ended = false;
+                    render(true);
+                }
+            },
+            currentSrc: { get: () => `sprite:${sp.id}/${st.motion}` }
+        });
+        c.muted = true;
+        c.playsInline = true;
+        c.autoplay = !!opts.autoplay;
+        c.play = () => {
+            if (st.ended || st.t >= dur()) st.t = 0;
+            st.ended = false;
+            if (st.paused) {
+                st.paused = false;
+                st.last = performance.now();
+                fire('play');
+                fire('playing');
+            }
+            keepTicking();
+            return Promise.resolve();
+        };
+        c.pause = () => {
+            if (st.paused) return;
+            st.paused = true;
+            keepTicking();
+            fire('pause');
+        };
+        c.load = () => { };
+        // al posto della mossa scelta si vede un'altra mossa che gira da sola (es. il move mentre corre);
+        // null = si torna alla mossa di prima
+        c.showOver = m => {
+            const next = m && sp.seqs[m] ? sp.seqs[m] : null;
+            if (next === st.over) return;
+            st.over = next;
+            st.overT0 = performance.now();
+            render(true);
+            keepTicking();
+        };
+        // si ferma del tutto (quando il disegno non serve più)
+        c.stop = () => {
+            st.paused = true;
+            st.over = null;
+            ticking.delete(c);
+        };
+        render(true);
+        // come un video: gli eventi arrivano subito dopo
+        setTimeout(() => {
+            fire('loadedmetadata');
+            fire('loadeddata');
+            fire('canplay');
+            fire('canplaythrough');
+            if (c.autoplay && st.paused) c.play();
+        }, 0);
+        return c;
+    }
+
+    // un fotogramma fermo di una mossa, su una tela nuova (per le icone e le pose ferme)
+    function still(sp, motion = 'idle', time = 0) {
+        const c = document.createElement('canvas');
+        c.width = sp.w;
+        c.height = sp.h;
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        const seq = sp.seqs[motion] || sp.seqs.idle;
+        const step = stepAt(seq, Math.floor(time * TICKS));
+        if (step) drawStep(ctx, sp, step);
+        return c;
+    }
+
+    // misure del personaggio nel disegno (come quelle che il sito ricava dai video, ma esatte):
+    // punto a terra = il punto dell'unità nel gioco (più in basso se i piedi scendono sotto)
+    function measure(sp) {
+        const [l, t, r, b] = sp.stand;
+        const w = sp.w, h = sp.h;
+        const gx = sp.ox, gy = sp.oy + Math.max(0, b) * SCALE;
+        // riquadro di una mossa, in frazioni del disegno
+        const part = k => {
+            const bb = sp.boxes[k] || sp.box;
+            return {
+                left: (sp.ox + bb[0] * SCALE) / w, top: (sp.oy + bb[1] * SCALE) / h,
+                right: (sp.ox + bb[2] * SCALE) / w, bottom: (sp.oy + bb[3] * SCALE) / h
+            };
+        };
+        return {
+            w, h,
+            groundX: gx / w, groundY: gy / h,
+            standX: sp.ox / w, standY: sp.oy / h,
+            left: (sp.ox + l * SCALE) / w, right: (sp.ox + r * SCALE) / w,
+            top: (sp.oy + t * SCALE) / h, bottom: (sp.oy + b * SCALE) / h,
+            fullLeft: 0, fullRight: 1, fullTop: 0, fullBottom: 1,
+            charW: (r - l) * SCALE, charH: (b - t) * SCALE,
+            charUp: Math.max(1, gy - (sp.oy + t * SCALE)),
+            charSide: Math.max(1, Math.max(gx - (sp.ox + l * SCALE), sp.ox + r * SCALE - gx)),
+            // fin dove arriva tutta l'animazione, dal punto a terra
+            ext: { left: gx, right: w - gx, up: gy, down: h - gy },
+            idle: part('idle'),
+            atk: part('atk')
+        };
+    }
+
+    return { ROOT, SCALE, TICKS, index, has, hasNow, load, createPlayer, still, measure, drawStep, stepAt };
+})();
+// l'elenco delle unità con lo sprite si scarica subito (è piccolo)
+GameSprite.index();
+
 // Array completo di tutte le arene estratte dal video
 const arenaBackgrounds = [
     '../img/Arena Battle/dungeon_battle_10100.jpg',
@@ -565,7 +960,11 @@ function evoUnitStageHtml(thumbSrc, realId, alt, currentUnit, fallbackRarity) {
     const isSelf = target && currentUnit && String(target.realId) === String(currentUnit.realId);
     const rarity = (target && target.rarity) || fallbackRarity || '';
     const idleSrc = getEvoIdleSrc(target);
-    const unitHtml = idleSrc
+    // con lo sprite del gioco: si mette dopo (activateEvoSprites); se non c'è, si usa la .webp
+    const spriteId = target && /^\d+$/.test(String(target.realId)) && GameSprite.hasNow(target.realId) !== false ? String(target.realId) : '';
+    const unitHtml = spriteId
+        ? `<img data-sprite-id="${spriteId}" data-src="${escapeAttr(idleSrc)}" data-thumb="${escapeAttr(thumbSrc)}" data-unit-scale="${unitSpriteScale(target)}" alt="${escapeAttr(alt)}" class="evo-stage-unit" draggable="false">`
+        : idleSrc
         ? `<img src="${escapeAttr(idleSrc)}" data-thumb="${escapeAttr(thumbSrc)}" data-unit-scale="${unitSpriteScale(target)}" alt="${escapeAttr(alt)}" class="evo-stage-unit" draggable="false">`
         : `<img src="${escapeAttr(thumbSrc)}" alt="${escapeAttr(alt)}" class="evo-stage-thumb" loading="lazy" draggable="false">`;
     const linkAttrs = (target && !isSelf)
@@ -606,6 +1005,7 @@ function blocksAreUniform(px, w, h, k, ox, oy) {
 }
 
 function detectArtPixelSize(img) {
+    if (img.isSprite) return GameSprite.SCALE;
     const w = img.naturalWidth, h = img.naturalHeight;
     if (!w || !h || w * h > 4000000) return 1;
     if (!evoCanReadPixels(img)) return 1;      // file di un altro sito: i pixel non si possono leggere
@@ -746,7 +1146,8 @@ function placeEvoUnit(img, source = img) {
     const panel = stage.closest('.evolution-recipe-panel');
     fitEvoPanel(panel);
 
-    // poi i bordi di tutta l'animazione (tutti i fotogrammi)
+    // poi i bordi di tutta l'animazione (tutti i fotogrammi); lo sprite li sa già
+    if (img.isSprite) return;
     readWebpFrames(img.src).then(info => {
         if (!info || !img.isConnected) return;
         const later = info.rects.slice(1);
@@ -1131,7 +1532,29 @@ function renderEvolutionRecipes(unit) {
     });
 
     container.innerHTML = htmlContent;
+    activateEvoSprites(container);
     if (!htmlContent) showArea(false);
+}
+
+// basi delle evoluzioni: lo sprite del gioco (idle) al posto della .webp; se manca, la .webp o l'icona
+function activateEvoSprites(root) {
+    root.querySelectorAll('img.evo-stage-unit[data-sprite-id]').forEach(img => {
+        GameSprite.load(img.dataset.spriteId).then(sp => {
+            if (!img.isConnected) return;
+            if (!sp) {
+                if (img.dataset.src) img.src = img.dataset.src;
+                else evoUnitFallback(img);
+                return;
+            }
+            const cv = GameSprite.createPlayer(sp, 'idle', { loop: true, autoplay: true });
+            cv.className = img.className;
+            cv.dataset.thumb = img.dataset.thumb || '';
+            cv.dataset.unitScale = img.dataset.unitScale || '1';
+            cv.setAttribute('aria-hidden', 'true');
+            img.replaceWith(cv);
+            placeEvoUnit(cv);
+        });
+    });
 }
 
 async function startApp() {
@@ -2587,6 +3010,12 @@ function fitAnimViewer() {
 // fin dove arrivano default, idle e atk, misurato dal "punto a terra" dell'unità
 // (in pixel come nella scheda con --pixel-scale 1): { left, right, up, down }
 async function measureUnitAnimations(unit) {
+    // con lo sprite del gioco le misure sono esatte (e non serve guardare i video)
+    const sp = await GameSprite.load(unit && unit.realId);
+    if (sp) {
+        const g = GameSprite.measure(sp);
+        return { ...g.ext, atkDur: sp.seqs.atk.ticks / GameSprite.TICKS, sprite: true };
+    }
     const files = ['default', 'idle', 'atk'].map(t => pickAnimationSrc(unit.animations?.[t] || ''));
     const list = await Promise.all(files.map(measureAnimFile));
     // come nella scheda: il punto a terra è quello del default (o dell'idle), se la tela è uguale
@@ -2841,6 +3270,11 @@ const ANIM_MOVE_BACK = 0.35;     // secondi per tornare al proprio posto
 let animViewPlace = null;        // posizione dell'unità nella finestra (la calcola placeAnimInViewer)
 let animMove = null;             // movimento in corso
 
+/* ---- LO SCATTO CON L'ANIMAZIONE DI MOVIMENTO DEL GIOCO ("move") ----
+   Le unità con lo sprite del gioco (vedi GameSprite in cima al file), mentre vanno verso il nemico
+   e mentre tornano al loro posto, mostrano la loro animazione "move" (pochi fotogrammi), come nel gioco.
+   Le unità che hanno ancora solo il video scattano con la posa ferma. */
+
 // 1 = si muove, 2 = teletrasporto, 3 = fermo
 function unitMoveType(u) {
     const id = String(u && u.realId);
@@ -2859,7 +3293,7 @@ function animMoveDistance() {
 
 function startAnimMove() {
     stopAnimMove();
-    const run = { raf: 0, motion: null, phase: 'start', t0: 0, lastT: 0, offset: 0, paused: null };
+    const run = { raf: 0, motion: null, phase: 'start', t0: 0, lastT: 0, offset: 0, paused: null, over: null };
     animMove = run;
     const tick = now => {
         if (animMove !== run) return;
@@ -2877,14 +3311,35 @@ function stopAnimMove() {
     resetAnimMove(run);
 }
 
+// lo sprite mostra il "move" (mentre corre) o torna alla sua animazione
+function setMoveOver(run, v, on) {
+    if (on && v && v.isSprite) {
+        if (run.over !== v) {
+            if (run.over) run.over.showOver(null);
+            v.showOver('move');
+            run.over = v;
+        }
+    } else if (run.over) {
+        run.over.showOver(null);
+        run.over = null;
+    }
+}
+
+// video o sprite ancora al suo posto e visibile
+function isLiveMotion(v) {
+    if (!v || v.style.display === 'none') return false;
+    return v.isSprite ? v.isConnected : !!v.getAttribute('src');
+}
+
 // l'unità torna al suo posto e l'animazione riprende a girare da sola
 function resetAnimMove(run) {
+    setMoveOver(run, null, false);
     ['default', 'atk'].forEach(type => {
         const c = document.getElementById(`container_${type}`);
         if (c) { c.style.removeProperty('transform'); c.style.removeProperty('opacity'); }
     });
     const v = run.paused;
-    if (v && v.paused && v.getAttribute('src') && v.style.display !== 'none') {
+    if (v && v.paused && isLiveMotion(v)) {
         const p = v.play();
         if (p && p.catch) p.catch(() => { });
     }
@@ -2898,8 +3353,12 @@ function resetAnimMove(run) {
 function animMoveMotion() {
     for (const type of ['atk', 'default']) {
         const c = document.getElementById(`container_${type}`);
+        if (!c || c.style.display === 'none') continue;
+        // prima lo sprite del gioco, poi il video
+        const s = c.querySelector('canvas.sprite-media');
+        if (s && isLiveMotion(s)) return { type, c, v: s };
         const v = document.getElementById(`video_${type}`);
-        if (c && c.style.display !== 'none' && v && v.style.display !== 'none' && v.getAttribute('src')
+        if (v && v.style.display !== 'none' && v.getAttribute('src')
             && v.readyState >= 1 && Number.isFinite(v.duration) && v.duration > 0) return { type, c, v };
     }
     return null;
@@ -2912,10 +3371,16 @@ function stepAnimMove(run, now) {
     // il "default" è idle + attacco: l'attacco comincia quando mancano i secondi dell'atk
     const atkDur = animViewFit && animViewFit.ext && animViewFit.ext.atkDur;
     let atkStart = null;
+    let moveStart = null;
     if (shown) {
         if (shown.type === 'atk') atkStart = 0;
-        else if (atkDur && shown.v.duration > atkDur + 0.2) atkStart = shown.v.duration - atkDur;
+        else if (shown.v.isSprite) {
+            // sprite: si sa esattamente dove cominciano lo scatto (move) e l'attacco
+            atkStart = shown.v.sprite.atkStart;
+            if (type === 1) moveStart = shown.v.sprite.moveStart;
+        } else if (atkDur && shown.v.duration > atkDur + 0.2) atkStart = shown.v.duration - atkDur;
     }
+    if (moveStart === null) moveStart = atkStart;
     if (!shown || atkStart === null || type === 3 || d < 2) {
         if (run.motion) resetAnimMove(run);
         return;
@@ -2933,6 +3398,7 @@ function stepAnimMove(run, now) {
     if (shown.type === 'atk') {
         // atk: chi si muove sta già davanti al nemico (a sinistra) e attacca senza spostarsi
         if (run.paused) play();
+        setMoveOver(run, v, false);
         run.phase = 'start';
         run.offset = d;
         c.style.transform = `translateX(${(-d).toFixed(1)}px)`;
@@ -2949,7 +3415,7 @@ function stepAnimMove(run, now) {
             // si aspetta la fine dell'idle, poi si va verso il nemico
             run.offset = 0;
             if (v.paused) play();
-            if (v.currentTime >= atkStart - 0.03) { pause(atkStart); next('go'); }
+            if (v.currentTime >= moveStart - 0.03) { pause(moveStart); next('go'); }
             break;
         case 'go': {
             const p = Math.min(1, el / ANIM_MOVE_GO);
@@ -2957,6 +3423,8 @@ function stepAnimMove(run, now) {
             else run.offset = ease(p) * d;
             if (p >= 1) {
                 run.offset = d;
+                // lo sprite era fermo all'inizio del move: l'attacco comincia dopo
+                if (Math.abs(v.currentTime - atkStart) > 0.01) v.currentTime = atkStart;
                 run.lastT = v.currentTime;
                 play();
                 next('hit');
@@ -2987,6 +3455,8 @@ function stepAnimMove(run, now) {
     }
     c.style.transform = run.offset ? `translateX(${(-run.offset).toFixed(1)}px)` : '';
     c.style.opacity = opacity < 1 ? opacity.toFixed(2) : '';
+    // mentre corre (andata e ritorno) lo sprite mostra la sua animazione "move" al posto della posa ferma
+    setMoveOver(run, v, type === 1 && (run.phase === 'go' || run.phase === 'back'));
 }
 
 /* ==========================================================================
@@ -4379,7 +4849,29 @@ const WEBM_PER_GIF = [
 ];
 
 // quanto va ridotto o ingrandito questo file per avere la scala delle .gif (0 = regola di prima)
+// misure dello sprite (esatte: il gioco dice dove sta l'unità), nello stesso formato di measureCharacter
+function spriteCharacter(el) {
+    const g = GameSprite.measure(el.sprite);
+    const idle = g.idle;
+    return {
+        w: g.w, h: g.h,
+        standX: g.standX, standY: g.standY,
+        left: g.left, right: g.right, top: g.top, bottom: g.bottom,
+        // per le basi delle evoluzioni: tutta l'animazione idle
+        fullLeft: idle.left, fullRight: idle.right, fullTop: idle.top, fullBottom: idle.bottom,
+        charX: ((0.5 - g.groundX) * 100).toFixed(2),
+        charY: ((0.5 - g.groundY) * 100).toFixed(2),
+        charW: g.charW.toFixed(1),
+        charH: g.charH.toFixed(1),
+        charUp: g.charUp.toFixed(1),
+        charSide: g.charSide.toFixed(1),
+        sprite: true
+    };
+}
+
 function pixelFileScale(el, width) {
+    // lo sprite è disegnato alla stessa grandezza dei .webm e delle .webp
+    if (el.isSprite) return 1;
     if (el.tagName === 'VIDEO') {
         // i vecchi .webm con tela 2614x1535 sono ingranditi: si riducono; tutti gli altri sono 1:1
         const family = WEBM_PER_GIF.find(f => Math.abs(width - f.width) <= 4);
@@ -4437,6 +4929,7 @@ function animGroundFix(el) {
 // Misura il personaggio sul primo fotogramma del file: punto a terra (ombra o piedi) e grandezza.
 // Restituisce null se il file non è ancora pronto. Si usa per l'animazione grande e per le basi delle evoluzioni.
 function measureCharacter(el) {
+    if (el.isSprite) return spriteCharacter(el);
     const w = el.naturalWidth || el.videoWidth;
     const h = el.naturalHeight || el.videoHeight;
     if (!w || !h) return null;
@@ -4595,9 +5088,11 @@ function useStandingAnchor(el, w, h) {
 
 const MOTION_IMG_IDS = ['img_default', 'img_idle', 'img_atk'];
 const MOTION_MEDIA_IDS = MOTION_IMG_IDS.concat(['video_default', 'video_idle', 'video_atk']);
+const MOTION_SPRITE_SEL = ['default', 'idle', 'atk'].map(t => `#container_${t} canvas.sprite-media`).join(',');
 function fitVisibleGifs() {
     MOTION_IMG_IDS.forEach(id => fitGifLikeWebm(document.getElementById(id)));
     MOTION_MEDIA_IDS.forEach(id => applyPixelScale(document.getElementById(id)));
+    document.querySelectorAll(MOTION_SPRITE_SEL).forEach(applyPixelScale);
 }
 // quando un'animazione compare (o il riquadro cambia misura) la grandezza viene ricalcolata
 const pixelResizeObserver = ('ResizeObserver' in window) ? new ResizeObserver(entries => entries.forEach(en => applyPixelScale(en.target))) : null;
@@ -4619,9 +5114,41 @@ MOTION_IMG_IDS.forEach(id => {
     if (gifResizeObserver) gifResizeObserver.observe(img);
 });
 
+/* Sprite del gioco nei riquadri default / idle / atk: se l'unità ce l'ha si usa quello,
+   altrimenti i video come prima. */
+let spriteShowToken = 0;
+
+// toglie gli sprite dai riquadri
+function clearMotionSprites() {
+    document.querySelectorAll(MOTION_SPRITE_SEL).forEach(cv => {
+        cv.stop();
+        if (pixelResizeObserver) pixelResizeObserver.unobserve(cv);
+        cv.remove();
+    });
+}
+
+function hideMotionFiles(videoTag, imgTag) {
+    if (imgTag) { imgTag.style.display = 'none'; imgTag.removeAttribute('src'); }
+    if (videoTag) { videoTag.pause(); videoTag.removeAttribute('src'); videoTag.style.display = 'none'; }
+}
+
+function showSpriteIn(container, sp, motion) {
+    const cv = GameSprite.createPlayer(sp, motion, { loop: true, autoplay: true });
+    cv.id = `sprite_${motion}`;
+    cv.className = 'unit-media-style sprite-media';
+    cv.setAttribute('aria-hidden', 'true');
+    container.insertBefore(cv, container.querySelector('.shadow'));
+    if (pixelResizeObserver) pixelResizeObserver.observe(cv);
+    centerOnCharacter(cv);
+    return cv;
+}
+
 function showMotion(type) {
     if (!currentUnitOpen) return;
     const motions = ['default', 'idle', 'atk'];
+    const unit = currentUnitOpen;
+    const token = ++spriteShowToken;
+    clearMotionSprites();
 
     motions.forEach(t => {
         const container = document.getElementById(`container_${t}`);
@@ -4678,7 +5205,17 @@ function showMotion(type) {
             if (videoTag) videoTag.onerror = tryNext;
             if (imgTag) imgTag.onerror = tryNext;
 
-            showCandidate();
+            // prima lo sprite del gioco; se l'unità non ce l'ha, i video
+            if (GameSprite.hasNow(unit.realId) === false) {
+                showCandidate();
+                return;
+            }
+            hideMotionFiles(videoTag, imgTag);
+            GameSprite.load(unit.realId).then(sp => {
+                if (token !== spriteShowToken || currentUnitOpen !== unit) return;
+                if (sp) showSpriteIn(container, sp, t);
+                else showCandidate();
+            });
         } else {
             if (container) container.style.display = 'none';
             if (btn) btn.style.display = 'none';
@@ -4802,6 +5339,8 @@ function isVideoFile(src) {
 }
 
 function stopMotionVideos() {
+    spriteShowToken++;
+    clearMotionSprites();
     ['default', 'idle', 'atk'].forEach(type => {
         const container = document.getElementById(`container_${type}`);
         const video = document.getElementById(`video_${type}`);
@@ -4920,6 +5459,8 @@ function closeModal(options = {}) {
     isFullArtOpen = false;
     exitEffectMode(false);
 
+    spriteShowToken++;
+    clearMotionSprites();
     ['default', 'idle', 'atk'].forEach(t => {
         const v = document.getElementById(`video_${t}`);
         const img = document.getElementById(`img_${t}`);
