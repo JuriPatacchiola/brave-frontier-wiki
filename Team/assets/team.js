@@ -630,6 +630,11 @@ const WEBM_PER_GIF = [
     { width: 2614, scale: GIF_IN_WEBM.width * 2614 / 1197 }   // circa 1,93
 ];
 
+// le animazioni .png di library.bravefrontier.jp (tela 640x400) sono disegnate a metà grandezza
+// rispetto ai nostri .webp/.gif: stessa unità 94 px contro 188 px (Lucina), 55 contro 110 (Vargas).
+// Si raddoppiano, così hanno la stessa grandezza delle altre unità
+const OUTSIDE_PNG_SCALE = 2;
+
 // quanto va ridotto o ingrandito questo file per avere la scala delle .gif (0 = regola di prima)
 function pixelFileScale(el, width) {
     if (el.tagName === 'VIDEO') {
@@ -638,6 +643,7 @@ function pixelFileScale(el, width) {
         return family ? 1 / family.scale : 1;
     }
     const src = (el.getAttribute('src') || '').split('?')[0].toLowerCase();
+    if (/\.png$/.test(src)) return OUTSIDE_PNG_SCALE;
     return /\.(gif|webp)$/.test(src) ? 1 : 0;
 }
 
@@ -2700,7 +2706,8 @@ function hurtUnit(i, dmg, opts) {
     }
     a.hp = Math.max(0, a.hp - dmg);
     a.turnDmg += dmg;
-    if (!opts.noNum) floatOnUnit(i, String(dmg), 'is-taken' + (opts.crit ? ' is-crit' : '') + (opts.poison ? ' is-poison' : ''), opts.small);
+    // danno preso: cifre bianche del gioco, come i danni ai nemici (niente 0: se "resiste" con 1 PS non c'è numero)
+    if (!opts.noNum && dmg > 0) floatOnUnit(i, String(dmg), 'is-num is-taken' + (opts.crit ? ' is-crit' : '') + (opts.poison ? ' is-poison' : ''), opts.small);
     a.wrap.classList.remove('is-hit');
     void a.wrap.offsetWidth;
     a.wrap.classList.add('is-hit');
@@ -2785,7 +2792,7 @@ function showDamage(e, value, tag, spark, extra) {
     // numeri del gioco (img/Battle img/number/home_badge_number.png): più grandi se l'elemento è in vantaggio
     d.className = 'dmg is-num notranslate' + (tag ? ' is-' + tag : '') + (spark ? ' is-spark' : '') + (extra && extra.crit ? ' is-crit' : '');
     d.setAttribute('aria-label', String(value));
-    String(Math.max(0, Math.round(value))).split('').forEach(ch => {
+    String(Math.max(1, Math.round(value))).split('').forEach(ch => {
         const sp = document.createElement('span');
         sp.className = 'dn';
         sp.style.setProperty('--d', ch);
@@ -2963,7 +2970,7 @@ function enemyHit(e, j, hits) {
     dmg *= Math.max(0, 1 - Math.min(CAP.dr, dr) / 100);
     dmg /= Math.max(1, hits);
     dmg *= 1 + (Math.random() * 2 - 1) * DMG.variance;
-    dmg = Math.max(0, Math.round(dmg));
+    dmg = Math.max(1, Math.round(dmg));          // come nel gioco: il danno più piccolo è 1, lo 0 non c'è
     if (dmg > 1 && act.some(({ f }) => f.k === 'dr1' && Math.random() * 100 < f.v)) { dmg = 1; tags.push('1!'); }
     let took = 0;
     if (dmg > 0 && a.shield && a.shield.hp > 0) {
@@ -3111,9 +3118,22 @@ async function endOfPlayerTurn() {
         fireTriggers(i, (c, x) => (c.sparks && turnSparks >= c.sparks) || (c.dmgDealt && x.turnDealt >= c.dmgDealt));
     });
     if (any) { updateTargetInfo(); await wait(500); }
+    // cure "a ogni turno": alla fine del turno della squadra, appena tutte le unità hanno attaccato
+    // (prima che attacchino i nemici, non dopo)
+    let healed = false;
+    actors.forEach((a, j) => {
+        if (!a || a.dead) return;
+        const act = activeFx(j);
+        const rec = unitFinal(j, act).final.rec;
+        act.forEach(({ f }) => {
+            if (f.k === 'regen') { healUnit(j, f.full ? a.maxHp : f.pctv ? a.maxHp * f.pctv / 100 : rec * f.v * (0.95 + Math.random() * 0.1)); healed = true; }
+            else if (f.k === 'hpturn') { healUnit(j, f.pctv ? a.maxHp * f.pctv / 100 : rec * f.v * (0.95 + Math.random() * 0.1)); healed = true; }
+        });
+    });
+    if (healed) await wait(450);
 }
 
-// inizio di un nuovo turno: i turni degli effetti scendono, veleno, cure e barre "a ogni turno"
+// inizio di un nuovo turno: i turni degli effetti scendono, veleno e barre "a ogni turno" (le cure sono a fine turno della squadra)
 function newTurn() {
     acted.clear();
     turn += 1;
@@ -3138,11 +3158,9 @@ function newTurn() {
         const act = activeFx(j);
         if (a.ails.poison) hurtUnit(j, Math.max(1, Math.round(a.maxHp * POISON_PCT / 100 * Math.max(0, 1 - fxSum(act, 'dotred') / 100))), { poison: true, small: ailName('poison'), noSave: true });
         if (a.dead) return;
-        const rec = unitFinal(j, act).final.rec;
+        // (le cure "a ogni turno" sono in endOfPlayerTurn: subito dopo gli attacchi della squadra)
         act.forEach(({ f }) => {
-            if (f.k === 'regen') healUnit(j, f.full ? a.maxHp : f.pctv ? a.maxHp * f.pctv / 100 : rec * f.v * (0.95 + Math.random() * 0.1));
-            else if (f.k === 'hpturn') healUnit(j, f.pctv ? a.maxHp * f.pctv / 100 : rec * f.v * (0.95 + Math.random() * 0.1));
-            else if (f.k === 'bbturn') fillGauge(j, f.v);
+            if (f.k === 'bbturn') fillGauge(j, f.v);
             else if (f.k === 'odturn') addOd(f.v);
         });
         updateCardGauge(j);

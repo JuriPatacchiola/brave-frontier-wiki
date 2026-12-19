@@ -724,7 +724,8 @@ body {
     background-image: url("../../img/Battle img/number/barrier_badge_number.png");
 }
 
-.dmg.is-num.is-barrier small {
+/* scritte sotto il numero (GUARD, CRITICAL ✕, veleno...): danno preso e scudo */
+.dmg.is-num small {
     position: absolute;
     left: 50%;
     top: 100%;

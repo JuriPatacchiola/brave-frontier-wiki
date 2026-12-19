@@ -1160,7 +1160,7 @@ async function startApp() {
     }
 }
 
-function applyFilters(shouldScroll = false) {
+function filterUnits() {
     const search = document.getElementById('mainSearch');
     const raritySel = document.getElementById('raritySelector');
 
@@ -1174,6 +1174,10 @@ function applyFilters(shouldScroll = false) {
         const eMatch = !activeElement || u.element === activeElement;
         return nMatch && rMatch && eMatch;
     });
+}
+
+function applyFilters(shouldScroll = false) {
+    filterUnits();
 
     displayedCount = BATCH_SIZE;
     displayUnits(false);
@@ -1183,6 +1187,30 @@ function applyFilters(shouldScroll = false) {
         if (container) container.scrollTop = 0;
         window.scrollTo(0, 0);
     }
+}
+
+// Rifà la griglia SENZA tornare su: tiene tutte le unità già caricate e rimette in alto
+// la stessa unità che c'era prima (serve quando cambia la lingua o si passa da telefono a PC)
+function refreshGridKeepPlace() {
+    const container = document.getElementById('gridContainer');
+    if (!container || allUnits.length === 0) return;
+
+    const top = container.getBoundingClientRect().top;
+    let anchorId = null, anchorOffset = 0;
+    for (const card of container.querySelectorAll('.unit-card')) {
+        const r = card.getBoundingClientRect();
+        if (r.bottom > top + 1) { anchorId = card.dataset.realId; anchorOffset = r.top - top; break; }
+    }
+    const keepCount = displayedCount;
+    const keepTop = container.scrollTop;
+
+    filterUnits();
+    displayedCount = Math.min(Math.max(BATCH_SIZE, keepCount), Math.max(BATCH_SIZE, currentFilteredUnits.length));
+    displayUnits(false);
+
+    const card = anchorId ? container.querySelector(`.unit-card[data-real-id="${CSS.escape(String(anchorId))}"]`) : null;
+    if (card) container.scrollTop += card.getBoundingClientRect().top - top - anchorOffset;
+    else container.scrollTop = keepTop;
 }
 
 function setupObserver() {
@@ -1328,6 +1356,8 @@ function attachCardArt(card, u) {
     });
 }
 
+let gridIsMobile = null;   // la griglia è fatta con le card da telefono (true) o da PC (false)
+
 function displayUnits(appendOnly = false) {
     const container = document.getElementById('gridContainer');
     if (!container) return;
@@ -1340,6 +1370,7 @@ function displayUnits(appendOnly = false) {
     if (!appendOnly) container.innerHTML = '';
 
     const isMobile = window.innerWidth <= 600;
+    gridIsMobile = isMobile;
     const unitsToRender = currentFilteredUnits.slice(startIndex, displayedCount);
     const fragment = document.createDocumentFragment();
 
@@ -1352,6 +1383,7 @@ function displayUnits(appendOnly = false) {
         const displayName = getActiveUnitName(u);
         const card = document.createElement('div');
         card.className = `unit-card ${elementClass}`;
+        card.dataset.realId = u.realId;
 
         if (isMobile) {
             card.innerHTML = `
@@ -4987,7 +5019,7 @@ function getCurrentLang() {
 }
 
 window.addEventListener('sitelanguagechange', () => {
-    if (allUnits.length > 0) applyFilters(false);
+    if (allUnits.length > 0) refreshGridKeepPlace();
     if (isFullArtOpen) renderFullArtQuote();
 
     const modal = document.getElementById('unitModal');
@@ -5016,8 +5048,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+// La finestra cambia misura (anche entrando/uscendo dallo schermo intero di "Guarda in grande"):
+// le card si risistemano da sole; la griglia si rifà solo se si passa da telefono a PC (o viceversa),
+// e resta sull'unità dove eri
 window.addEventListener('resize', () => {
-    if (allUnits.length > 0) applyFilters(false);
+    if (allUnits.length === 0 || gridIsMobile === null) return;
+    if ((window.innerWidth <= 600) !== gridIsMobile) refreshGridKeepPlace();
 });
 
 startApp();

@@ -142596,8 +142596,8 @@
     },
     "animations": {
       "default": "../video/Summon/4 star start/Yujeh/Holy Treasures Yujeh/Holy-Treasures-Yujeh-default.webm",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50583/50583_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50583/50583_atk.png"
+      "idle": "../video/Summon/4 star start/Yujeh/Holy Treasures Yujeh/Holy-Treasures-Yujeh-idle.webm",
+      "atk": "../video/Summon/4 star start/Yujeh/Holy Treasures Yujeh/Holy-Treasures-Yujeh-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -142779,9 +142779,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50584/50584_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50584/50584_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50584/50584_atk.png"
+      "default": "../video/Summon/4 star start/Yujeh/Sacred Relics Yujeh/Sacred-Relics-Yujeh-default.webm",
+      "idle": "../video/Summon/4 star start/Yujeh/Sacred Relics Yujeh/Sacred-Relics-Yujeh-idle.webm",
+      "atk": "../video/Summon/4 star start/Yujeh/Sacred Relics Yujeh/Sacred-Relics-Yujeh-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -142981,9 +142981,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50585/50585_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50585/50585_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50585/50585_atk.png"
+      "default": "../video/Summon/4 star start/Yujeh/Rainbow Angel Yujeh/Rainbow-Angel-Yujeh-default.webm",
+      "idle": "../video/Summon/4 star start/Yujeh/Rainbow Angel Yujeh/Rainbow-Angel-Yujeh-idle.webm",
+      "atk": "../video/Summon/4 star start/Yujeh/Rainbow Angel Yujeh/Rainbow-Angel-Yujeh-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -143166,9 +143166,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60593/60593_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60593/60593_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60593/60593_atk.png"
+      "default": "../video/Summon/4 star start/Ardin/Dark Winged Ardin/Dark-Winged-Ardin-default.webm",
+      "idle": "../video/Summon/4 star start/Ardin/Dark Winged Ardin/Dark-Winged-Ardin-idle.webm",
+      "atk": "../video/Summon/4 star start/Ardin/Dark Winged Ardin/Dark-Winged-Ardin-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -143350,9 +143350,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60594/60594_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60594/60594_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60594/60594_atk.png"
+      "default": "../video/Summon/4 star start/Ardin/Dark Seraph Ardin/Dark-Seraph-Ardin-default.webm",
+      "idle": "../video/Summon/4 star start/Ardin/Dark Seraph Ardin/Dark-Seraph-Ardin-idle.webm",
+      "atk": "../video/Summon/4 star start/Ardin/Dark Seraph Ardin/Dark-Seraph-Ardin-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -143552,9 +143552,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60595/60595_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60595/60595_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60595/60595_atk.png"
+      "default": "../video/Summon/4 star start/Ardin/Dark Demigod Ardin/Dark-Demigod-Ardin-default.webm",
+      "idle": "../video/Summon/4 star start/Ardin/Dark Demigod Ardin/Dark-Demigod-Ardin-idle.webm",
+      "atk": "../video/Summon/4 star start/Ardin/Dark Demigod Ardin/Dark-Demigod-Ardin-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -145836,9 +145836,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60603/60603_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60603/60603_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60603/60603_atk.png"
+      "default": "../video/God Boss/Graham/Graham/Graham-default.webm",
+      "idle": "../video/God Boss/Graham/Graham/Graham-idle.webm",
+      "atk": "../video/God Boss/Graham/Graham/Graham-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -145998,9 +145998,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60604/60604_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60604/60604_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60604/60604_atk.png"
+      "default": "../video/God Boss/Graham/Treacherous Graham/Treacherous-Graham-default.webm",
+      "idle": "../video/God Boss/Graham/Treacherous Graham/Treacherous-Graham-idle.webm",
+      "atk": "../video/God Boss/Graham/Treacherous Graham/Treacherous-Graham-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -146160,9 +146160,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20524/20524_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20524/20524_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20524/20524_atk.png"
+      "default": "../video/Hunter/Tesla/Tesla/Tesla-default.webm",
+      "idle": "../video/Hunter/Tesla/Tesla/Tesla-idle.webm",
+      "atk": "../video/Hunter/Tesla/Tesla/Tesla-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -146340,9 +146340,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20525/20525_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20525/20525_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20525/20525_atk.png"
+      "default": "../video/Hunter/Tesla/Blind Justice Tesla/Blind-Justice-Tesla-default.webm",
+      "idle": "../video/Hunter/Tesla/Blind Justice Tesla/Blind-Justice-Tesla-idle.webm",
+      "atk": "../video/Hunter/Tesla/Blind Justice Tesla/Blind-Justice-Tesla-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -147925,9 +147925,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10553/10553_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10553/10553_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10553/10553_atk.png"
+      "default": "../video/Summon/4 star start/Arus/Phoenix Knight Arus/Phoenix-Knight-Arus-default.webm",
+      "idle": "../video/Summon/4 star start/Arus/Phoenix Knight Arus/Phoenix-Knight-Arus-idle.webm",
+      "atk": "../video/Summon/4 star start/Arus/Phoenix Knight Arus/Phoenix-Knight-Arus-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -148158,9 +148158,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10554/10554_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10554/10554_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10554/10554_atk.png"
+      "default": "../video/Summon/4 star start/Arus/Phoenix Emperor Arus/Phoenix-Emperor-Arus-default.webm",
+      "idle": "../video/Summon/4 star start/Arus/Phoenix Emperor Arus/Phoenix-Emperor-Arus-idle.webm",
+      "atk": "../video/Summon/4 star start/Arus/Phoenix Emperor Arus/Phoenix-Emperor-Arus-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -148409,9 +148409,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10555/10555_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10555/10555_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10555/10555_atk.png"
+      "default": "../video/Summon/4 star start/Arus/Phoenix God Arus/Phoenix-God-Arus-default.webm",
+      "idle": "../video/Summon/4 star start/Arus/Phoenix God Arus/Phoenix-God-Arus-idle.webm",
+      "atk": "../video/Summon/4 star start/Arus/Phoenix God Arus/Phoenix-God-Arus-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -148643,9 +148643,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20533/20533_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20533/20533_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20533/20533_atk.png"
+      "default": "../video/Summon/4 star start/Belfura/Disciple Belfura/Disciple-Belfura-default.webm",
+      "idle": "../video/Summon/4 star start/Belfura/Disciple Belfura/Disciple-Belfura-idle.webm",
+      "atk": "../video/Summon/4 star start/Belfura/Disciple Belfura/Disciple-Belfura-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -148853,9 +148853,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20534/20534_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20534/20534_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20534/20534_atk.png"
+      "default": "../video/Summon/4 star start/Belfura/Slayer Belfura/Slayer-Belfura-default.webm",
+      "idle": "../video/Summon/4 star start/Belfura/Slayer Belfura/Slayer-Belfura-idle.webm",
+      "atk": "../video/Summon/4 star start/Belfura/Slayer Belfura/Slayer-Belfura-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -149081,9 +149081,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20535/20535_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20535/20535_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20535/20535_atk.png"
+      "default": "../video/Summon/4 star start/Belfura/Massacre God Belfura/Massacre-God-Belfura-default.webm",
+      "idle": "../video/Summon/4 star start/Belfura/Massacre God Belfura/Massacre-God-Belfura-idle.webm",
+      "atk": "../video/Summon/4 star start/Belfura/Massacre God Belfura/Massacre-God-Belfura-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -149292,9 +149292,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30513/30513_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30513/30513_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30513/30513_atk.png"
+      "default": "../video/Summon/4 star start/Vael/Green Dragon Vael/Green-Dragon-Vael-default.webm",
+      "idle": "../video/Summon/4 star start/Vael/Green Dragon Vael/Green-Dragon-Vael-idle.webm",
+      "atk": "../video/Summon/4 star start/Vael/Green Dragon Vael/Green-Dragon-Vael-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -149525,9 +149525,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30514/30514_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30514/30514_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30514/30514_atk.png"
+      "default": "../video/Summon/4 star start/Vael/Royal Dragon Farvnil/Royal-Dragon-Farvnil-default.webm",
+      "idle": "../video/Summon/4 star start/Vael/Royal Dragon Farvnil/Royal-Dragon-Farvnil-idle.webm",
+      "atk": "../video/Summon/4 star start/Vael/Royal Dragon Farvnil/Royal-Dragon-Farvnil-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -149776,9 +149776,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30515/30515_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30515/30515_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30515/30515_atk.png"
+      "default": "../video/Summon/4 star start/Vael/Dragon God Ragshelm/Dragon-God-Ragshelm-default.webm",
+      "idle": "../video/Summon/4 star start/Vael/Dragon God Ragshelm/Dragon-God-Ragshelm-idle.webm",
+      "atk": "../video/Summon/4 star start/Vael/Dragon God Ragshelm/Dragon-God-Ragshelm-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -150010,9 +150010,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40503/40503_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40503/40503_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40503/40503_atk.png"
+      "default": "../video/Summon/4 star start/Shera/Thunder Guard Shera/Thunder-Guard-Shera-default.webm",
+      "idle": "../video/Summon/4 star start/Shera/Thunder Guard Shera/Thunder-Guard-Shera-idle.webm",
+      "atk": "../video/Summon/4 star start/Shera/Thunder Guard Shera/Thunder-Guard-Shera-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -150243,9 +150243,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40504/40504_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40504/40504_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40504/40504_atk.png"
+      "default": "../video/Summon/4 star start/Shera/Thunder Sentry Shera/Thunder-Sentry-Shera-default.webm",
+      "idle": "../video/Summon/4 star start/Shera/Thunder Sentry Shera/Thunder-Sentry-Shera-idle.webm",
+      "atk": "../video/Summon/4 star start/Shera/Thunder Sentry Shera/Thunder-Sentry-Shera-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -150494,9 +150494,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40505/40505_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40505/40505_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40505/40505_atk.png"
+      "default": "../video/Summon/4 star start/Shera/Thunder Savior Shera/Thunder-Savior-Shera-default.webm",
+      "idle": "../video/Summon/4 star start/Shera/Thunder Savior Shera/Thunder-Savior-Shera-idle.webm",
+      "atk": "../video/Summon/4 star start/Shera/Thunder Savior Shera/Thunder-Savior-Shera-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -150728,9 +150728,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50603/50603_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50603/50603_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50603/50603_atk.png"
+      "default": "../video/Summon/4 star start/Priscilla/Royal Edge Priscilla/Royal-Edge-Priscilla-default.webm",
+      "idle": "../video/Summon/4 star start/Priscilla/Royal Edge Priscilla/Royal-Edge-Priscilla-idle.webm",
+      "atk": "../video/Summon/4 star start/Priscilla/Royal Edge Priscilla/Royal-Edge-Priscilla-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -150912,9 +150912,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50604/50604_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50604/50604_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50604/50604_atk.png"
+      "default": "../video/Summon/4 star start/Priscilla/Poinsettia Priscilla/Poinsettia-Priscilla-default.webm",
+      "idle": "../video/Summon/4 star start/Priscilla/Poinsettia Priscilla/Poinsettia-Priscilla-idle.webm",
+      "atk": "../video/Summon/4 star start/Priscilla/Poinsettia Priscilla/Poinsettia-Priscilla-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -151114,9 +151114,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50605/50605_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50605/50605_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50605/50605_atk.png"
+      "default": "../video/Summon/4 star start/Priscilla/Holy Night Priscilla/Holy-Night-Priscilla-default.webm",
+      "idle": "../video/Summon/4 star start/Priscilla/Holy Night Priscilla/Holy-Night-Priscilla-idle.webm",
+      "atk": "../video/Summon/4 star start/Priscilla/Holy Night Priscilla/Holy-Night-Priscilla-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -151299,9 +151299,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60623/60623_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60623/60623_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60623/60623_atk.png"
+      "default": "../video/Summon/4 star start/Iidor/Dark Keeper Iidor/Dark-Keeper-Iidor-default.webm",
+      "idle": "../video/Summon/4 star start/Iidor/Dark Keeper Iidor/Dark-Keeper-Iidor-idle.webm",
+      "atk": "../video/Summon/4 star start/Iidor/Dark Keeper Iidor/Dark-Keeper-Iidor-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -151483,9 +151483,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60624/60624_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60624/60624_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60624/60624_atk.png"
+      "default": "../video/Summon/4 star start/Iidor/Draconian Varfed/Draconian-Varfed-default.webm",
+      "idle": "../video/Summon/4 star start/Iidor/Draconian Varfed/Draconian-Varfed-idle.webm",
+      "atk": "../video/Summon/4 star start/Iidor/Draconian Varfed/Draconian-Varfed-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -151703,9 +151703,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60625/60625_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60625/60625_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60625/60625_atk.png"
+      "default": "../video/Summon/4 star start/Iidor/Demon God Borgeus/Demon-God-Borgeus-default.webm",
+      "idle": "../video/Summon/4 star start/Iidor/Demon God Borgeus/Demon-God-Borgeus-idle.webm",
+      "atk": "../video/Summon/4 star start/Iidor/Demon God Borgeus/Demon-God-Borgeus-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -152512,9 +152512,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20494/20494_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20494/20494_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20494/20494_atk.png"
+      "default": "../Video/Raid/Noah/Noah/Noah-default.webp",
+      "idle": "../Video/Raid/Noah/Noah/Noah-idle.webp",
+      "atk": "../Video/Raid/Noah/Noah/Noah-atk.webp"
     },
     "effects": {
       "atk": "",
@@ -152686,9 +152686,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20495/20495_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20495/20495_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20495/20495_atk.png"
+      "default": "../Video/Raid/Noah/Skilled Lance Noah/Skilled-Lance-Noah-default.webp",
+      "idle": "../Video/Raid/Noah/Skilled Lance Noah/Skilled-Lance-Noah-idle.webp",
+      "atk": "../Video/Raid/Noah/Skilled Lance Noah/Skilled-Lance-Noah-atk.webp"
     },
     "effects": {
       "atk": "",
@@ -152843,9 +152843,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10573/10573_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10573/10573_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10573/10573_atk.png"
+      "default": "../video/Collabs/Tables of Link/Stahn/Stahn/Stahn-default.webp",
+      "idle": "../video/Collabs/Tables of Link/Stahn/Stahn/Stahn-idle.webp",
+      "atk": "../video/Collabs/Tables of Link/Stahn/Stahn/Stahn-atk.webp"
     },
     "effects": {
       "atk": "",
@@ -153015,9 +153015,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10574/10574_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10574/10574_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10574/10574_atk.png"
+      "default": "../video/Collabs/Tables of Link/Stahn/Stahn (5)/Stahn-default.webp",
+      "idle": "../video/Collabs/Tables of Link/Stahn/Stahn (5)/Stahn-idle.webp",
+      "atk": "../video/Collabs/Tables of Link/Stahn/Stahn (5)/Stahn-atk.webp"
     },
     "effects": {
       "atk": "",
@@ -153187,9 +153187,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20543/20543_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20543/20543_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20543/20543_atk.png"
+      "default": "../video/Collabs/Tables of Link/Rutee/Rutee/Rutee-default.webp",
+      "idle": "../video/Collabs/Tables of Link/Rutee/Rutee/Rutee-idle.webp",
+      "atk": "../video/Collabs/Tables of Link/Rutee/Rutee/Rutee-atk.webp"
     },
     "effects": {
       "atk": "",
@@ -153359,9 +153359,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20544/20544_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20544/20544_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20544/20544_atk.png"
+      "default": "../video/Collabs/Tables of Link/Rutee/Rutee (5)/Rutee-default.webp",
+      "idle": "../video/Collabs/Tables of Link/Rutee/Rutee (5)/Rutee-idle.webp",
+      "atk": "../video/Collabs/Tables of Link/Rutee/Rutee (5)/Rutee-atk.webp"
     },
     "effects": {
       "atk": "",
@@ -213411,9 +213411,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30516/30516_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30516/30516_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30516/30516_atk.png"
+      "default": "../video/Summon/4 star start/Vael/Immortal Dragon Ragshelm/Immortal-Dragon-Ragshelm-default.webm",
+      "idle": "../video/Summon/4 star start/Vael/Immortal Dragon Ragshelm/Immortal-Dragon-Ragshelm-idle.webm",
+      "atk": "../video/Summon/4 star start/Vael/Immortal Dragon Ragshelm/Immortal-Dragon-Ragshelm-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -213700,9 +213700,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40506/40506_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40506/40506_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40506/40506_atk.png"
+      "default": "../video/Summon/4 star start/Shera/Fulgor Heroine Shera/Fulgor-Heroine-Shera-default.webm",
+      "idle": "../video/Summon/4 star start/Shera/Fulgor Heroine Shera/Fulgor-Heroine-Shera-idle.webm",
+      "atk": "../video/Summon/4 star start/Shera/Fulgor Heroine Shera/Fulgor-Heroine-Shera-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -219038,9 +219038,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10575/10575_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10575/10575_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10575/10575_atk.png"
+      "default": "../video/Collabs/Tables of Link/Stahn/Stahn (6)/Stahn-default.webp",
+      "idle": "../video/Collabs/Tables of Link/Stahn/Stahn (6)/Stahn-idle.webp",
+      "atk": "../video/Collabs/Tables of Link/Stahn/Stahn (6)/Stahn-atk.webp"
     },
     "effects": {
       "atk": "",
@@ -261714,9 +261714,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10556/10556_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10556/10556_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10556/10556_atk.png"
+      "default": "../video/Summon/4 star start/Arus/Milcham Nova Arus/Milcham-Nova-Arus-default.webm",
+      "idle": "../video/Summon/4 star start/Arus/Milcham Nova Arus/Milcham-Nova-Arus-idle.webm",
+      "atk": "../video/Summon/4 star start/Arus/Milcham Nova Arus/Milcham-Nova-Arus-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -294530,9 +294530,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10557/10557_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10557/10557_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/10557/10557_atk.png"
+      "default": "../video/Summon/4 star start/Arus/Supreme Chol Arus/Supreme-Chol-Arus-default.webm",
+      "idle": "../video/Summon/4 star start/Arus/Supreme Chol Arus/Supreme-Chol-Arus-idle.webm",
+      "atk": "../video/Summon/4 star start/Arus/Supreme Chol Arus/Supreme-Chol-Arus-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -294819,9 +294819,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20537/20537_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20537/20537_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20537/20537_atk.png"
+      "default": "../video/Summon/4 star start/Belfura/Glacial Wings Belfura/Glacial-Wings-Belfura-default.webm",
+      "idle": "../video/Summon/4 star start/Belfura/Glacial Wings Belfura/Glacial-Wings-Belfura-idle.webm",
+      "atk": "../video/Summon/4 star start/Belfura/Glacial Wings Belfura/Glacial-Wings-Belfura-atk.webm"
     },
     "effects": {
       "atk": "",
@@ -295374,9 +295374,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40507/40507_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40507/40507_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40507/40507_atk.png"
+      "default": "../video/Summon/4 star start/Shera/Radiant Guardian Shera/Radiant-Guardian-Shera-default.webm",
+      "idle": "../video/Summon/4 star start/Shera/Radiant Guardian Shera/Radiant-Guardian-Shera-idle.webm",
+      "atk": "../video/Summon/4 star start/Shera/Radiant Guardian Shera/Radiant-Guardian-Shera-atk.webm"
     },
     "effects": {
       "atk": "",
