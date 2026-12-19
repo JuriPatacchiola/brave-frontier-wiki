@@ -153531,9 +153531,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30533/30533_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30533/30533_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30533/30533_atk.png"
+      "default": "../video/Collabs/Tables of Link/Rita/Rita/Rita-default.webp",
+      "idle": "../video/Collabs/Tables of Link/Rita/Rita/Rita-idle.webp",
+      "atk": "../video/Collabs/Tables of Link/Rita/Rita/Rita-atk.webp"
     },
     "effects": {
       "atk": "",
@@ -153703,9 +153703,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30534/30534_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30534/30534_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30534/30534_atk.png"
+      "default": "../video/Collabs/Tables of Link/Rita/Rita (5)/Rita-default.webp",
+      "idle": "../video/Collabs/Tables of Link/Rita/Rita (5)/Rita-idle.webp",
+      "atk": "../video/Collabs/Tables of Link/Rita/Rita (5)/Rita-atk.webp"
     },
     "effects": {
       "atk": "",
@@ -153875,9 +153875,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40513/40513_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40513/40513_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40513/40513_atk.png"
+      "default": "../video/Collabs/Tables of Link/Arche/Arche/Arche-default.webp",
+      "idle": "../video/Collabs/Tables of Link/Arche/Arche/Arche-idle.webp",
+      "atk": "../video/Collabs/Tables of Link/Arche/Arche/Arche-atk.webp"
     },
     "effects": {
       "atk": "",
@@ -154047,9 +154047,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40514/40514_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40514/40514_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40514/40514_atk.png"
+      "default": "../video/Collabs/Tables of Link/Arche/Arche (5)/Arche-default.webp",
+      "idle": "../video/Collabs/Tables of Link/Arche/Arche (5)/Arche-idle.webp",
+      "atk": "../video/Collabs/Tables of Link/Arche/Arche (5)/Arche-atk.webp"
     },
     "effects": {
       "atk": "",
@@ -154219,9 +154219,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50633/50633_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50633/50633_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50633/50633_atk.png"
+      "default": "../video/Collabs/Tables of Link/Cress/Cress/Cress-default.webp",
+      "idle": "../video/Collabs/Tables of Link/Cress/Cress/Cress-idle.webp",
+      "atk": "../video/Collabs/Tables of Link/Cress/Cress/Cress-atk.webp"
     },
     "effects": {
       "atk": "",
@@ -154391,9 +154391,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50634/50634_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50634/50634_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50634/50634_atk.png"
+      "default": "../video/Collabs/Tables of Link/Cress/Cress (5)/Cress-default.webp",
+      "idle": "../video/Collabs/Tables of Link/Cress/Cress (5)/Cress-idle.webp",
+      "atk": "../video/Collabs/Tables of Link/Cress/Cress (5)/Cress-atk.webp"
     },
     "effects": {
       "atk": "",
@@ -154563,9 +154563,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60633/60633_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60633/60633_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60633/60633_atk.png"
+      "default": "../video/Collabs/Tables of Link/Yuri/Yuri/Yuri-default.webp",
+      "idle": "../video/Collabs/Tables of Link/Yuri/Yuri/Yuri-idle.webp",
+      "atk": "../video/Collabs/Tables of Link/Yuri/Yuri/Yuri-atk.webp"
     },
     "effects": {
       "atk": "",
@@ -154735,9 +154735,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60634/60634_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60634/60634_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60634/60634_atk.png"
+      "default": "../video/Collabs/Tables of Link/Yuri/Yuri (5)/Yuri-default.webp",
+      "idle": "../video/Collabs/Tables of Link/Yuri/Yuri (5)/Yuri-idle.webp",
+      "atk": "../video/Collabs/Tables of Link/Yuri/Yuri (5)/Yuri-atk.webp"
     },
     "effects": {
       "atk": "",
@@ -219229,9 +219229,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20545/20545_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20545/20545_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/20545/20545_atk.png"
+      "default": "../video/Collabs/Tables of Link/Rutee/Rutee (6)/Rutee-default.webp",
+      "idle": "../video/Collabs/Tables of Link/Rutee/Rutee (6)/Rutee-idle.webp",
+      "atk": "../video/Collabs/Tables of Link/Rutee/Rutee (6)/Rutee-atk.webp"
     },
     "effects": {
       "atk": "",
@@ -219420,9 +219420,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30535/30535_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30535/30535_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/30535/30535_atk.png"
+      "default": "../video/Collabs/Tables of Link/Rita/Rita (6)/Rita-default.webp",
+      "idle": "../video/Collabs/Tables of Link/Rita/Rita (6)/Rita-idle.webp",
+      "atk": "../video/Collabs/Tables of Link/Rita/Rita (6)/Rita-atk.webp"
     },
     "effects": {
       "atk": "",
@@ -219611,9 +219611,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40515/40515_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40515/40515_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/40515/40515_atk.png"
+      "default": "../video/Collabs/Tables of Link/Arche/Arche (6)/Arche-default.webp",
+      "idle": "../video/Collabs/Tables of Link/Arche/Arche (6)/Arche-idle.webp",
+      "atk": "../video/Collabs/Tables of Link/Arche/Arche (6)/Arche-atk.webp"
     },
     "effects": {
       "atk": "",
@@ -219802,9 +219802,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50635/50635_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50635/50635_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/50635/50635_atk.png"
+      "default": "../video/Collabs/Tables of Link/Cress/Cress (6)/Cress-default.webp",
+      "idle": "../video/Collabs/Tables of Link/Cress/Cress (6)/Cress-idle.webp",
+      "atk": "../video/Collabs/Tables of Link/Cress/Cress (6)/Cress-atk.webp"
     },
     "effects": {
       "atk": "",
@@ -219993,9 +219993,9 @@
       }
     },
     "animations": {
-      "default": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60635/60635_default.png",
-      "idle": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60635/60635_idle.png",
-      "atk": "https://library.bravefrontier.jp/bf1_rsc/unit/apng/60635/60635_atk.png"
+      "default": "../video/Collabs/Tables of Link/Yuri/Yuri (6)/Yuri-default.webp",
+      "idle": "../video/Collabs/Tables of Link/Yuri/Yuri (6)/Yuri-idle.webp",
+      "atk": "../video/Collabs/Tables of Link/Yuri/Yuri (6)/Yuri-atk.webp"
     },
     "effects": {
       "atk": "",
