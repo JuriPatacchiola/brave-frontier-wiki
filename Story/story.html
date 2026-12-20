@@ -33,11 +33,60 @@
     </header>
 
     <main class="story-content">
-        <h2>Cronache di Grand Gaia</h2>
-        <p>Contenuto in arrivo...</p>
+        <h2 data-i18n="nav.story">Storia</h2>
+
+        <!-- I tre capitoli: si vede un capitolo alla volta (il capitolo scelto resta nell'indirizzo, es. #ishgria) -->
+        <div class="story-chapters" role="tablist">
+            <button class="story-tab active" type="button" role="tab" data-chapter="grand-gaia"
+                id="tab-grand-gaia" aria-controls="chapter-grand-gaia" aria-selected="true">
+                <span class="story-tab-num" data-i18n="story.ch1">Capitolo 1</span>
+                <span class="story-tab-name" data-i18n="story.grandGaia">Grand Gaia</span>
+            </button>
+            <button class="story-tab" type="button" role="tab" data-chapter="ishgria"
+                id="tab-ishgria" aria-controls="chapter-ishgria" aria-selected="false" tabindex="-1">
+                <span class="story-tab-num" data-i18n="story.ch2">Capitolo 2</span>
+                <span class="story-tab-name" data-i18n="story.ishgria">Ishgria</span>
+            </button>
+            <button class="story-tab" type="button" role="tab" data-chapter="casa-evocatore"
+                id="tab-casa-evocatore" aria-controls="chapter-casa-evocatore" aria-selected="false" tabindex="-1">
+                <span class="story-tab-num" data-i18n="story.ch3">Capitolo 3</span>
+                <span class="story-tab-name" data-i18n="story.summonerHome">Casa dell'evocatore</span>
+            </button>
+        </div>
+
+        <!-- CAPITOLO 1: Grand Gaia -->
+        <section class="story-chapter" id="chapter-grand-gaia" role="tabpanel" aria-labelledby="tab-grand-gaia">
+            <h3 data-i18n="story.grandGaia">Grand Gaia</h3>
+            <div class="story-view"></div>
+        </section>
+
+        <!-- CAPITOLO 2: Ishgria -->
+        <section class="story-chapter" id="chapter-ishgria" role="tabpanel" aria-labelledby="tab-ishgria" hidden>
+            <h3 data-i18n="story.ishgria">Ishgria</h3>
+            <div class="story-view"></div>
+        </section>
+
+        <!-- CAPITOLO 3: Casa dell'evocatore -->
+        <section class="story-chapter" id="chapter-casa-evocatore" role="tabpanel" aria-labelledby="tab-casa-evocatore" hidden>
+            <h3 data-i18n="story.summonerHome">Casa dell'evocatore</h3>
+            <div class="story-view"></div>
+        </section>
     </main>
 
+    <!-- Scena della storia: i dialoghi del gioco -->
+    <div class="story-modal" id="storySceneModal" role="dialog" aria-modal="true" aria-labelledby="storySceneTitle" hidden>
+        <div class="story-modal-box">
+            <div class="story-modal-head">
+                <h3 class="story-modal-title" id="storySceneTitle"></h3>
+                <p class="story-modal-desc" hidden></p>
+                <button type="button" class="story-modal-close" data-i18n-title="story.close" title="Chiudi">&times;</button>
+            </div>
+            <div class="story-modal-body"></div>
+        </div>
+    </div>
+
     <script src="../script.js"></script>
+    <script src="../Story/assets/story.js"></script>
 </body>
 
 </html>

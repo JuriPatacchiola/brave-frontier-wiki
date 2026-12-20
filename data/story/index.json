@@ -1,0 +1,315 @@
+{
+ "chapters": [
+  {
+   "id": "grand-gaia",
+   "lands": [
+    {
+     "id": 1,
+     "name": "Mistral",
+     "desc": "The first land you arrive at passing through Lucius’ Gate. Ruled over by Maxwell, mighty God of Creation and one of the Four Fallen Gods.",
+     "bg": "dungeon_battle_10100.jpg",
+     "areas": [
+      "Mistral",
+      "Morgan",
+      "St. Lamia"
+     ],
+     "dungeons": 24,
+     "missions": 107,
+     "scenes": 28
+    },
+    {
+     "id": 2,
+     "name": "Cordelica",
+     "desc": "A region newly discovered by the Akras Summoners’ Hall. Rumored to be teeming with dangerous monsters, much of its territory is yet to be explored.",
+     "bg": "dungeon_battle_40100.jpg",
+     "areas": [
+      "Cordelica"
+     ],
+     "dungeons": 8,
+     "missions": 43,
+     "scenes": 11
+    },
+    {
+     "id": 3,
+     "name": "Palmyna",
+     "desc": "The land which opened up upon Maxwell's defeat. This area consists mainly of the islands of Amdahl, Encervis, and Palmyna.",
+     "bg": "dungeon_battle_50100.jpg",
+     "areas": [
+      "Amdahl",
+      "Encervis",
+      "Palmyna"
+     ],
+     "dungeons": 22,
+     "missions": 112,
+     "scenes": 29
+    },
+    {
+     "id": 4,
+     "name": "Lizeria",
+     "desc": "In the area once home to the La Veda Republic, reports suggest that relics considered sacred by former followers of the God of Light still remain.",
+     "bg": "dungeon_battle_80000.jpg",
+     "areas": [
+      "Lizeria"
+     ],
+     "dungeons": 9,
+     "missions": 48,
+     "scenes": 13
+    },
+    {
+     "id": 5,
+     "name": "Agni Region",
+     "desc": "Scars of war dot the ruins of what was once the capital of the prosperous Agni Empire. This land is now under the control of the Four Fallen Gods.",
+     "bg": "dungeon_battle_80010.jpg",
+     "areas": [
+      "Ryvern",
+      "Agni",
+      "Mirvana"
+     ],
+     "dungeons": 22,
+     "missions": 114,
+     "scenes": 29
+    },
+    {
+     "id": 6,
+     "name": "Vriksha",
+     "desc": "The alliance of various countries formed the Principality of Vriksha. This verdant land is controlled by the last of the Four Fallen Gods, Afla Dilith.",
+     "bg": "dungeon_battle_80040.jpg",
+     "areas": [
+      "Lanara",
+      "Vriksha",
+      "Aldahlia"
+     ],
+     "dungeons": 22,
+     "missions": 114,
+     "scenes": 29
+    },
+    {
+     "id": 7,
+     "name": "Atharva",
+     "desc": "Many of Atharva Republic's ruins sleep here. The electric Mt. Granakia lies at its center, where the legendary hero Eze is said to have trained.",
+     "bg": "dungeon_battle_80070.jpg",
+     "areas": [
+      "Atharva"
+     ],
+     "dungeons": 9,
+     "missions": 49,
+     "scenes": 13
+    },
+    {
+     "id": 8,
+     "name": "Bariura",
+     "desc": "Many countries existed at the heart of the Bariura Empire. However, the rage of an ancient dragon and the war with the gods brought upon their ruin.",
+     "bg": "dungeon_battle_80080.jpg",
+     "areas": [
+      "Bariura"
+     ],
+     "dungeons": 9,
+     "missions": 49,
+     "scenes": 14
+    }
+   ]
+  },
+  {
+   "id": "ishgria",
+   "lands": [
+    {
+     "id": 11,
+     "name": "Celgrad",
+     "desc": "The first region of Ishgria, accessible via the Grand Gaia Crater. According to the Summoner who ventured there, it is an overwhelming sight.",
+     "bg": "dungeon_battle_80100.jpg",
+     "areas": [
+      "Celgrad"
+     ],
+     "dungeons": 9,
+     "missions": 43,
+     "scenes": 13
+    },
+    {
+     "id": 12,
+     "name": "Lem",
+     "desc": "The region past Celgrad, which connects Grand Gaia to Ishgria. It is just as peculiar looking and dangerous as its neighboring land as well.",
+     "bg": "dungeon_battle_80110.jpg",
+     "areas": [
+      "Lem"
+     ],
+     "dungeons": 8,
+     "missions": 37,
+     "scenes": 13
+    },
+    {
+     "id": 13,
+     "name": "Beiorg",
+     "desc": "The northeastern island of Ishgria. Compared to other areas, it is home to many more ruins. Otherworldly techniques can also be seen here and there.",
+     "bg": "dungeon_battle_80120.jpg",
+     "areas": [
+      "Beiorg"
+     ],
+     "dungeons": 8,
+     "missions": 37,
+     "scenes": 13
+    },
+    {
+     "id": 14,
+     "name": "Wulgee",
+     "desc": "A region to the east of Ishgria which grows a miasma-emitting flower of gigantic size. Many structures have been spotted there, perhaps ruins?",
+     "bg": "dungeon_battle_80130.jpg",
+     "areas": [
+      "Wulgee"
+     ],
+     "dungeons": 8,
+     "missions": 37,
+     "scenes": 13
+    },
+    {
+     "id": 15,
+     "name": "Rakshult",
+     "desc": "The area north of Wulgee. Housing a facility which studies otherworldly techniques, this place stands out as suspicious even amidst its surroundings.",
+     "bg": "dungeon_battle_80140.jpg",
+     "areas": [
+      "Rakshult"
+     ],
+     "dungeons": 8,
+     "missions": 37,
+     "scenes": 12
+    },
+    {
+     "id": 16,
+     "name": "Zamburg",
+     "desc": "The region northwest of Ishgria, distinguished by the giant shadow cast on its cliffs. Unlike other regions, it does not have many ruins.",
+     "bg": "dungeon_battle_80150.jpg",
+     "areas": [
+      "Zamburg"
+     ],
+     "dungeons": 8,
+     "missions": 39,
+     "scenes": 13
+    },
+    {
+     "id": 17,
+     "name": "Fal Nerga",
+     "desc": "A region located in western Ishgria said to be ruled by a demon with the power of dragons. Legends of ancient dragons have been found here.",
+     "bg": "dungeon_battle_80160.jpg",
+     "areas": [
+      "Fal Nerga"
+     ],
+     "dungeons": 8,
+     "missions": 38,
+     "scenes": 15
+    },
+    {
+     "id": 18,
+     "name": "Estria",
+     "desc": "A frigid region, once home to the oldest nation in Ishgria. Records say that it thrived as the heart of the demon nation in ancient times.",
+     "bg": "dungeon_battle_80170.jpg",
+     "areas": [
+      "Estria"
+     ],
+     "dungeons": 8,
+     "missions": 39,
+     "scenes": 17
+    },
+    {
+     "id": 19,
+     "name": "Menon",
+     "desc": "The land where the Holy Emperor Karna Masta, thought to have fallen in Ishgria, is sealed. This land bears fresh scars of his wrath.",
+     "bg": "dungeon_battle_80180.jpg",
+     "areas": [
+      "Menon"
+     ],
+     "dungeons": 8,
+     "missions": 36,
+     "scenes": 18
+    },
+    {
+     "id": 20,
+     "name": "Mildran",
+     "desc": "Home of the king who once sought to conquer Ishgria. Invaders are held off by the knowledge that Karna Masta's true power is sealed here.",
+     "bg": "dungeon_battle_80190.jpg",
+     "areas": [
+      "Mildran"
+     ],
+     "dungeons": 5,
+     "missions": 10,
+     "scenes": 12
+    }
+   ]
+  },
+  {
+   "id": "casa-evocatore",
+   "lands": [
+    {
+     "id": 100,
+     "name": "Bectas",
+     "desc": "Another world thought to have inspired the unique arts developed in Grand Gaia. Without humans, only machines seem to inhabit this place.",
+     "bg": "dungeon_battle_81000.jpg",
+     "areas": [
+      "Bectas"
+     ],
+     "dungeons": 8,
+     "missions": 29,
+     "scenes": 17
+    },
+    {
+     "id": 101,
+     "name": "Vilanciel",
+     "desc": "A frozen world ruled by a mystical wolf and sealed under snow and ice, but still inhabited by the humans that once migrated from Grand Gaia.",
+     "bg": "dungeon_battle_81010.jpg",
+     "areas": [
+      "Vilanciel"
+     ],
+     "dungeons": 10,
+     "missions": 34,
+     "scenes": 19
+    },
+    {
+     "id": 102,
+     "name": "Ohbanahara",
+     "desc": "A world known as \"Ohbanahara\" that is culturally distinct from Elgaia, but is also home to the samurai and shinobi of Grand Gaian legends.",
+     "bg": "dungeon_battle_81020.jpg",
+     "areas": [
+      "Ohbanahara"
+     ],
+     "dungeons": 10,
+     "missions": 33,
+     "scenes": 23
+    },
+    {
+     "id": 103,
+     "name": "Rokkzalm",
+     "desc": "A world with countless architectural structures, but no humans. The buildings must be well taken care of, as they show no signs of decay.",
+     "bg": "dungeon_battle_81030.jpg",
+     "areas": [
+      "Rokkzalm"
+     ],
+     "dungeons": 8,
+     "missions": 30,
+     "scenes": 20
+    },
+    {
+     "id": 104,
+     "name": "Valdroar",
+     "desc": "A world full of dragons with ruins connected to Grand Gaian mythology where a mighty power seems to lie dormant alongside the Sealed God.",
+     "bg": "dungeon_battle_81040.jpg",
+     "areas": [
+      "Valdroar"
+     ],
+     "dungeons": 10,
+     "missions": 37,
+     "scenes": 21
+    },
+    {
+     "id": 105,
+     "name": "St. Creek",
+     "desc": "A region within the Elgaia Federation's territory that has gone barren, with all life lost. It is not recovering, and has been closed off.",
+     "bg": "dungeon_battle_81060.jpg",
+     "areas": [
+      "St. Creek"
+     ],
+     "dungeons": 6,
+     "missions": 21,
+     "scenes": 10
+    }
+   ]
+  }
+ ]
+}

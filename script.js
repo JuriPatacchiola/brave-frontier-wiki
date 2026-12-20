@@ -71,7 +71,36 @@
         'evo.result': ['Unità evoluta', 'Evolved unit', 'Unidad evolucionada', 'Unité évoluée', '进化后单位', '進化後ユニット'],
         'evo.material': ['Materiale {n}', 'Material {n}', 'Material {n}', 'Matériau {n}', '材料 {n}', '素材 {n}'],
         'evo.openAll': ['Vedi tutte le fasi', 'See all stages', 'Ver todas las fases', 'Voir toutes les étapes', '查看全部阶段', 'すべての段階を見る'],
-        'evo.closeAll': ['Una alla volta', 'One at a time', 'Una a la vez', 'Une à la fois', '逐个查看', '1つずつ表示']
+        'evo.closeAll': ['Una alla volta', 'One at a time', 'Una a la vez', 'Une à la fois', '逐个查看', '1つずつ表示'],
+
+        // Pagina Storia: i tre capitoli
+        'story.ch1': ['Capitolo 1', 'Chapter 1', 'Capítulo 1', 'Chapitre 1', '第一章', '第1章'],
+        'story.ch2': ['Capitolo 2', 'Chapter 2', 'Capítulo 2', 'Chapitre 2', '第二章', '第2章'],
+        'story.ch3': ['Capitolo 3', 'Chapter 3', 'Capítulo 3', 'Chapitre 3', '第三章', '第3章'],
+        'story.grandGaia': ['Grand Gaia', 'Grand Gaia', 'Grand Gaia', 'Grand Gaia', '格兰盖亚', 'グランガイア'],
+        'story.ishgria': ['Ishgria', 'Ishgria', 'Ishgria', 'Ishgria', '伊修格利亚', 'イシュグリア'],
+        'story.summonerHome': ["Casa dell'evocatore", "Summoner's Home", 'Hogar del invocador', "Maison de l'invocateur", '召唤师之家', '召喚師の家'],
+        'story.soon': ['Contenuto in arrivo...', 'Content coming soon...', 'Contenido próximamente...', 'Contenu à venir...', '内容即将推出……', '近日公開予定…'],
+        'story.loading': ['Caricamento...', 'Loading...', 'Cargando...', 'Chargement...', '加载中……', '読み込み中…'],
+        'story.error': ['Impossibile caricare i dati della storia.', 'Could not load the story data.', 'No se pudieron cargar los datos de la historia.', "Impossible de charger les données de l'histoire.", '无法加载故事数据。', 'ストーリーのデータを読み込めませんでした。'],
+        'story.back': ['Torna alle regioni', 'Back to the regions', 'Volver a las regiones', 'Retour aux régions', '返回区域列表', '地域一覧に戻る'],
+        'story.dungeons': ['dungeon', 'dungeons', 'mazmorras', 'donjons', '地下城', 'ダンジョン'],
+        'story.missions': ['missioni', 'missions', 'misiones', 'missions', '任务', 'クエスト'],
+        'story.missionsN': ['{n} missioni', '{n} missions', '{n} misiones', '{n} missions', '{n} 个任务', 'クエスト {n}'],
+        'story.scenes': ['scene', 'scenes', 'escenas', 'scènes', '剧情', 'シーン'],
+        'story.intro': ['Introduzione', 'Introduction', 'Introducción', 'Introduction', '序章', '導入'],
+        'story.read': ['Leggi la scena', 'Read the scene', 'Leer la escena', 'Lire la scène', '阅读剧情', 'シーンを読む'],
+        'story.energy': ['Energia', 'Energy', 'Energía', 'Énergie', '体力', 'スタミナ'],
+        'story.battles': ['Battaglie', 'Battles', 'Batallas', 'Combats', '战斗', 'バトル'],
+        'story.reward': ['Ricompensa (primo completamento)', 'Reward (first clear)', 'Recompensa (primera vez)', 'Récompense (première victoire)', '首次通关奖励', '初回クリア報酬'],
+        'story.boss': ['Boss', 'Boss', 'Jefe', 'Boss', '首领', 'ボス'],
+        'story.capture': ['Unità che si possono catturare', 'Units you can capture', 'Unidades que se pueden capturar', 'Unités à capturer', '可捕获的单位', '仲間にできるユニット'],
+        'story.drops': ['Oggetti', 'Items', 'Objetos', 'Objets', '道具', 'アイテム'],
+        'story.dropsRare': ['Oggetti rari', 'Rare items', 'Objetos raros', 'Objets rares', '稀有道具', 'レアアイテム'],
+        'story.from': ['da', 'from', 'de', 'de', '来自', '入手:'],
+        'story.gems': ['Gemme', 'Gems', 'Gemas', 'Gemmes', '宝石', 'ジェム'],
+        'story.close': ['Chiudi', 'Close', 'Cerrar', 'Fermer', '关闭', '閉じる'],
+        'story.source': ['Missioni, scene e ricompense dai file del gioco. Boss, catture e oggetti dal Brave Frontier Wiki (Fandom).', 'Missions, scenes and rewards from the game files. Bosses, captures and items from the Brave Frontier Wiki (Fandom).', 'Misiones, escenas y recompensas de los archivos del juego. Jefes, capturas y objetos de la Brave Frontier Wiki (Fandom).', "Missions, scènes et récompenses issues des fichiers du jeu. Boss, captures et objets du Brave Frontier Wiki (Fandom).", '任务、剧情和奖励来自游戏文件。首领、捕获和道具来自 Brave Frontier Wiki (Fandom)。', 'クエスト・シーン・報酬はゲームのファイルから。ボス・仲間・アイテムは Brave Frontier Wiki (Fandom) から。']
     };
 
     const isSupported = (code) => LANGUAGES.some(l => l.code === code);

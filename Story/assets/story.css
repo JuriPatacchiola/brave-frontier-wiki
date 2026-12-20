@@ -159,6 +159,676 @@ body {
     text-shadow: 0 0 10px rgba(212, 175, 55, 0.5);
 }
 
+/* --- CAPITOLI (Grand Gaia, Ishgria, Casa dell'evocatore) --- */
+.story-chapters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin: 0 0 26px;
+}
+
+.story-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 84px;
+    padding: 14px 10px;
+    background: rgba(30, 30, 30, 0.85);
+    color: #fff;
+    border: 1px solid #444;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+
+.story-tab-num {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #d4af37;
+}
+
+.story-tab-name {
+    overflow-wrap: normal;
+    font-size: clamp(0.95rem, 2.2vw, 1.25rem);
+    font-weight: bold;
+    line-height: 1.2;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.story-tab:hover,
+.story-tab:focus-visible {
+    background: rgba(50, 50, 50, 0.9);
+    border-color: #d4af37;
+    box-shadow: 0 0 10px rgba(212, 175, 55, 0.45);
+    outline: none;
+}
+
+.story-tab.active {
+    background: #d4af37;
+    border-color: #fff;
+    color: #000;
+    box-shadow: 0 0 12px rgba(212, 175, 55, 0.6), 0 0 28px rgba(212, 175, 55, 0.35);
+}
+
+.story-tab.active .story-tab-num {
+    color: #3a2c00;
+}
+
+/* il capitolo scelto */
+.story-chapter {
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    border-radius: 10px;
+    padding: 26px 22px;
+    animation: story-chapter-in 0.25s ease;
+}
+
+.story-chapter[hidden] {
+    display: none;
+}
+
+.story-chapter h3 {
+    font-size: clamp(1.2rem, 2.6vw, 1.6rem);
+    line-height: 1.25;
+    color: #d4af37;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin: 0 0 14px;
+}
+
+.story-soon {
+    margin: 0;
+    color: #bbb;
+    font-style: italic;
+}
+
+@keyframes story-chapter-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* --- REGIONI DI UN CAPITOLO --- */
+.story-view {
+    text-align: left;
+}
+
+.story-loading,
+.story-error {
+    text-align: center;
+    color: #bbb;
+    font-style: italic;
+    margin: 10px 0 0;
+}
+
+.story-error {
+    color: #ff8a80;
+}
+
+.story-lands {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 14px;
+}
+
+.story-land {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 6px;
+    min-height: 190px;
+    padding: 48px 16px 14px;
+    background: #1b1b1b center / cover no-repeat;
+    color: #fff;
+    text-align: left;
+    border: 1px solid #444;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: inherit;
+    overflow: hidden;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.story-land:hover,
+.story-land:focus-visible {
+    border-color: #d4af37;
+    box-shadow: 0 0 12px rgba(212, 175, 55, 0.5);
+    transform: translateY(-2px);
+    outline: none;
+}
+
+.story-land-num {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.7);
+    border: 1px solid #d4af37;
+    border-radius: 14px;
+    color: #d4af37;
+    font-weight: bold;
+    font-size: 0.85rem;
+}
+
+.story-land-name {
+    font-size: 1.25rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #d4af37;
+    text-shadow: 0 0 8px rgba(0, 0, 0, 0.9);
+}
+
+.story-land-desc {
+    font-size: 0.85rem;
+    line-height: 1.35;
+    color: #e6e6e6;
+    text-shadow: 0 1px 3px #000;
+}
+
+.story-land-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    font-size: 0.78rem;
+    color: #ccc;
+}
+
+.story-stat b {
+    color: #fff;
+}
+
+/* --- UNA REGIONE --- */
+.story-back {
+    margin: 0 0 14px;
+    padding: 8px 14px;
+    background: #333;
+    color: #fff;
+    border: 1px solid #555;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: bold;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.story-back:hover,
+.story-back:focus-visible {
+    border-color: #d4af37;
+    box-shadow: 0 0 10px rgba(212, 175, 55, 0.45);
+    outline: none;
+}
+
+.story-land-head {
+    padding: 70px 18px 18px;
+    margin: 0 0 18px;
+    border: 1px solid rgba(212, 175, 55, 0.5);
+    border-radius: 10px;
+    background: #1b1b1b center / cover no-repeat;
+}
+
+.story-land-head h3 {
+    margin: 0 0 8px;
+    color: #d4af37;
+    font-size: clamp(1.3rem, 3vw, 1.8rem);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-shadow: 0 0 10px rgba(0, 0, 0, 0.9);
+}
+
+.story-land-head p {
+    margin: 0;
+    color: #eee;
+    line-height: 1.45;
+    text-shadow: 0 1px 3px #000;
+}
+
+.story-intro h4,
+.story-area-name {
+    margin: 22px 0 8px;
+    color: #d4af37;
+    font-size: 1.1rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.35);
+    padding-bottom: 6px;
+}
+
+.story-intro h4 {
+    flex: 1 1 100%;
+    margin-top: 0;
+}
+
+.story-area-desc,
+.story-dungeon-desc {
+    margin: 0 0 12px;
+    color: #ccc;
+    line-height: 1.45;
+}
+
+/* dungeon (si apre e si chiude) */
+.story-dungeon {
+    margin: 0 0 10px;
+    background: rgba(20, 20, 20, 0.85);
+    border: 1px solid #3a3a3a;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.story-dungeon[open] {
+    border-color: rgba(212, 175, 55, 0.6);
+}
+
+.story-dungeon summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.story-dungeon summary::-webkit-details-marker {
+    display: none;
+}
+
+.story-dungeon summary:hover,
+.story-dungeon summary:focus-visible {
+    background: rgba(212, 175, 55, 0.08);
+    outline: none;
+}
+
+.story-dungeon-thumb {
+    flex-shrink: 0;
+    width: 72px;
+    height: 48px;
+    border-radius: 5px;
+    border: 1px solid #555;
+    background: #222 center / cover no-repeat;
+}
+
+.story-dungeon-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.story-dungeon-name {
+    font-weight: bold;
+    color: #fff;
+}
+
+.story-dungeon-sub {
+    font-size: 0.8rem;
+    color: #aaa;
+}
+
+.story-dungeon-arrow {
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    border-right: 2px solid #d4af37;
+    border-bottom: 2px solid #d4af37;
+    transform: rotate(45deg);
+    margin-right: 6px;
+    transition: transform 0.2s ease;
+}
+
+.story-dungeon[open] .story-dungeon-arrow {
+    transform: rotate(-135deg);
+}
+
+.story-dungeon-body {
+    padding: 4px 12px 12px;
+    border-top: 1px solid #2f2f2f;
+}
+
+.story-dungeon-desc {
+    margin-top: 10px;
+}
+
+/* missione */
+.story-mission {
+    margin: 10px 0;
+    padding: 12px;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid #333;
+    border-left: 3px solid #d4af37;
+    border-radius: 6px;
+}
+
+.story-mission h5 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+    color: #f0d47a;
+}
+
+.story-mission-desc {
+    margin: 0 0 10px;
+    color: #ccc;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.story-mission-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 8px;
+}
+
+.story-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    background: #262626;
+    border: 1px solid #3c3c3c;
+    border-radius: 14px;
+    font-size: 0.8rem;
+    color: #bbb;
+}
+
+.story-chip b {
+    color: #fff;
+}
+
+.story-chip img {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    vertical-align: middle;
+}
+
+.story-block {
+    margin: 8px 0 0;
+}
+
+.story-label {
+    display: block;
+    margin: 0 0 6px;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #d4af37;
+}
+
+.story-icons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.story-icon {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 3px 9px 3px 3px;
+    background: #1f1f1f;
+    border: 1px solid #383838;
+    border-radius: 6px;
+    color: #eee;
+    font-size: 0.8rem;
+    text-decoration: none;
+}
+
+.story-icon img {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+    border-radius: 4px;
+}
+
+a.story-icon:hover,
+a.story-icon:focus-visible {
+    border-color: #d4af37;
+    box-shadow: 0 0 8px rgba(212, 175, 55, 0.45);
+    outline: none;
+}
+
+.story-icon-name {
+    overflow-wrap: anywhere;
+}
+
+.story-icon-extra {
+    color: #aaa;
+    font-size: 0.75rem;
+}
+
+.story-item:not(:has(img)):not(.story-gem) {
+    padding-left: 9px;
+}
+
+.story-gem-icon {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    margin: 5px;
+    background: linear-gradient(135deg, #b5f3ff 0%, #39b6ff 45%, #b04bff 100%);
+    transform: rotate(45deg) scale(0.75);
+    border: 1px solid #fff;
+    border-radius: 3px;
+}
+
+.story-dungeon-drops {
+    margin: 12px 0 0;
+    padding: 10px 0 0;
+    border-top: 1px dashed #333;
+}
+
+/* pulsanti delle scene */
+.story-scenes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0;
+}
+
+.story-scene-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px 8px 10px;
+    background: linear-gradient(180deg, #3a2f10, #231c08);
+    color: #fff;
+    border: 1px solid #8a7224;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.story-scene-btn:hover,
+.story-scene-btn:focus-visible {
+    border-color: #d4af37;
+    box-shadow: 0 0 10px rgba(212, 175, 55, 0.5);
+    outline: none;
+}
+
+.story-scene-icon {
+    color: #d4af37;
+    font-size: 1.1rem;
+}
+
+.story-scene-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.story-scene-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #d4af37;
+}
+
+.story-scene-title {
+    font-size: 0.9rem;
+    font-weight: bold;
+}
+
+.story-source {
+    margin: 22px 0 0;
+    font-size: 0.75rem;
+    color: #888;
+    text-align: center;
+}
+
+/* --- SCENA (finestra con i dialoghi) --- */
+body.story-modal-open {
+    overflow: hidden;
+}
+
+.story-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.8);
+}
+
+.story-modal[hidden] {
+    display: none;
+}
+
+.story-modal-box {
+    display: flex;
+    flex-direction: column;
+    width: min(760px, 100%);
+    max-height: min(88vh, 100%);
+    max-height: min(88dvh, 100%);
+    background: #141414;
+    border: 1px solid #d4af37;
+    border-radius: 10px;
+    box-shadow: 0 0 30px rgba(212, 175, 55, 0.25);
+    overflow: hidden;
+}
+
+.story-modal-head {
+    position: relative;
+    flex-shrink: 0;
+    padding: 18px 56px 14px 18px;
+    background: #1d1d1d center / cover no-repeat;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.5);
+}
+
+.story-modal-head.has-bg {
+    padding-top: 90px;
+}
+
+.story-modal-title {
+    margin: 0;
+    color: #d4af37;
+    font-size: 1.2rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-shadow: 0 0 8px #000;
+}
+
+.story-modal-desc {
+    margin: 6px 0 0;
+    color: #e6e6e6;
+    font-size: 0.88rem;
+    line-height: 1.4;
+    text-shadow: 0 1px 3px #000;
+}
+
+.story-modal-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 36px;
+    height: 36px;
+    background: rgba(0, 0, 0, 0.7);
+    color: #fff;
+    border: 1px solid #d4af37;
+    border-radius: 50%;
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.story-modal-close:hover,
+.story-modal-close:focus-visible {
+    background: #d4af37;
+    color: #000;
+    outline: none;
+}
+
+.story-modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 14px 18px 20px;
+    text-align: left;
+}
+
+.story-line {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid #2c2c2c;
+    border-radius: 8px;
+}
+
+.story-line-name {
+    display: block;
+    margin: 0 0 4px;
+    color: #d4af37;
+    font-weight: bold;
+    font-size: 0.85rem;
+}
+
+.story-line p {
+    margin: 0;
+    color: #eee;
+    line-height: 1.5;
+}
+
+.story-line p + p {
+    margin-top: 6px;
+}
+
+.story-line.is-narration {
+    background: none;
+    border-style: dashed;
+}
+
+.story-line.is-narration p {
+    color: #bbb;
+    font-style: italic;
+    text-align: center;
+}
+
 /* Nasconde hamburger su desktop */
 .hamburger {
     display: none;
@@ -182,6 +852,71 @@ body {
 
     .story-content {
         padding: 30px 16px;
+    }
+
+    /* sul telefono i capitoli stanno uno sotto l'altro (i nomi lunghi non si spezzano) */
+    .story-chapters {
+        grid-template-columns: 1fr;
+        gap: 8px;
+        margin-bottom: 20px;
+    }
+
+    .story-tab {
+        flex-direction: row;
+        gap: 10px;
+        min-height: 50px;
+        padding: 10px 14px;
+    }
+
+    .story-tab-num {
+        font-size: 0.7rem;
+        letter-spacing: 1px;
+    }
+
+    .story-tab-name {
+        font-size: 0.95rem;
+    }
+
+    .story-chapter {
+        padding: 20px 12px;
+    }
+
+    .story-lands {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .story-land {
+        min-height: 150px;
+    }
+
+    .story-land-head {
+        padding-top: 50px;
+    }
+
+    .story-dungeon-thumb {
+        width: 56px;
+        height: 38px;
+    }
+
+    .story-mission {
+        padding: 10px;
+    }
+
+    .story-modal {
+        padding: 0;
+        align-items: stretch;
+    }
+
+    .story-modal-box {
+        max-height: none;
+        height: 100%;
+        border-radius: 0;
+        border: none;
+    }
+
+    .story-modal-head.has-bg {
+        padding-top: 70px;
     }
 
     /* MENU HAMBURGER */
@@ -254,7 +989,24 @@ body {
 @media (prefers-reduced-motion: reduce) {
 
     .main-nav,
-    .hamburger span {
+    .hamburger span,
+    .story-tab {
         transition: none;
+    }
+
+    .story-chapter {
+        animation: none;
+    }
+
+    .story-land,
+    .story-back,
+    .story-scene-btn,
+    .story-dungeon-arrow {
+        transition: none;
+    }
+
+    .story-land:hover,
+    .story-land:focus-visible {
+        transform: none;
     }
 }
