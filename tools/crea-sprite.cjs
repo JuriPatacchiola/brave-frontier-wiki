@@ -35,7 +35,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const VERSION = 2;
+const VERSION = 3;
 // regola dei pezzi girati (specchio e verso della rotazione): le unità fatte con una regola
 // diversa e con pezzi girati si rifanno da sole
 const ROT_RULE = 2;
@@ -43,7 +43,7 @@ const usesRotation = data => Array.isArray(data.frames) && data.frames.some(part
 const SITE = path.resolve(__dirname, '..');
 const SOURCE = path.resolve(process.argv[2] || 'D:\\Animaction Files');
 const OUT = path.join(SITE, 'sprite');
-const ADD_DARK = 8;      // pezzi "che si sommano" (luci): i pixel più scuri di così non si vedono
+const ADD_DARK = 0;      // pezzi "che si sommano" (luci): conta ogni pixel che non è nero del tutto
 const SOLID_ALPHA = 128; // per la sagoma del personaggio fermo: solo i pixel pieni
 const MAX_DEPTH = 8;     // fin quante sottocartelle si cerca
 
@@ -287,31 +287,39 @@ function packRects(list, pad) {
 
 /* ---------- file cgg / cgs ---------- */
 // righe di numeri; vanno bene la virgola, il punto e virgola (Excel in italiano) e il tab
-function readCsv(file) {
+// righe del file, valore per valore, lette come le legge l'animator
+function readLines(file) {
     if (!file) return null;
     return file.read().toString('utf8').replace(/^\uFEFF/, '').split(/\r?\n/)
-        .map(l => l.trim().replace(/[,;\t ]+$/, ''))
-        .filter(Boolean)
-        .map(l => l.split(/\s*[,;\t]\s*/).map(Number));
+        .filter(l => l.trim())
+        .map(l => l.split(/[,;\t]/).map(v => v.trim()));
 }
-// una riga del cgg: ancora, numero di pezzi, poi per ogni pezzo
+// una riga del cgg: numero, numero di pezzi, poi per ogni pezzo
 // x, y, specchio, fusione, opacità, rotazione, sx, sy, w, h, pagina
+// (i valori vuoti si saltano; le righe con meno di 2 valori non contano, come nell'animator)
 function readCgg(file) {
-    const rows = readCsv(file);
+    const rows = readLines(file);
     if (!rows) return null;
-    return rows.map(v => {
+    return rows.map(r => r.filter(v => v !== '').map(Number)).filter(v => v.length >= 2).map(v => {
         const n = v[1] || 0, parts = [];
         for (let k = 0; k < n; k++) {
             const p = v.slice(2 + k * 11, 2 + (k + 1) * 11);
-            if (p.length === 11 && p.every(Number.isFinite)) parts.push(p);
+            if (p.length === 11) parts.push(p.map(x => (Number.isFinite(x) ? x : 0)));
         }
         return parts;
     });
 }
 // una riga del cgs: fotogramma, spostamento x, spostamento y, durata (in sessantesimi di secondo)
+// come nell'animator: un valore che manca vale 0 (la durata 1); un fotogramma che il cgg non ha
+// resta un passo vuoto, con la sua durata
 function readCgs(file) {
-    const rows = readCsv(file);
-    return rows ? rows.map(r => r.slice(0, 4)).filter(r => r.length === 4 && r.every(Number.isFinite) && r[0] >= 0) : null;
+    const rows = readLines(file);
+    if (!rows) return null;
+    return rows.map(r => {
+        const n = r.map(Number);
+        const val = (i, d) => (r[i] !== undefined && Number.isFinite(n[i]) ? n[i] : d);
+        return [val(0, 0), val(1, 0), val(2, 0), val(3, 1)];
+    });
 }
 
 /* ---------- misure ---------- */
@@ -561,22 +569,18 @@ function buildUnit(id, files) {
     if (!cgg || !cgg.length || !files.png) return { skip: 'mancano dei file' };
     // senza idle: si usa il primo fotogramma dell'attacco, fermo
     if (!seq.idle.length) seq.idle = [[seq.atk.length ? seq.atk[0][0] : 0, 0, 0, 60]];
-    // fotogrammi usati, nell'ordine in cui compaiono
+    // idle senza nessun fotogramma del cgg (l'unità non si vedrebbe mai): primo fotogramma dell'attacco, fermo
+    if (!seq.idle.some(s => cgg[s[0]] && cgg[s[0]].length)) {
+        const f = seq.atk.find(s => cgg[s[0]] && cgg[s[0]].length);
+        const f0 = f ? f[0] : cgg.findIndex(parts => parts.length);
+        if (f0 < 0) return { skip: 'fotogrammi vuoti' };
+        seq.idle = [[f0, 0, 0, 60]];
+    }
+    // una mossa che non ha nemmeno un fotogramma del cgg non si mostra (come se il cgs non ci fosse)
+    ['atk', 'move'].forEach(k => { if (!seq[k].some(s => cgg[s[0]] && cgg[s[0]].length)) seq[k] = []; });
+    // fotogrammi usati, nell'ordine in cui compaiono (uno che il cgg non ha resta vuoto)
     const used = [];
     ['idle', 'atk', 'move'].forEach(k => seq[k].forEach(s => { if (!used.includes(s[0])) used.push(s[0]); }));
-    const missing = used.filter(f => !cgg[f]);
-    if (missing.length) {
-        // un cgs che usa fotogrammi che il cgg non ha: si tolgono quei passi
-        ['idle', 'atk', 'move'].forEach(k => { seq[k] = seq[k].filter(s => cgg[s[0]]); });
-        // idle tutto fuori dal cgg: si usa il primo fotogramma che c'è
-        if (!seq.idle.length) {
-            const f = seq.atk.length ? seq.atk[0][0] : cgg.findIndex(parts => parts.length);
-            if (f < 0) return { skip: "i cgs usano fotogrammi che nel cgg non ci sono" };
-            seq.idle = [[f, 0, 0, 60]];
-            if (!used.includes(f)) used.push(f);
-        }
-        used.splice(0, used.length, ...used.filter(f => cgg[f]));
-    }
     const pngBuf = files.png.read();
     let sheet;
     try {
@@ -596,9 +600,11 @@ function buildUnit(id, files) {
     };
     let otherPages = 0, outside = 0;
     const index = new Map(used.map((f, i) => [f, i]));
-    const frames = used.map(f => cgg[f].filter(p => {
+    // tutti i pezzi del cgg, come sono scritti (anche quelli di un altro foglio, presi da questo
+    // come fa l'animator); si lasciano fuori solo quelli che non si vedrebbero comunque
+    const frames = used.map(f => (cgg[f] || []).filter(p => {
         if (p[8] <= 0 || p[9] <= 0 || p[4] <= 0) return false;
-        if (p[10]) { otherPages++; return false; }
+        if (p[10]) otherPages++;
         if (p[6] < 0 || p[7] < 0 || p[6] + p[8] > sheet.width || p[7] + p[9] > sheet.height) outside++;
         return !!rectOf(p, 1);
     }).map(p => p.slice(0, 10)));
@@ -783,7 +789,7 @@ function main() {
             problems.push(`${id} ${names.get(id) || ''}: NON FATTA, ${res.skip}`);
             return;
         }
-        if (res.otherPages) problems.push(`${id}: ${res.otherPages} pezzi su un altro foglio (non usati)`);
+        if (res.otherPages) problems.push(`${id}: ${res.otherPages} pezzi su un altro foglio (presi da questo foglio, come nell'animator)`);
         if (res.outside) problems.push(`${id}: ${res.outside} pezzi escono dal foglio`);
         if (res.missingPics) problems.push(`${id}: ${res.missingPics} immagini del .sam non trovate`);
         res.data.stamp = stamp;

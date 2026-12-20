@@ -36,7 +36,7 @@ const GameSprite = (() => {
     const ROOT = '../sprite/';
     const SCALE = 2;     // 1 pixel del gioco = 2 pixel (come i .webm e le .webp)
     const TICKS = 60;    // il gioco conta il tempo in sessantesimi di secondo
-    const ADD_DARK = 8;  // pezzi che si sommano (luci): i pixel più scuri di così non si vedono
+    const ADD_DARK = 0;  // pezzi che si sommano (luci): si toglie solo il nero del tutto (sommato non cambia niente)
     let indexPromise = null;
     let indexSet = null;
     const cache = new Map();   // id -> Promise<sprite | null>
