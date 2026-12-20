@@ -36,6 +36,10 @@ const path = require('path');
 const zlib = require('zlib');
 
 const VERSION = 2;
+// regola dei pezzi girati (specchio e verso della rotazione): le unità fatte con una regola
+// diversa e con pezzi girati si rifanno da sole
+const ROT_RULE = 2;
+const usesRotation = data => Array.isArray(data.frames) && data.frames.some(parts => parts.some(p => p[5]));
 const SITE = path.resolve(__dirname, '..');
 const SOURCE = path.resolve(process.argv[2] || 'D:\\Animaction Files');
 const OUT = path.join(SITE, 'sprite');
@@ -338,14 +342,16 @@ function tightRect(sheet, sx, sy, w, h, add, minAlpha) {
 }
 
 // angoli del rettangolo visibile di un pezzo, girato e specchiato come nel gioco, aggiunti al riquadro
+// (come nelle pagine: prima la rotazione al contrario, poi lo specchio)
 function growBox(box, part, rect, dx, dy) {
     const [x, y, mirror, , , rotation, , , w, h] = part;
     const cx = x + dx + w / 2, cy = y + dy + h / 2;
     const a = (rotation || 0) * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a);
-    const xs = [rect[0] - w / 2, rect[2] - w / 2].map(v => (mirror & 1 ? -v : v));
-    const ys = [rect[1] - h / 2, rect[3] - h / 2].map(v => (mirror & 2 ? -v : v));
+    const xs = [rect[0] - w / 2, rect[2] - w / 2];
+    const ys = [rect[1] - h / 2, rect[3] - h / 2];
     xs.forEach(px => ys.forEach(py => {
-        const X = cx + px * cos - py * sin, Y = cy + px * sin + py * cos;
+        const rx = px * cos + py * sin, ry = py * cos - px * sin;
+        const X = cx + (mirror & 1 ? -rx : rx), Y = cy + (mirror & 2 ? -ry : ry);
         if (X < box[0]) box[0] = X;
         if (Y < box[1]) box[1] = Y;
         if (X > box[2]) box[2] = X;
@@ -762,7 +768,7 @@ function main() {
         // già fatta e niente è cambiato: non si rilegge
         try {
             const old = JSON.parse(fs.readFileSync(jsonFile, 'utf8'));
-            if (old.stamp === stamp && fs.existsSync(pngFile) && (files.from === 'sam' || fs.statSync(pngFile).size === files.png.size)) {
+            if (old.stamp === stamp && (old.rot === ROT_RULE || !usesRotation(old)) && fs.existsSync(pngFile) && (files.from === 'sam' || fs.statSync(pngFile).size === files.png.size)) {
                 done.push(id);
                 counted();
                 same++;
@@ -781,6 +787,7 @@ function main() {
         if (res.outside) problems.push(`${id}: ${res.outside} pezzi escono dal foglio`);
         if (res.missingPics) problems.push(`${id}: ${res.missingPics} immagini del .sam non trovate`);
         res.data.stamp = stamp;
+        if (usesRotation(res.data)) res.data.rot = ROT_RULE;
         const text = JSON.stringify(res.data);
         const png = res.png;
         if (!fs.existsSync(pngFile) || !fs.readFileSync(pngFile).equals(png)) fs.writeFileSync(pngFile, png);

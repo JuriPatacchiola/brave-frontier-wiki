@@ -328,8 +328,9 @@ const GameSprite = (() => {
             ctx.globalAlpha = p.alpha;
             ctx.globalCompositeOperation = p.add ? 'lighter' : 'source-over';
             ctx.setTransform(scale, 0, 0, scale, ox + (p.x + step.dx + p.w / 2) * scale, oy + (p.y + step.dy + p.h / 2) * scale);
-            if (p.rot) ctx.rotate(p.rot);
+            // prima lo specchio, poi la rotazione al contrario (come nel gioco e nell'animator)
             if (p.mirror) ctx.scale(p.mirror & 1 ? -1 : 1, p.mirror & 2 ? -1 : 1);
+            if (p.rot) ctx.rotate(-p.rot);
             ctx.drawImage(src, p.sx, p.sy, p.cw, p.ch, -p.w / 2 + p.ox, -p.h / 2 + p.oy, p.cw, p.ch);
         }
         ctx.setTransform(1, 0, 0, 1, 0, 0);
