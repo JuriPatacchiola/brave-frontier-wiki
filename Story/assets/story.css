@@ -159,66 +159,65 @@ body {
     text-shadow: 0 0 10px rgba(212, 175, 55, 0.5);
 }
 
-/* --- CAPITOLI (Grand Gaia, Ishgria, Casa dell'evocatore) --- */
+/* --- CAPITOLI (Grand Gaia, Ishgria, Casa dell'evocatore) ---
+   I pulsanti sono le immagini del gioco (img/Map): quello scelto è acceso e brilla,
+   gli altri sono più scuri finché non ci passi sopra. */
 .story-chapters {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-    margin: 0 0 26px;
+    gap: 10px;
+    margin: 0 0 22px;
 }
 
 .story-tab {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: 84px;
-    padding: 14px 10px;
-    background: rgba(30, 30, 30, 0.85);
-    color: #fff;
-    border: 1px solid #444;
-    border-radius: 8px;
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    background: none;
+    border: none;
     cursor: pointer;
-    font-family: inherit;
-    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
 }
 
-.story-tab-num {
-    flex-shrink: 0;
-    white-space: nowrap;
-    font-size: 0.75rem;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: #d4af37;
+.story-tab-img {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: brightness(0.55) saturate(0.65);
+    transform: scale(0.94);
+    transition: filter 0.2s ease, transform 0.2s ease;
 }
 
-.story-tab-name {
-    overflow-wrap: normal;
-    font-size: clamp(0.95rem, 2.2vw, 1.25rem);
-    font-weight: bold;
-    line-height: 1.2;
-    text-transform: uppercase;
-    letter-spacing: 1px;
+.story-tab:hover .story-tab-img {
+    filter: brightness(0.85) saturate(0.9);
+    transform: scale(0.97);
 }
 
-.story-tab:hover,
+.story-tab.active .story-tab-img {
+    filter: brightness(1.05) drop-shadow(0 0 8px rgba(212, 175, 55, 0.75));
+    transform: scale(1);
+}
+
 .story-tab:focus-visible {
-    background: rgba(50, 50, 50, 0.9);
-    border-color: #d4af37;
-    box-shadow: 0 0 10px rgba(212, 175, 55, 0.45);
     outline: none;
 }
 
-.story-tab.active {
-    background: #d4af37;
-    border-color: #fff;
-    color: #000;
-    box-shadow: 0 0 12px rgba(212, 175, 55, 0.6), 0 0 28px rgba(212, 175, 55, 0.35);
+.story-tab:focus-visible .story-tab-img {
+    filter: brightness(1) drop-shadow(0 0 6px #fff);
 }
 
-.story-tab.active .story-tab-num {
-    color: #3a2c00;
+/* il nome del capitolo resta scritto per chi usa un lettore di schermo (e per le traduzioni) */
+.story-tab-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
 }
 
 /* il capitolo scelto */
@@ -355,6 +354,22 @@ body {
 
 .story-stat b {
     color: #fff;
+}
+
+/* nome del boss finale sulla scheda della regione */
+.story-land-boss {
+    font-size: 0.8rem;
+    line-height: 1.3;
+    color: #f3e3a8;
+    text-shadow: 0 1px 3px #000;
+}
+
+.story-land-boss-label {
+    margin-right: 4px;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #d4af37;
 }
 
 /* --- UNA REGIONE --- */
@@ -622,15 +637,26 @@ a.story-icon:focus-visible {
     padding-left: 9px;
 }
 
-.story-gem-icon {
+/* gemma: l'immagine img/gem/gem.png è grande (con i bagliori intorno),
+   qui si vede solo la gemma al centro, grande come le altre icone */
+.story-gem-pic {
+    position: relative;
     flex-shrink: 0;
-    width: 22px;
-    height: 22px;
-    margin: 5px;
-    background: linear-gradient(135deg, #b5f3ff 0%, #39b6ff 45%, #b04bff 100%);
-    transform: rotate(45deg) scale(0.75);
-    border: 1px solid #fff;
-    border-radius: 3px;
+    width: 32px;
+    height: 32px;
+    overflow: hidden;
+    border-radius: 4px;
+}
+
+.story-icon .story-gem-pic img {
+    position: absolute;
+    left: -51px;
+    top: -25px;
+    width: 136px;
+    height: auto;
+    max-width: none;
+    object-fit: fill;
+    border-radius: 0;
 }
 
 .story-dungeon-drops {
@@ -697,6 +723,326 @@ a.story-icon:focus-visible {
     font-size: 0.75rem;
     color: #888;
     text-align: center;
+}
+
+/* --- BOSS DELLA REGIONE (dei, demoni...) --- */
+.story-bosses {
+    margin: 0 0 8px;
+}
+
+.story-bosses h4 {
+    margin: 22px 0 10px;
+    color: #d4af37;
+    font-size: 1.1rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.35);
+    padding-bottom: 6px;
+}
+
+.story-bosses-sub {
+    margin: 18px 0 10px;
+    color: #d4af37;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.story-boss-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 12px;
+}
+
+.story-boss-list.is-final {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.story-boss {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 14px 12px 12px;
+    background: radial-gradient(ellipse at 50% 32%, rgba(255, 255, 255, 0.07), transparent 62%), rgba(14, 14, 14, 0.92);
+    border: 1px solid #3a3a3a;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.story-boss.is-final {
+    border-color: rgba(212, 175, 55, 0.75);
+    box-shadow: 0 0 14px rgba(212, 175, 55, 0.22);
+    background: radial-gradient(ellipse at 50% 38%, rgba(212, 175, 55, 0.18), transparent 64%), rgba(14, 14, 14, 0.94);
+}
+
+.story-boss-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 1;
+    padding: 3px 9px;
+    background: #d4af37;
+    color: #151515;
+    border-radius: 10px;
+    font-size: 0.66rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.story-boss.is-extra .story-boss-badge {
+    background: #2e2346;
+    color: #e2d3ff;
+    border: 1px solid #7a5cc0;
+}
+
+/* il disegno del boss (canvas animato dai file del gioco) */
+.story-mon-wrap {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 100%;
+    min-height: 150px;
+    padding-top: 22px;
+}
+
+.story-boss.is-final .story-mon-wrap {
+    min-height: 245px;
+}
+
+.story-mon {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+.story-mon-missing {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 130px;
+    height: 130px;
+    padding: 12px;
+    border: 1px dashed #555;
+    border-radius: 50%;
+    color: #8a8a8a;
+    font-size: 0.78rem;
+    line-height: 1.3;
+}
+
+.story-boss-forms {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+}
+
+.story-boss-form {
+    padding: 4px 10px;
+    background: #242424;
+    color: #ddd;
+    border: 1px solid #444;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.75rem;
+    transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.story-boss-form:hover,
+.story-boss-form:focus-visible,
+.story-boss-form.active {
+    border-color: #d4af37;
+    color: #f0d47a;
+    outline: none;
+}
+
+.story-boss-info {
+    width: 100%;
+}
+
+.story-boss-info h5 {
+    margin: 0 0 6px;
+    color: #f0d47a;
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+}
+
+.story-boss.is-final .story-boss-info h5 {
+    font-size: 1.2rem;
+}
+
+.story-boss-tags {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: 0 0 8px;
+}
+
+/* elementi (stessi colori dei filtri delle unità) */
+.story-el {
+    padding: 3px 9px;
+    border: 1px solid #555;
+    border-radius: 12px;
+    font-size: 0.74rem;
+    font-weight: bold;
+    color: #eee;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.story-el-fire { color: #ffa08c; border-color: rgba(255, 80, 50, 0.75); background: rgba(255, 80, 50, 0.14); }
+.story-el-water { color: #96cdff; border-color: rgba(60, 160, 255, 0.75); background: rgba(60, 160, 255, 0.14); }
+.story-el-earth { color: #a6e6a4; border-color: rgba(80, 200, 90, 0.75); background: rgba(80, 200, 90, 0.14); }
+.story-el-thunder { color: #ffe27e; border-color: rgba(255, 210, 60, 0.75); background: rgba(255, 210, 60, 0.14); }
+.story-el-light { color: #fff7cf; border-color: rgba(255, 245, 190, 0.8); background: rgba(255, 245, 190, 0.12); }
+.story-el-dark { color: #d6b1ff; border-color: rgba(170, 90, 255, 0.75); background: rgba(170, 90, 255, 0.14); }
+
+.story-boss-where {
+    margin: 0;
+    color: #ccc;
+    font-size: 0.82rem;
+    line-height: 1.4;
+}
+
+.story-boss-where-label {
+    margin-right: 4px;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #d4af37;
+}
+
+.story-boss-go {
+    padding: 0;
+    background: none;
+    border: none;
+    color: #f0d47a;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+.story-boss-go:hover,
+.story-boss-go:focus-visible {
+    color: #fff;
+    outline: none;
+}
+
+.story-boss-mission {
+    display: block;
+    color: #9a9a9a;
+    font-size: 0.78rem;
+}
+
+.story-boss-unit {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 5px 12px;
+    border: 1px solid rgba(212, 175, 55, 0.55);
+    border-radius: 6px;
+    color: #d4af37;
+    font-size: 0.8rem;
+    text-decoration: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.story-boss-unit:hover,
+.story-boss-unit:focus-visible {
+    border-color: #d4af37;
+    box-shadow: 0 0 8px rgba(212, 175, 55, 0.45);
+    outline: none;
+}
+
+/* boss nelle missioni: piccolo disegno animato accanto al nome */
+.story-mon-icon {
+    padding-left: 5px;
+}
+
+.story-mon-icon .story-mon {
+    flex-shrink: 0;
+}
+
+/* --- SCHEDA DI UN'UNITÀ SOPRA LA STORIA ---
+   (la pagina delle unità dentro un iframe: si vede solo la sua scheda) */
+.story-unit-box {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+}
+
+.story-unit-box[hidden] {
+    display: none;
+}
+
+body.story-unit-open {
+    overflow: hidden;
+}
+
+.story-unit-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: transparent;
+}
+
+.story-unit-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: rgba(0, 0, 0, 0.85);
+    color: #d4af37;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+.story-unit-box.is-ready .story-unit-loading {
+    display: none;
+}
+
+.story-unit-spinner {
+    width: 26px;
+    height: 26px;
+    border: 3px solid rgba(212, 175, 55, 0.25);
+    border-top-color: #d4af37;
+    border-radius: 50%;
+    animation: story-unit-spin 0.8s linear infinite;
+}
+
+@keyframes story-unit-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.story-unit-cancel {
+    position: absolute;
+    top: 14px;
+    right: 18px;
+    width: 40px;
+    height: 40px;
+    background: none;
+    border: none;
+    color: #d4af37;
+    font-size: 2rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.story-unit-cancel:hover,
+.story-unit-cancel:focus-visible {
+    color: #fff;
+    outline: none;
 }
 
 /* --- SCENA (finestra con i dialoghi) --- */
@@ -854,27 +1200,16 @@ body.story-modal-open {
         padding: 30px 16px;
     }
 
-    /* sul telefono i capitoli stanno uno sotto l'altro (i nomi lunghi non si spezzano) */
+    /* sul telefono i capitoli stanno uno sotto l'altro, abbastanza grandi da leggere il nome */
     .story-chapters {
         grid-template-columns: 1fr;
-        gap: 8px;
-        margin-bottom: 20px;
+        justify-items: center;
+        gap: 0;
+        margin-bottom: 16px;
     }
 
     .story-tab {
-        flex-direction: row;
-        gap: 10px;
-        min-height: 50px;
-        padding: 10px 14px;
-    }
-
-    .story-tab-num {
-        font-size: 0.7rem;
-        letter-spacing: 1px;
-    }
-
-    .story-tab-name {
-        font-size: 0.95rem;
+        max-width: 270px;
     }
 
     .story-chapter {
@@ -892,6 +1227,15 @@ body.story-modal-open {
 
     .story-land-head {
         padding-top: 50px;
+    }
+
+    .story-boss-list,
+    .story-boss-list.is-final {
+        grid-template-columns: 1fr;
+    }
+
+    .story-boss.is-final .story-mon-wrap {
+        min-height: 200px;
     }
 
     .story-dungeon-thumb {
@@ -990,7 +1334,7 @@ body.story-modal-open {
 
     .main-nav,
     .hamburger span,
-    .story-tab {
+    .story-tab-img {
         transition: none;
     }
 
@@ -1001,12 +1345,18 @@ body.story-modal-open {
     .story-land,
     .story-back,
     .story-scene-btn,
-    .story-dungeon-arrow {
+    .story-dungeon-arrow,
+    .story-boss-form,
+    .story-boss-unit {
         transition: none;
     }
 
     .story-land:hover,
     .story-land:focus-visible {
         transform: none;
+    }
+
+    .story-unit-spinner {
+        animation-duration: 2.4s;
     }
 }

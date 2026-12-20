@@ -15,7 +15,10 @@
      ],
      "dungeons": 24,
      "missions": 107,
-     "scenes": 28
+     "scenes": 28,
+     "finalBoss": [
+      "Creator Maxwell"
+     ]
     },
     {
      "id": 2,
@@ -27,7 +30,10 @@
      ],
      "dungeons": 8,
      "missions": 43,
-     "scenes": 11
+     "scenes": 11,
+     "finalBoss": [
+      "Grantos"
+     ]
     },
     {
      "id": 3,
@@ -41,7 +47,10 @@
      ],
      "dungeons": 22,
      "missions": 112,
-     "scenes": 29
+     "scenes": 29,
+     "finalBoss": [
+      "Cardes the Malevolent"
+     ]
     },
     {
      "id": 4,
@@ -53,7 +62,10 @@
      ],
      "dungeons": 9,
      "missions": 48,
-     "scenes": 13
+     "scenes": 13,
+     "finalBoss": [
+      "Defense System"
+     ]
     },
     {
      "id": 5,
@@ -67,7 +79,10 @@
      ],
      "dungeons": 22,
      "missions": 114,
-     "scenes": 29
+     "scenes": 29,
+     "finalBoss": [
+      "Divine Emperor Zevalhua"
+     ]
     },
     {
      "id": 6,
@@ -81,7 +96,10 @@
      ],
      "dungeons": 22,
      "missions": 114,
-     "scenes": 29
+     "scenes": 29,
+     "finalBoss": [
+      "Beast God Afla Dilith"
+     ]
     },
     {
      "id": 7,
@@ -93,7 +111,11 @@
      ],
      "dungeons": 9,
      "missions": 49,
-     "scenes": 13
+     "scenes": 13,
+     "finalBoss": [
+      "Eriole",
+      "Tesla"
+     ]
     },
     {
      "id": 8,
@@ -105,7 +127,12 @@
      ],
      "dungeons": 9,
      "missions": 49,
-     "scenes": 14
+     "scenes": 14,
+     "finalBoss": [
+      "God Lucius",
+      "Multifarious Lucius",
+      "Amorphous Lucius"
+     ]
     }
    ]
   },
@@ -122,7 +149,10 @@
      ],
      "dungeons": 9,
      "missions": 43,
-     "scenes": 13
+     "scenes": 13,
+     "finalBoss": [
+      "War Demon Shusui"
+     ]
     },
     {
      "id": 12,
@@ -134,7 +164,10 @@
      ],
      "dungeons": 8,
      "missions": 37,
-     "scenes": 13
+     "scenes": 13,
+     "finalBoss": [
+      "Guile Demon Mora"
+     ]
     },
     {
      "id": 13,
@@ -146,7 +179,10 @@
      ],
      "dungeons": 8,
      "missions": 37,
-     "scenes": 13
+     "scenes": 13,
+     "finalBoss": [
+      "Tech Armor Beiorg"
+     ]
     },
     {
      "id": 14,
@@ -158,7 +194,10 @@
      ],
      "dungeons": 8,
      "missions": 37,
-     "scenes": 13
+     "scenes": 13,
+     "finalBoss": [
+      "Decay Demon Melord"
+     ]
     },
     {
      "id": 15,
@@ -170,7 +209,10 @@
      ],
      "dungeons": 8,
      "missions": 37,
-     "scenes": 12
+     "scenes": 12,
+     "finalBoss": [
+      "Nature Demon Mordlim"
+     ]
     },
     {
      "id": 16,
@@ -182,7 +224,10 @@
      ],
      "dungeons": 8,
      "missions": 39,
-     "scenes": 13
+     "scenes": 13,
+     "finalBoss": [
+      "Calamity Demon Amu Yunos"
+     ]
     },
     {
      "id": 17,
@@ -194,7 +239,10 @@
      ],
      "dungeons": 8,
      "missions": 38,
-     "scenes": 15
+     "scenes": 15,
+     "finalBoss": [
+      "Dragon Demon Barion"
+     ]
     },
     {
      "id": 18,
@@ -206,7 +254,10 @@
      ],
      "dungeons": 8,
      "missions": 39,
-     "scenes": 17
+     "scenes": 17,
+     "finalBoss": [
+      "Supreme Goddess Mora"
+     ]
     },
     {
      "id": 19,
@@ -218,7 +269,10 @@
      ],
      "dungeons": 8,
      "missions": 36,
-     "scenes": 18
+     "scenes": 18,
+     "finalBoss": [
+      "Holy Emperor Karna Masta"
+     ]
     },
     {
      "id": 20,
@@ -230,7 +284,10 @@
      ],
      "dungeons": 5,
      "missions": 10,
-     "scenes": 12
+     "scenes": 12,
+     "finalBoss": [
+      "Holy Emperor Karna Masta"
+     ]
     }
    ]
   },
@@ -247,7 +304,10 @@
      ],
      "dungeons": 8,
      "missions": 29,
-     "scenes": 17
+     "scenes": 17,
+     "finalBoss": [
+      "Divine Machine"
+     ]
     },
     {
      "id": 101,
@@ -259,7 +319,10 @@
      ],
      "dungeons": 10,
      "missions": 34,
-     "scenes": 19
+     "scenes": 19,
+     "finalBoss": [
+      "Divine Wolf"
+     ]
     },
     {
      "id": 102,
@@ -271,7 +334,10 @@
      ],
      "dungeons": 10,
      "missions": 33,
-     "scenes": 23
+     "scenes": 23,
+     "finalBoss": [
+      "Divine Phoenix"
+     ]
     },
     {
      "id": 103,
@@ -283,7 +349,10 @@
      ],
      "dungeons": 8,
      "missions": 30,
-     "scenes": 20
+     "scenes": 20,
+     "finalBoss": [
+      "Enchanted Armor Barvars"
+     ]
     },
     {
      "id": 104,
@@ -295,7 +364,10 @@
      ],
      "dungeons": 10,
      "missions": 37,
-     "scenes": 21
+     "scenes": 21,
+     "finalBoss": [
+      "Alza Masta"
+     ]
     },
     {
      "id": 105,
@@ -307,7 +379,10 @@
      ],
      "dungeons": 6,
      "missions": 21,
-     "scenes": 10
+     "scenes": 10,
+     "finalBoss": [
+      "Destroyer Gazarva"
+     ]
     }
    ]
   }

@@ -1,5 +1,14 @@
 let allUnits = [];
 let currentFilteredUnits = [];
+
+// Pagina aperta dentro un'altra pagina del sito (es. la Storia) con ?embed=1:
+// si vede solo la scheda dell'unità, la cronologia del browser non si tocca e
+// chiudendo la scheda si avvisa la pagina che la contiene (vedi in fondo al file)
+const EMBED = new URLSearchParams(window.location.search).get('embed') === '1' && window.parent !== window;
+function embedSend(msg) {
+    if (!EMBED) return;
+    try { window.parent.postMessage(Object.assign({ bfUnit: 1 }, msg), '*'); } catch (err) { /* ignora */ }
+}
 let activeElement = null;
 let currentUnitOpen = null;
 let isFullArtOpen = false;
@@ -1714,9 +1723,10 @@ async function startApp() {
         // Apertura diretta da URL (?unit=nome&id=realId): non aggiunge una nuova voce alla cronologia
         const found = getUnitFromUrl();
         if (found) {
-            window.history.replaceState({ unitId: String(found.realId) }, '', window.location.href);
+            if (!EMBED) window.history.replaceState({ unitId: String(found.realId) }, '', window.location.href);
             openModal(found, { pushHistory: false });
         }
+        embedSend({ type: 'loaded' });
     } catch (err) {
         console.error("Errore nel caricamento dati:", err);
     }
@@ -2002,7 +2012,7 @@ function getUnitFromUrl() {
 
 // Tasto "indietro"/"avanti" del browser: riapre l'unità della voce di cronologia o chiude la modale
 window.addEventListener('popstate', (event) => {
-    if (allUnits.length === 0) return;
+    if (EMBED || allUnits.length === 0) return;
     const unit = findUnitByRealId(event.state && event.state.unitId) || getUnitFromUrl();
     if (unit) {
         openModal(unit, { pushHistory: false });
@@ -2012,7 +2022,7 @@ window.addEventListener('popstate', (event) => {
 });
 
 function openModal(u, options = {}) {
-    const pushHistory = options.pushHistory !== false;
+    const pushHistory = options.pushHistory !== false && !EMBED;
     closeFullArtModal();
 
     currentUnitOpen = u;
@@ -2075,6 +2085,7 @@ function openModal(u, options = {}) {
     const modalEl = document.getElementById('unitModal');
     if (modalEl) modalEl.style.display = 'block';
     document.body.classList.add('modal-open');
+    embedSend({ type: 'ready', id: String(u.realId) });
 
     setTimeout(() => {
         showMotion('default');
@@ -6296,7 +6307,7 @@ function toggleImg() {
 
 function closeModal(options = {}) {
     // Se chiamata dall'onclick della X arriva un evento, non un oggetto opzioni
-    const pushHistory = !(options && options.pushHistory === false);
+    const pushHistory = !EMBED && !(options && options.pushHistory === false);
     closeFullArtModal();
     closeAnimViewer();   // se è aperta la finestra "Guarda in grande", il riquadro torna nella scheda
 
@@ -6319,6 +6330,7 @@ function closeModal(options = {}) {
 
     currentUnitOpen = null;
     if (pushHistory) window.history.pushState({}, '', window.location.pathname);
+    if (!(options && options.quiet)) embedSend({ type: 'close' });
 }
 
 function changeType(type) {
@@ -6480,3 +6492,31 @@ startApp();
         v.setAttribute('controlslist', 'nodownload');
     });
 })();
+
+/* ==========================================================================
+   SCHEDA APERTA DENTRO UN'ALTRA PAGINA (?embed=1, es. dalla Storia)
+   La pagina che la contiene manda { bfUnit: 1, type: 'open', id } per aprire
+   un'unità e { type: 'hide' } per chiuderla; questa risponde con 'loaded'
+   (dati pronti), 'ready' (scheda aperta), 'close' (scheda chiusa qui dentro)
+   e 'missing' (unità non trovata).
+   ========================================================================== */
+if (EMBED) {
+    window.addEventListener('message', (e) => {
+        if (e.source !== window.parent || !e.data || !e.data.bfUnit) return;
+        if (e.data.type === 'open') {
+            const u = findUnitByRealId(e.data.id);
+            if (u) openModal(u, { pushHistory: false });
+            else embedSend({ type: 'missing', id: String(e.data.id) });
+        } else if (e.data.type === 'hide') {
+            const modal = document.getElementById('unitModal');
+            if (modal && modal.style.display === 'block') closeModal({ pushHistory: false, quiet: true });
+        }
+    });
+    // Esc chiude la scheda (se sono aperte la Full Art o la finestra grande, prima quelle)
+    window.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || animViewSize) return;
+        if (document.getElementById('fullArtModal')?.classList.contains('is-open')) return;
+        const modal = document.getElementById('unitModal');
+        if (modal && modal.style.display === 'block') closeModal();
+    }, true);
+}

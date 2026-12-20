@@ -3717,3 +3717,19 @@ button.op-mat:hover {
 .unit_box_top.is-viewer.is-fitting .unit_gif {
     opacity: 0;
 }
+
+/* ==========================================================================
+   SCHEDA APERTA DENTRO UN'ALTRA PAGINA (es. la Storia, ?embed=1)
+   Si vede solo la scheda dell'unità; dietro resta la pagina che la contiene.
+   ========================================================================== */
+html.bf-embed,
+html.bf-embed body {
+    background: transparent !important;
+}
+
+html.bf-embed .main-header,
+html.bf-embed .sticky-header,
+html.bf-embed #gridContainer,
+html.bf-embed .lang-welcome {
+    display: none !important;
+}

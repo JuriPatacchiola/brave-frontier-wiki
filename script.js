@@ -100,7 +100,15 @@
         'story.from': ['da', 'from', 'de', 'de', '来自', '入手:'],
         'story.gems': ['Gemme', 'Gems', 'Gemas', 'Gemmes', '宝石', 'ジェム'],
         'story.close': ['Chiudi', 'Close', 'Cerrar', 'Fermer', '关闭', '閉じる'],
-        'story.source': ['Missioni, scene e ricompense dai file del gioco. Boss, catture e oggetti dal Brave Frontier Wiki (Fandom).', 'Missions, scenes and rewards from the game files. Bosses, captures and items from the Brave Frontier Wiki (Fandom).', 'Misiones, escenas y recompensas de los archivos del juego. Jefes, capturas y objetos de la Brave Frontier Wiki (Fandom).', "Missions, scènes et récompenses issues des fichiers du jeu. Boss, captures et objets du Brave Frontier Wiki (Fandom).", '任务、剧情和奖励来自游戏文件。首领、捕获和道具来自 Brave Frontier Wiki (Fandom)。', 'クエスト・シーン・報酬はゲームのファイルから。ボス・仲間・アイテムは Brave Frontier Wiki (Fandom) から。']
+        'story.source': ['Missioni, scene, ricompense e animazioni dei boss dai file del gioco. Boss, catture e oggetti dal Brave Frontier Wiki (Fandom).', 'Missions, scenes, rewards and boss animations from the game files. Bosses, captures and items from the Brave Frontier Wiki (Fandom).', 'Misiones, escenas, recompensas y animaciones de los jefes de los archivos del juego. Jefes, capturas y objetos de la Brave Frontier Wiki (Fandom).', "Missions, scènes, récompenses et animations des boss issues des fichiers du jeu. Boss, captures et objets du Brave Frontier Wiki (Fandom).", '任务、剧情、奖励和首领动画来自游戏文件。首领、捕获和道具来自 Brave Frontier Wiki (Fandom)。', 'クエスト・シーン・報酬・ボスのアニメーションはゲームのファイルから。ボス・仲間・アイテムは Brave Frontier Wiki (Fandom) から。'],
+        'story.bosses': ['Boss della regione', 'Region bosses', 'Jefes de la región', 'Boss de la région', '区域首领', '地方のボス'],
+        'story.finalBoss': ['Boss finale', 'Final boss', 'Jefe final', 'Boss final', '最终首领', '最終ボス'],
+        'story.otherBosses': ['Altri boss', 'Other bosses', 'Otros jefes', 'Autres boss', '其他首领', 'その他のボス'],
+        'story.extra': ['Sfida extra', 'Extra challenge', 'Desafío extra', 'Défi bonus', '额外挑战', 'エクストラ'],
+        'story.where': ['Dove', 'Where', 'Dónde', 'Où', '地点', '場所'],
+        'story.form': ['Forma {n}', 'Form {n}', 'Forma {n}', 'Forme {n}', '形态 {n}', '形態{n}'],
+        'story.noSprite': ['Immagine non disponibile', 'Image not available', 'Imagen no disponible', 'Image indisponible', '暂无图像', '画像なし'],
+        'story.asUnit': ["Vedi l'unità", 'See the unit', 'Ver la unidad', "Voir l'unité", '查看单位', 'ユニットを見る'],
     };
 
     const isSupported = (code) => LANGUAGES.some(l => l.code === code);

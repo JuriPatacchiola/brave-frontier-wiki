@@ -35,22 +35,23 @@
     <main class="story-content">
         <h2 data-i18n="nav.story">Storia</h2>
 
-        <!-- I tre capitoli: si vede un capitolo alla volta (il capitolo scelto resta nell'indirizzo, es. #ishgria) -->
+        <!-- I tre capitoli: si vede un capitolo alla volta (il capitolo scelto resta nell'indirizzo, es. #ishgria).
+             I pulsanti sono le immagini del gioco in img/Map; il testo nascosto serve a chi usa un lettore di schermo. -->
         <div class="story-chapters" role="tablist">
             <button class="story-tab active" type="button" role="tab" data-chapter="grand-gaia"
                 id="tab-grand-gaia" aria-controls="chapter-grand-gaia" aria-selected="true">
-                <span class="story-tab-num" data-i18n="story.ch1">Capitolo 1</span>
-                <span class="story-tab-name" data-i18n="story.grandGaia">Grand Gaia</span>
+                <img class="story-tab-img" src="../img/Map/areaselect_grandgaia_btn.png" alt="" width="460" height="170" decoding="async">
+                <span class="story-tab-text"><span data-i18n="story.ch1">Capitolo 1</span>: <span data-i18n="story.grandGaia">Grand Gaia</span></span>
             </button>
             <button class="story-tab" type="button" role="tab" data-chapter="ishgria"
                 id="tab-ishgria" aria-controls="chapter-ishgria" aria-selected="false" tabindex="-1">
-                <span class="story-tab-num" data-i18n="story.ch2">Capitolo 2</span>
-                <span class="story-tab-name" data-i18n="story.ishgria">Ishgria</span>
+                <img class="story-tab-img" src="../img/Map/areaselect_ishgria_btn.png" alt="" width="460" height="170" decoding="async">
+                <span class="story-tab-text"><span data-i18n="story.ch2">Capitolo 2</span>: <span data-i18n="story.ishgria">Ishgria</span></span>
             </button>
             <button class="story-tab" type="button" role="tab" data-chapter="casa-evocatore"
                 id="tab-casa-evocatore" aria-controls="chapter-casa-evocatore" aria-selected="false" tabindex="-1">
-                <span class="story-tab-num" data-i18n="story.ch3">Capitolo 3</span>
-                <span class="story-tab-name" data-i18n="story.summonerHome">Casa dell'evocatore</span>
+                <img class="story-tab-img" src="../img/Map/areaselect_house_evocator_btn.png" alt="" width="460" height="170" decoding="async">
+                <span class="story-tab-text"><span data-i18n="story.ch3">Capitolo 3</span>: <span data-i18n="story.summonerHome">Casa dell'evocatore</span></span>
             </button>
         </div>
 
