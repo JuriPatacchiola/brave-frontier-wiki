@@ -48,6 +48,7 @@
         // Filtri lista unità
         'filter.search': ['Cerca Unità (Nome o ID)...', 'Search Units (Name or ID)...', 'Buscar unidades (nombre o ID)...', 'Rechercher une unité (nom ou ID)...', '搜索单位（名称或ID）...', 'ユニット検索（名前またはID）...'],
         'filter.allRarities': ['Tutte le Rarità', 'All Rarities', 'Todas las rarezas', 'Toutes les raretés', '全部稀有度', '全レアリティ'],
+        'filter.allElements': ['Tutti gli elementi', 'All Elements', 'Todos los elementos', 'Tous les éléments', '全部属性', '全属性'],
         'element.fire': ['Fuoco', 'Fire', 'Fuego', 'Feu', '火', '火'],
         'element.water': ['Acqua', 'Water', 'Agua', 'Eau', '水', '水'],
         'element.earth': ['Terra', 'Earth', 'Tierra', 'Terre', '木', '木'],

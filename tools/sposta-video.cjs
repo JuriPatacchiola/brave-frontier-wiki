@@ -106,10 +106,16 @@ function main() {
         process.exit(1);
     }
     const ids = new Set((JSON.parse(fs.readFileSync(indexFile, 'utf8')).ids || []).map(String));
-    // solo le unità con i due file dello sprite davvero presenti
-    const hasSprite = id => ids.has(id)
-        && fs.existsSync(path.join(SITE, 'sprite', `${id}.json`))
-        && fs.existsSync(path.join(SITE, 'sprite', `${id}.png`));
+    // solo le unità con i file dello sprite davvero presenti (l'immagine può essere quella
+    // di un'unità con lo stesso nome)
+    const hasSprite = id => {
+        if (!ids.has(id)) return false;
+        const jsonFile = path.join(SITE, 'sprite', `${id}.json`);
+        if (!fs.existsSync(jsonFile)) return false;
+        let img = `${id}.png`;
+        try { img = JSON.parse(fs.readFileSync(jsonFile, 'utf8')).img || img; } catch (err) { /* si usa il nome solito */ }
+        return fs.existsSync(path.join(SITE, 'sprite', img));
+    };
     const units = JSON.parse(fs.readFileSync(path.join(SITE, 'data', 'units.json'), 'utf8'));
     // ogni file video -> le unità che lo usano
     const refs = new Map();

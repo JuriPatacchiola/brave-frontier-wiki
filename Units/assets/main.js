@@ -2202,7 +2202,16 @@ function formatStat(n) {
 const EVOLUTION_WRONG_STEPS = [
     '720255>720257',   // Tiara Apostolo della festa -> Natasha Pugile Rapido (Natasha non ha fasi)
     '730285>730287',   // Dilma Pugno della festa -> Frigg Dea Preveggente (Frigg non ha fasi)
-    '750315>750317'    // Lilith -> Odin Dio della Creazione
+    '750315>750317',   // Lilith -> Odin Dio della Creazione
+    // unità con un'ala e poi con due ali (4 e 5 stelle): finiscono a 5 stelle; il 7 stelle e l'Omni sono
+    // un'altra unità con la sua evoluzione (nei dati del gioco questi passaggi non ci sono)
+    '810045>810047',   // Titan Wing Blaze -> Scarlet Archon Blaze
+    '820045>820047',   // Abyssal Wing Sae -> Kaiseri Abyss Sae
+    '830045>830047',   // Regalia Wing Dranoel -> Dragonsoul Dranoel
+    '840045>840047',   // Vorpal Wing Cerise -> Vortex Blade Cerise
+    // stesso caso: Grievesnare e Netherhound finiscono a 5 stelle (Silvie e Haido sono altre unità)
+    '840125>840127',   // Turbo Grievesnare -> Resurrected Silvie
+    '860125>860127'    // Turbo Netherhound -> Toy Soldier Haido
 ];
 
 function fixUnitData(u) {
@@ -4296,6 +4305,8 @@ function stepAnimMove(run, now) {
        immagine piena con lo sfondo nero (luci) -> si somma: il nero sparisce;
        cartelle "Add" di luci (Light, Sun, Fire, Thunder, Flare, Magma...) -> si somma tutto;
        luci leggere nelle altre cartelle "Add" -> si sommano;
+       pezzi delle cartelle "Add" con un bordo di nero pieno (luce sul nero) -> si sommano:
+       nei dungeon non ci deve essere nero pieno;
        tutto il resto (scenari, cristalli, fuoco, nuvole...) -> normale, con la sua trasparenza.
    - La scena del gioco è 640x640 e lo sfondo 640x440 sta al centro (100 pixel più
      in basso): le animazioni seguono lo sfondo, stesso ritaglio e stessa grandezza.
@@ -4426,7 +4437,8 @@ function readDungeonSam(buffer, longHeader) {
    'add'    = luce che si somma allo sfondo: il nero sparisce e resta la parte colorata.
               - tutti i pezzi delle cartelle "Add" di luci (Light, Sun, Fire, Thunder, Flare, Magma...)
               - nelle altre cartelle "Add", solo i pezzi che sono luci:
-                trasparenti e leggeri, oppure scuri con dentro la luce (lens flare, raggi...)
+                trasparenti e leggeri, oppure scuri con dentro la luce (lens flare, raggi...),
+                oppure con un bordo di nero pieno (es. la scala di luce di 102701)
    'normal' = tutto il resto (scenari, cristalli, nuvole, nebbia...), con la sua trasparenza
    I pochi pezzi che l'immagine da sola non basta a capire sono scritti in data/dungeon-fx.json ("blend"). */
 const DUNGEON_LIGHT_FOLDER = /(light|flare|flash|shine|sun|fire|thunder|magma|kira|krkr|fyfy|gorst|\dlake|tyndall|tyundall|komorebi)/i;
@@ -4460,9 +4472,35 @@ function dungeonPieceBlend(pic, folderIsAdd, folderIsLight) {
         const darkPart = alphaSum ? darkAlpha / alphaSum : 0;                     // quanto è scuro
         const lum = alphaSum ? lumAlpha / alphaSum : 0;                           // luminosità media
         if (darkPart > 0.6 || lum < 30) return 'add';                             // luce su fondo scuro
+        if (dungeonBlackEdge(pic) >= 2) return 'add';                             // luce con un bordo di nero pieno
         return 'normal';
     } catch (err) {
         return 'normal';
+    }
+}
+
+// Righe (o colonne) di nero pieno attaccate a un lato del pezzo: è una luce disegnata sul nero
+// (es. la scala di luce del dungeon 102701, con la banda nera sotto). Nel gioco i pezzi delle
+// cartelle "Add" si sommano e il nero sparisce: nei dungeon non ci deve essere nero pieno.
+// Dice quante righe/colonne nere ci sono sul lato che ne ha di più (controllato su tutti i dungeon:
+// solo 3 pezzi, 102701, 80166 e 8510002, tutti luci).
+function dungeonBlackEdge(pic) {
+    try {
+        const w = pic.naturalWidth, h = pic.naturalHeight;
+        if (!w || !h) return 0;
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(pic, 0, 0);
+        const px = ctx.getImageData(0, 0, w, h).data;
+        const black = i => px[i + 3] > 240 && Math.max(px[i], px[i + 1], px[i + 2]) <= 16;
+        const row = y => { let n = 0; for (let x = 0; x < w; x++) if (black((y * w + x) * 4)) n++; return n > w * 0.9; };
+        const col = x => { let n = 0; for (let y = 0; y < h; y++) if (black((y * w + x) * 4)) n++; return n > h * 0.9; };
+        const side = (test, len, fromEnd) => { let k = 0; while (k < len && test(fromEnd ? len - 1 - k : k)) k++; return k; };
+        return Math.max(side(row, h, false), side(row, h, true), side(col, w, false), side(col, w, true));
+    } catch (err) {
+        return 0;
     }
 }
 
@@ -6367,10 +6405,13 @@ function initListeners() {
         }
     });
 
+    // filtro degli elementi: "Tutti gli elementi" (data-elem vuoto) = tutte le unità;
+    // un elemento = solo quello; ricliccando l'elemento scelto si torna a tutti
     document.querySelectorAll('.btn-elem').forEach(btn => {
         btn.onclick = () => {
-            activeElement = (activeElement === btn.dataset.elem) ? null : btn.dataset.elem;
-            document.querySelectorAll('.btn-elem').forEach(b => b.classList.toggle('active', b.dataset.elem === activeElement));
+            const elem = btn.dataset.elem || null;
+            activeElement = (elem && activeElement !== elem) ? elem : null;
+            document.querySelectorAll('.btn-elem').forEach(b => b.classList.toggle('active', (b.dataset.elem || null) === activeElement));
             applyFilters(true);
         };
     });

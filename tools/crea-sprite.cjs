@@ -18,6 +18,8 @@
 //  - poi in tutte le altre cartelle e dentro i file .zip (es. "file zip\10324-unita.zip"):
 //    se la stessa unità c'è in più posti si usa la versione più recente;
 //  - la versione nel nome vale (unit_cgg_710195__v2.csv è più nuovo di unit_cgg_710195.csv);
+//  - come nel gioco, alcune unità usano il cgg e i cgs di un'altra unità con il loro foglio
+//    (es. Logi 850977 usa unit_cgg_50975.csv e i cgs di 50975; Fire Ghost 10202 quelli di 60132);
 //  - le unità SuperAnim: sam\unit_<id>\unit_anime_<id>.sam più tante piccole immagini (vanno
 //    tutte in un foglio solo; il .sam va dentro sprite\<id>.json).
 // I .csv vanno bene anche salvati da Excel (con il ; al posto della , ).
@@ -502,9 +504,29 @@ function scanAll() {
 }
 
 let SETS = null;
+// come nel gioco (tabella F_UNIT_CGS_MST): queste unità usano il cgg e i cgs di un'altra unità,
+// con il loro foglio (unit_anime_<id>.png); se il loro foglio non c'è, quello dell'altra unità
+const ANIM_OF = {
+    '10202': '60132', '10203': '60133', '10204': '60134', '20202': '60132', '20203': '60133', '20204': '60134',
+    '30202': '60132', '30203': '60133', '30204': '60134', '40202': '60132', '40203': '60133', '40204': '60134',
+    '50202': '60132', '50203': '60133', '50204': '60134', '730312': '730302', '730322': '730302', '730332': '730302',
+    '730342': '730302', '730352': '730302', '730362': '730302', '850977': '50975', '850978': '50976'
+};
+
 // i file di un'unità: foglio e cgg dalla stessa raccolta (devono andare insieme); i cgs, se lì mancano,
 // da un'altra raccolta. Ordine: cartelle principali (le europee prima Eu), poi le altre (la più recente).
 function sourceFiles(id, european) {
+    const a = ANIM_OF[id];
+    if (a) {
+        const sets = [...(european ? [SETS.eu, SETS.main] : [SETS.main, SETS.eu]), ...SETS.others].filter(Boolean);
+        const take = (set, k, i) => (set.files.get(k + ':' + i) || {}).file || null;
+        const base = sets.find(s => take(s, 'cgg', a));
+        if (base) {
+            const pick = (k, i) => take(base, k, i) || sets.map(s => take(s, k, i)).find(Boolean) || null;
+            const files = { cgg: take(base, 'cgg', a), png: pick('png', id) || pick('png', a), idle: pick('idle', a), atk: pick('atk', a), move: pick('move', a), from: base.name, anim: a };
+            if (files.png && (files.idle || files.atk)) return files;
+        }
+    }
     const get = (set, k) => (set && set.files.get(k + ':' + id) || {}).file || null;
     const others = SETS.others
         .filter(s => get(s, 'cgg') && get(s, 'png'))
@@ -745,6 +767,9 @@ function main() {
     const units = JSON.parse(fs.readFileSync(path.join(SITE, 'data', 'units.json'), 'utf8'));
     const ids = [...new Set(units.map(u => String(u.realId || '')).filter(id => /^\d+$/.test(id)))];
     const names = new Map(units.map(u => [String(u.realId), String(u.name || '').trim()]));
+    const rarity = new Map(units.map(u => [String(u.realId), String(u.rarity || '')]));
+    // famiglia di evoluzione: la prima fase (in units.json "evolution.prevId")
+    const family = new Map(units.map(u => [String(u.realId), String((u.evolution && u.evolution.prevId) || u.realId)]));
     // unità europee: immagini in "img Europe" o video nella cartella EU
     const european = new Set(units.filter(u => /img Europe/i.test(u.image || '') || /\/EU\//.test(JSON.stringify(u.animations || {})))
         .map(u => String(u.realId)));
@@ -764,7 +789,7 @@ function main() {
         try { files = sourceFiles(id, european.has(id)); } catch (err) { files = null; }
         const jsonFile = path.join(OUT, `${id}.json`);
         const pngFile = path.join(OUT, `${id}.png`);
-        if (!files) { missing.push(`${id} ${names.get(id) || ''}: ${whatIsMissing(id)}`); return; }
+        if (!files) { missing.push(id); return; }
         const counted = () => {
             if (files.from === 'eu') count.eu++;
             else if (files.from === 'sam') count.sam++;
@@ -803,6 +828,50 @@ function main() {
         counted();
         written++;
     });
+    // unità senza file del gioco con lo stesso nome identico di un'altra unità che li ha
+    // (es. le Dream europee uguali alla fase prima): si usa la stessa animazione, con la stessa immagine.
+    // Le Dream sono uguali alla fase prima anche quando il nome cambia: si usa la fase più alta
+    // della stessa evoluzione.
+    const rank = id => {
+        const r = rarity.get(id) || '';
+        if (/^\d+$/.test(r)) return Number(r);
+        if (/omni/i.test(r)) return 9;
+        if (/dream/i.test(r)) return 10;
+        return 0;
+    };
+    // unità che usano il cgg e i cgs di un'altra unità (tabella del gioco)
+    const borrowed = done.filter(id => ANIM_OF[id]).map(id => `${id} ${names.get(id) || ''} = ${ANIM_OF[id]}`);
+    const doneSet = new Set(done);
+    const copies = [];
+    const stillMissing = [];
+    missing.forEach(id => {
+        const name = (names.get(id) || '').toLowerCase();
+        let donors = name ? done.filter(d => d !== id && (names.get(d) || '').toLowerCase() === name) : [];
+        if (!donors.length && /dream/i.test(rarity.get(id) || '')) {
+            const fam = family.get(id);
+            donors = done.filter(d => d !== id && family.get(d) === fam);
+        }
+        // la fase più alta che ha i file (a parità, il numero più vicino)
+        donors.sort((a, b) => (rank(b) - rank(a)) || (Math.abs(Number(a) - Number(id)) - Math.abs(Number(b) - Number(id))));
+        let data = null;
+        for (const d of donors) {
+            try { data = JSON.parse(fs.readFileSync(path.join(OUT, `${d}.json`), 'utf8')); } catch (err) { data = null; }
+            if (data && !data.same) {
+                const copy = { ...data, id, img: data.img || `${d}.png`, same: d, stamp: `same:${d}:${data.stamp || ''}` };
+                const text = JSON.stringify(copy);
+                const jsonFile = path.join(OUT, `${id}.json`);
+                if (!fs.existsSync(jsonFile) || fs.readFileSync(jsonFile, 'utf8') !== text) fs.writeFileSync(jsonFile, text);
+                bytes += text.length;
+                done.push(id);
+                doneSet.add(id);
+                copies.push(`${id} ${names.get(id) || ''} (${rarity.get(id) || '?'}) = ${d} (${rarity.get(d) || '?'})`);
+                return;
+            }
+        }
+        stillMissing.push(`${id} ${names.get(id) || ''}: ${whatIsMissing(id)}`);
+    });
+    missing.length = 0;
+    missing.push(...stillMissing);
     // elenco delle unità con lo sprite
     done.sort((a, b) => Number(a) - Number(b));
     const indexText = JSON.stringify({ v: VERSION, ids: done.map(Number) });
@@ -816,14 +885,18 @@ function main() {
     lines.push(`    da altre cartelle o .zip:  ${count.other}`);
     lines.push(`    create o aggiornate:       ${written}`);
     lines.push(`    gia' pronte (non toccate): ${same}`);
+    lines.push(`    uguali a un'altra unita':  ${copies.length}  (stesso nome, o Dream = fase prima)`);
+    lines.push(`    animazione di un'altra:    ${borrowed.length}  (come nel gioco)`);
     lines.push(`  NON fatte per un problema:   ${errors}`);
     lines.push(`  senza file del gioco:        ${missing.length}  (usano ancora i video)`);
     lines.push(`  grandezza della cartella sprite: ${(bytes / 1048576).toFixed(1)} MB`);
     if (problems.length) { lines.push(''); lines.push('PROBLEMI:'); problems.forEach(p => lines.push('   - ' + p)); }
+    if (borrowed.length) { lines.push(''); lines.push("USANO IL CGG E I CGS DI UN'ALTRA UNITA' (come nel gioco, con il loro foglio):"); borrowed.forEach(p => lines.push('   - ' + p)); }
+    if (copies.length) { lines.push(''); lines.push("STESSA ANIMAZIONE DI UN'ALTRA UNITA' (stesso nome, o Dream = fase prima):"); copies.forEach(p => lines.push('   - ' + p)); }
     if (missing.length) { lines.push(''); lines.push('SENZA FILE DEL GIOCO (cosa manca):'); missing.forEach(p => lines.push('   - ' + p)); }
     console.log('');
-    lines.slice(0, 10).forEach(l => console.log(l));
-    const rest = lines.slice(10);
+    lines.slice(0, 12).forEach(l => console.log(l));
+    const rest = lines.slice(12);
     rest.slice(0, 60).forEach(l => console.log(l));
     if (rest.length > 60) console.log(`   ... (elenco completo nel rapporto)`);
     // rapporto completo accanto ai file del gioco

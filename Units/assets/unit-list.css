@@ -274,6 +274,14 @@ body.modal-open {
     box-shadow: 0 0 10px var(--elem-glow), 0 0 26px var(--elem-glow);
 }
 
+/* "Tutti gli elementi" (nessun filtro): sotto ha una riga con i colori di tutti gli elementi */
+.btn-elem.btn-elem-all {
+    background-image: linear-gradient(90deg, #ff5032, #3ca0ff, #50d25a, #ffd700, #fffadc, #aa50ff);
+    background-size: 100% 3px;
+    background-repeat: no-repeat;
+    background-position: bottom;
+}
+
 .unit-grid {
     flex-grow: 1;
     overflow-y: auto;

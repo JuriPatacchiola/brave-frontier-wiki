@@ -1452,9 +1452,35 @@ function dungeonPieceBlend(pic, folderIsAdd, folderIsLight) {
         const darkPart = alphaSum ? darkAlpha / alphaSum : 0;                     // quanto è scuro
         const lum = alphaSum ? lumAlpha / alphaSum : 0;                           // luminosità media
         if (darkPart > 0.6 || lum < 30) return 'add';                             // luce su fondo scuro
+        if (dungeonBlackEdge(pic) >= 2) return 'add';                             // luce con un bordo di nero pieno
         return 'normal';
     } catch (err) {
         return 'normal';
+    }
+}
+
+// Righe (o colonne) di nero pieno attaccate a un lato del pezzo: è una luce disegnata sul nero
+// (es. la scala di luce del dungeon 102701, con la banda nera sotto). Nel gioco i pezzi delle
+// cartelle "Add" si sommano e il nero sparisce: nei dungeon non ci deve essere nero pieno.
+// Dice quante righe/colonne nere ci sono sul lato che ne ha di più (controllato su tutti i dungeon:
+// solo 3 pezzi, 102701, 80166 e 8510002, tutti luci).
+function dungeonBlackEdge(pic) {
+    try {
+        const w = pic.naturalWidth, h = pic.naturalHeight;
+        if (!w || !h) return 0;
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(pic, 0, 0);
+        const px = ctx.getImageData(0, 0, w, h).data;
+        const black = i => px[i + 3] > 240 && Math.max(px[i], px[i + 1], px[i + 2]) <= 16;
+        const row = y => { let n = 0; for (let x = 0; x < w; x++) if (black((y * w + x) * 4)) n++; return n > w * 0.9; };
+        const col = x => { let n = 0; for (let y = 0; y < h; y++) if (black((y * w + x) * 4)) n++; return n > h * 0.9; };
+        const side = (test, len, fromEnd) => { let k = 0; while (k < len && test(fromEnd ? len - 1 - k : k)) k++; return k; };
+        return Math.max(side(row, h, false), side(row, h, true), side(col, w, false), side(col, w, true));
+    } catch (err) {
+        return 0;
     }
 }
 
