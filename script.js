@@ -100,7 +100,6 @@
         'story.from': ['da', 'from', 'de', 'de', '来自', '入手:'],
         'story.gems': ['Gemme', 'Gems', 'Gemas', 'Gemmes', '宝石', 'ジェム'],
         'story.close': ['Chiudi', 'Close', 'Cerrar', 'Fermer', '关闭', '閉じる'],
-        'story.source': ['Missioni, scene, ricompense e animazioni dei boss dai file del gioco. Boss, catture e oggetti dal Brave Frontier Wiki (Fandom).', 'Missions, scenes, rewards and boss animations from the game files. Bosses, captures and items from the Brave Frontier Wiki (Fandom).', 'Misiones, escenas, recompensas y animaciones de los jefes de los archivos del juego. Jefes, capturas y objetos de la Brave Frontier Wiki (Fandom).', "Missions, scènes, récompenses et animations des boss issues des fichiers du jeu. Boss, captures et objets du Brave Frontier Wiki (Fandom).", '任务、剧情、奖励和首领动画来自游戏文件。首领、捕获和道具来自 Brave Frontier Wiki (Fandom)。', 'クエスト・シーン・報酬・ボスのアニメーションはゲームのファイルから。ボス・仲間・アイテムは Brave Frontier Wiki (Fandom) から。'],
         'story.bosses': ['Boss della regione', 'Region bosses', 'Jefes de la región', 'Boss de la région', '区域首领', '地方のボス'],
         'story.finalBoss': ['Boss finale', 'Final boss', 'Jefe final', 'Boss final', '最终首领', '最終ボス'],
         'story.otherBosses': ['Altri boss', 'Other bosses', 'Otros jefes', 'Autres boss', '其他首领', 'その他のボス'],
@@ -109,6 +108,192 @@
         'story.form': ['Forma {n}', 'Form {n}', 'Forma {n}', 'Forme {n}', '形态 {n}', '形態{n}'],
         'story.noSprite': ['Immagine non disponibile', 'Image not available', 'Imagen no disponible', 'Image indisponible', '暂无图像', '画像なし'],
         'story.asUnit': ["Vedi l'unità", 'See the unit', 'Ver la unidad', "Voir l'unité", '查看单位', 'ユニットを見る'],
+        'story.abilities': ['Vita e abilità', 'HP and abilities', 'HP y habilidades', 'HP et capacités', 'HP与技能', 'HPとスキル'],
+        'story.actions': ['Azioni per turno', 'Actions per turn', 'Acciones por turno', 'Actions par tour', '每回合行动', '1ターンの行動数'],
+        'story.skills': ['Abilità', 'Skills', 'Habilidades', 'Compétences', '技能', 'スキル'],
+        'story.passives': ['Abilità passive', 'Passive abilities', 'Habilidades pasivas', 'Capacités passives', '被动技能', 'パッシブ'],
+        'story.resists': ['Resistenze', 'Resistances', 'Resistencias', 'Résistances', '抗性', '耐性'],
+        'story.hits': ['{n} colpi', '{n} hits', '{n} golpes', '{n} coups', '{n}连击', '{n}ヒット'],
+        'story.power': ['potenza {n}%', '{n}% power', 'potencia {n}%', 'puissance {n}%', '威力{n}%', '威力{n}%'],
+        'story.dmgMod': ['danno {n}%', 'damage {n}%', 'daño {n}%', 'dégâts {n}%', '伤害{n}%', 'ダメージ{n}%'],
+        'story.random': ['bersagli casuali', 'random targets', 'objetivos aleatorios', 'cibles aléatoires', '随机目标', 'ランダム対象'],
+        'story.heal': ['cura {a}–{b} HP', 'heals {a}–{b} HP', 'cura {a}–{b} HP', 'soigne {a}–{b} HP', '回复{a}–{b} HP', 'HP {a}～{b} 回復'],
+        'story.regen': ['rigenera {a}–{b} HP per {t} turni', 'regenerates {a}–{b} HP for {t} turns', 'regenera {a}–{b} HP durante {t} turnos', 'régénère {a}–{b} HP pendant {t} tours', '{t}回合内持续回复{a}–{b} HP', '{t}ターン HP {a}～{b} 継続回復'],
+        'story.turns': ['per {n} turni', 'for {n} turns', 'durante {n} turnos', 'pendant {n} tours', '持续{n}回合', '{n}ターン'],
+        'story.turn1': ['per 1 turno', 'for 1 turn', 'durante 1 turno', 'pendant 1 tour', '持续1回合', '1ターン'],
+        'story.cure': ['toglie le alterazioni di stato', 'removes status ailments', 'elimina los estados alterados', 'supprime les altérations', '解除异常状态', '状態異常を回復'],
+        'story.st.poison': ['Veleno', 'Poison', 'Veneno', 'Poison', '中毒', '毒'],
+        'story.st.weaken': ['Debolezza', 'Weaken', 'Debilidad', 'Faiblesse', '衰弱', '弱体'],
+        'story.st.sick': ['Malattia', 'Sick', 'Enfermedad', 'Maladie', '疾病', '病気'],
+        'story.st.injury': ['Ferita', 'Injury', 'Herida', 'Blessure', '受伤', '負傷'],
+        'story.st.curse': ['Maledizione', 'Curse', 'Maldición', 'Malédiction', '诅咒', '呪い'],
+        'story.st.paralysis': ['Paralisi', 'Paralysis', 'Parálisis', 'Paralysie', '麻痹', '麻痺'],
+        'story.ai.hpUnder': ['HP sotto il {n}%', 'HP below {n}%', 'HP bajo el {n}%', 'HP sous {n}%', 'HP低于{n}%', 'HP{n}%以下'],
+        'story.ai.hpOver': ['HP sopra il {n}%', 'HP above {n}%', 'HP sobre el {n}%', 'HP au-dessus de {n}%', 'HP高于{n}%', 'HP{n}%以上'],
+        'story.ai.every': ['ogni {n} turni', 'every {n} turns', 'cada {n} turnos', 'tous les {n} tours', '每{n}回合', '{n}ターンごと'],
+        'story.ai.turn': ['al turno {n}', 'on turn {n}', 'en el turno {n}', 'au tour {n}', '第{n}回合', '{n}ターン目'],
+        'story.ai.limited': ['al massimo {n} volte', 'up to {n} times', 'hasta {n} veces', "jusqu'à {n} fois", '最多{n}次', '最大{n}回'],
+        'story.ai.once': ['una volta sola', 'only once', 'solo una vez', 'une seule fois', '仅一次', '1回のみ'],
+        'story.ai.party': ['quando i nemici sono {n}', 'when there are {n} enemies', 'cuando hay {n} enemigos', "quand il y a {n} ennemis", '敌人为{n}个时', '敵が{n}体のとき'],
+        'story.ai.chance': ['{n}% di probabilità', '{n}% chance', '{n}% de probabilidad', '{n}% de chance', '{n}%几率', '確率{n}%'],
+        'story.ai.always': ['a ogni occasione', 'whenever possible', 'siempre que puede', 'dès que possible', '随时', '常時'],
+        'fx.idle': ['non fa nulla', 'does nothing', 'no hace nada', 'ne fait rien', '不行动', '何もしない'],
+        'fx.normal': ['attacco normale', 'normal attack', 'ataque normal', 'attaque normale', '普通攻击', '通常攻撃'],
+        'fx.times': ['attacca {n} volte nello stesso turno', 'attacks {n} times in the same turn', 'ataca {n} veces en el mismo turno', 'attaque {n} fois dans le même tour', '同一回合攻击{n}次', '同じターンに{n}回攻撃'],
+        'fx.str.massive': ['molto potente', 'very strong', 'muy potente', 'très puissant', '极强', '超強力'],
+        'fx.str.powerful': ['potente', 'strong', 'potente', 'puissant', '强力', '強力'],
+        'fx.str.weak': ['debole', 'weak', 'débil', 'faible', '较弱', '弱め'],
+        'fx.str.enormous': ['enorme', 'enormous', 'enorme', 'énorme', '巨大', '絶大'],
+        'fx.str.monumental': ['colossale', 'colossal', 'colosal', 'colossal', '超巨大', '極大'],
+        'fx.str.apocalyptic': ['apocalittico', 'apocalyptic', 'apocalíptico', 'apocalyptique', '毁灭级', '壊滅的'],
+        'fx.el': ['elemento {list}', 'element: {list}', 'elemento {list}', 'élément {list}', '属性：{list}', '属性：{list}'],
+        'fx.curEl': ['+ il suo elemento del momento', '+ its current element', '+ su elemento actual', '+ son élément actuel', '+ 当前属性', '+ 現在の属性'],
+        'fx.aoe': ['su tutta la squadra', 'hits the whole squad', 'a todo el equipo', "sur toute l'équipe", '全体攻击', '全体攻撃'],
+        'fx.st': ['su una sola unità', 'single target', 'a una sola unidad', 'sur une seule unité', '单体攻击', '単体攻撃'],
+        'fx.pos': ['su posizioni precise', 'hits set positions', 'a posiciones concretas', 'sur des positions précises', '攻击特定位置', '特定の位置を攻撃'],
+        'fx.hpDmg': ['danni pari al {n}% degli HP', 'damage equal to {n}% of HP', 'daño igual al {n}% de los HP', 'dégâts égaux à {n}% des HP', '造成HP {n}%的伤害', 'HPの{n}%のダメージ'],
+        'fx.fixed': ['{n} danni fissi', '{n} fixed damage', '{n} de daño fijo', '{n} dégâts fixes', '{n}固定伤害', '{n}の固定ダメージ'],
+        'fx.base': ['{n} danni base', '{n} base damage', '{n} de daño base', '{n} dégâts de base', '基础伤害{n}', '基礎ダメージ{n}'],
+        'fx.hpLost': ['più forte quanti più HP ha perso', 'stronger the more HP it has lost', 'más fuerte cuantos más HP ha perdido', 'plus fort quand il a perdu des HP', '失去的HP越多越强', '減ったHPが多いほど強力'],
+        'fx.hpTo1': ['porta gli HP della tua squadra a 1', "drops your squad's HP to 1", 'deja los HP de tu equipo en 1', 'réduit les HP de ton équipe à 1', '我方HP降为1', '味方のHPを1にする'],
+        'fx.lethal': ['può sconfiggere', 'can be lethal', 'puede ser letal', 'peut être mortel', '可致命', '致死あり'],
+        'fx.nonLethal': ['non sconfigge', 'not lethal', 'no es letal', 'non mortel', '不致命', '致死なし'],
+        'fx.crit': ['critico {n}%', '{n}% critical', 'crítico {n}%', 'critique {n}%', '暴击{n}%', 'クリティカル{n}%'],
+        'fx.bbAmp': ['danni BB +{n}%', 'BB damage +{n}%', 'daño BB +{n}%', 'dégâts BB +{n}%', 'BB伤害+{n}%', 'BBダメージ+{n}%'],
+        'fx.statusRandom': ['stati alterati a caso', 'random status ailments', 'estados alterados aleatorios', 'altérations aléatoires', '随机异常状态', 'ランダムな状態異常'],
+        'fx.resDown': ['resistenza a {st} ridotta', '{st} resistance down', 'resistencia a {st} reducida', 'résistance à {st} réduite', '{st}抗性降低', '{st}耐性ダウン'],
+        'fx.dot': ['danni a ogni turno ({n}%)', 'damage over time ({n}%)', 'daño por turno ({n}%)', 'dégâts sur la durée ({n}%)', '持续伤害（{n}%）', '継続ダメージ（{n}%）'],
+        'fx.down': ['tua squadra: {s} −{n}%', 'your squad: {s} −{n}%', 'tu equipo: {s} −{n}%', 'ton équipe : {s} −{n}%', '我方{s} −{n}%', '味方の{s} −{n}%'],
+        'fx.downAny': ['tua squadra: {s} giù', 'your squad: {s} down', 'tu equipo: {s} baja', 'ton équipe : {s} en baisse', '我方{s}降低', '味方の{s}ダウン'],
+        'fx.stat.crit': ['critico', 'critical', 'crítico', 'critique', '暴击', 'クリティカル'],
+        'fx.stat.bbatk': ['danni BB', 'BB damage', 'daño BB', 'dégâts BB', 'BB伤害', 'BBダメージ'],
+        'fx.stat.elDmg': ['danni {e}', '{e} damage', 'daño {e}', 'dégâts {e}', '{e}伤害', '{e}ダメージ'],
+        'fx.wipe': ['toglie i potenziamenti della tua squadra', "removes your squad's buffs", 'quita las mejoras de tu equipo', 'retire les bonus de ton équipe', '清除我方增益', '味方の強化を解除'],
+        'fx.selfWipe': ['toglie i propri potenziamenti', 'removes its own buffs', 'quita sus propias mejoras', 'retire ses propres bonus', '清除自身增益', '自身の強化を解除'],
+        'fx.bbDown': ['barra BB −{n}%', 'BB gauge −{n}%', 'barra BB −{n}%', 'jauge BB −{n}%', 'BB槽 −{n}%', 'BBゲージ −{n}%'],
+        'fx.bbEmpty': ['svuota la barra BB', 'empties the BB gauge', 'vacía la barra BB', 'vide la jauge BB', '清空BB槽', 'BBゲージを空にする'],
+        'fx.bcDrain': ['toglie {a}–{b} BC', 'drains {a}–{b} BC', 'quita {a}–{b} BC', 'retire {a}–{b} BC', '减少{a}–{b} BC', 'BCを{a}～{b}減らす'],
+        'fx.bbRateDown': ['riempimento BB −{n}%', 'BB fill rate −{n}%', 'llenado BB −{n}%', 'remplissage BB −{n}%', 'BB充能 −{n}%', 'BB溜まり −{n}%'],
+        'fx.bcDown': ['efficacia BC −{n}%', 'BC efficacy −{n}%', 'eficacia BC −{n}%', 'efficacité BC −{n}%', 'BC效率 −{n}%', 'BC効率 −{n}%'],
+        'fx.bcDropDown': ['caduta BC −{n}%', 'BC drop rate −{n}%', 'caída de BC −{n}%', 'chute de BC −{n}%', 'BC掉落 −{n}%', 'BCドロップ率 −{n}%'],
+        'fx.lsNull': ['annulla le abilità leader', 'disables Leader Skills', 'anula las habilidades de líder', 'annule les compétences de chef', '使队长技能无效', 'リーダースキル無効'],
+        'fx.instaKO': ['sconfitta istantanea', 'instant KO', 'derrota instantánea', 'KO instantané', '即死', '即死'],
+        'fx.mark': ['segna una tua unità', 'marks one of your units', 'marca una de tus unidades', 'marque une de tes unités', '标记我方一名单位', '味方1体にマーク'],
+        'fx.big': ['attacco devastante', 'devastating attack', 'ataque devastador', 'attaque dévastatrice', '毁灭性攻击', '壊滅的な攻撃'],
+        'fx.drain': ['assorbe il {n}% dei danni come HP', 'drains {n}% of damage as HP', 'absorbe el {n}% del daño como HP', 'absorbe {n}% des dégâts en HP', '吸收伤害的{n}%为HP', '与ダメージの{n}%をHP吸収'],
+        'fx.buffAny': ['{s} su', '{s} up', '{s} sube', '{s} en hausse', '{s}提升', '{s}アップ'],
+        'fx.toAllies': ['ai suoi alleati', 'to its allies', 'a sus aliados', 'à ses alliés', '敌方全体', '敵全体'],
+        'fx.toFoes': ['alla tua squadra', 'to your squad', 'a tu equipo', 'à ton équipe', '给我方', '味方に'],
+        'fx.convert': ['{s} aumentata del {n}% della {f}', '{s} boosted by {n}% of {f}', '{s} aumentada en un {n}% de {f}', '{s} augmentée de {n}% de {f}', '{s}提升（{f}的{n}%）', '{f}の{n}%分{s}アップ'],
+        'fx.ignoreDef': ['ignora la DEF', 'ignores DEF', 'ignora la DEF', 'ignore la DEF', '无视DEF', 'DEF無視'],
+        'fx.extraHits': ['colpi extra negli attacchi normali', 'extra hits on normal attacks', 'golpes extra en ataques normales', 'coups supplémentaires aux attaques normales', '普通攻击追加段数', '通常攻撃のヒット数追加'],
+        'fx.extraAttack': ['attacco extra a fine turno', 'extra attack at end of turn', 'ataque extra al final del turno', 'attaque supplémentaire en fin de tour', '回合结束时追加攻击', 'ターン終了時に追加攻撃'],
+        'fx.allEl': ['attacchi di tutti gli elementi', 'attacks with all elements', 'ataques de todos los elementos', 'attaques de tous les éléments', '攻击附加全属性', '攻撃に全属性付与'],
+        'fx.addEl': ["aggiunge l'elemento {e} agli attacchi", 'adds {e} to attacks', 'añade {e} a los ataques', 'ajoute {e} aux attaques', '攻击附加{e}属性', '攻撃に{e}属性付与'],
+        'fx.setEl': ['diventa di elemento {e}', 'becomes {e} element', 'pasa a elemento {e}', "devient d'élément {e}", '变为{e}属性', '{e}属性に変化'],
+        'fx.mitig': ['riduzione danni {n}%', 'damage reduction {n}%', 'reducción de daño {n}%', 'réduction des dégâts {n}%', '减伤{n}%', 'ダメージ軽減{n}%'],
+        'fx.mitigEl': ['riduzione danni {e} {n}%', '{e} damage reduction {n}%', 'reducción de daño {e} {n}%', 'réduction des dégâts {e} {n}%', '{e}属性减伤{n}%', '{e}属性ダメージ軽減{n}%'],
+        'fx.mitigEx': ['riduzione danni {n}% (tranne {e})', 'damage reduction {n}% (except {e})', 'reducción de daño {n}% (salvo {e})', 'réduction des dégâts {n}% (sauf {e})', '减伤{n}%（{e}除外）', 'ダメージ軽減{n}%（{e}以外）'],
+        'fx.dotMitig': ['danni a ogni turno −{n}%', 'damage over time −{n}%', 'daño por turno −{n}%', 'dégâts sur la durée −{n}%', '持续伤害 −{n}%', '継続ダメージ −{n}%'],
+        'fx.dmgTo1': ['danni subiti ridotti a 1', 'damage taken reduced to 1', 'daño recibido reducido a 1', 'dégâts subis réduits à 1', '受到伤害降为1', '被ダメージを1に軽減'],
+        'fx.dmgTo1El': ['danni {e} subiti ridotti a 1', '{e} damage taken reduced to 1', 'daño {e} recibido reducido a 1', 'dégâts {e} subis réduits à 1', '受到的{e}属性伤害降为1', '{e}属性の被ダメージを1に軽減'],
+        'fx.barrier': ['Scudo da {n} HP', 'barrier of {n} HP', 'barrera de {n} HP', 'barrière de {n} HP', '{n} HP护盾', '{n} HPのバリア'],
+        'fx.reflect': ['riflette il {n}% dei danni', 'reflects {n}% of damage', 'refleja el {n}% del daño', 'renvoie {n}% des dégâts', '反弹{n}%伤害', 'ダメージの{n}%を反射'],
+        'fx.bcRes': ['resistenza al calo BC {n}%', 'BC drop resistance {n}%', 'resistencia a caída de BC {n}%', 'résistance à la chute de BC {n}%', 'BC掉落抗性{n}%', 'BCドロップ耐性{n}%'],
+        'fx.healFull': ['cura tutti gli HP', 'fully heals HP', 'cura todos los HP', 'soigne tous les HP', '完全回复HP', 'HPを全回復'],
+        'fx.regen': ['rigenera {a}–{b} HP a turno', 'regenerates {a}–{b} HP per turn', 'regenera {a}–{b} HP por turno', 'régénère {a}–{b} HP par tour', '每回合回复{a}–{b} HP', '毎ターンHP {a}～{b} 回復'],
+        'fx.maxHp': ['HP massimi +{n}%', 'max HP +{n}%', 'HP máx. +{n}%', 'HP max +{n}%', '最大HP +{n}%', '最大HP +{n}%'],
+        'fx.cureSt': ['toglie {st}', 'removes {st}', 'quita {st}', 'retire {st}', '解除{st}', '{st}を回復'],
+        'fx.statusNull': ['immune agli stati alterati', 'immune to status ailments', 'inmune a estados alterados', 'immunisé aux altérations', '免疫异常状态', '状態異常無効'],
+        'fx.statusNullSt': ['immune a {st}', 'immune to {st}', 'inmune a {st}', 'immunisé contre {st}', '免疫{st}', '{st}無効'],
+        'fx.angelIdol': ['resiste a un colpo mortale', 'survives one lethal hit', 'resiste un golpe mortal', 'survit à un coup mortel', '可抵挡一次致命伤害', '致死ダメージを1回耐える'],
+        'fx.revive': ['rianima gli alleati', 'revives its allies', 'revive a sus aliados', 'ranime ses alliés', '复活友军', '仲間を復活'],
+        'fx.bbFill': ['riempie la sua barra BB', 'fills its BB gauge', 'llena su barra BB', 'remplit sa jauge BB', '充满自身BB槽', '自身のBBゲージを満タンにする'],
+        'fx.bbFillFoe': ['riempie la barra BB di una tua unità', "fills one of your units' BB gauge", 'llena la barra BB de una de tus unidades', "remplit la jauge BB d'une de tes unités", '充满我方一名单位的BB槽', '味方1体のBBゲージを満タンにする'],
+        'fx.odFill': ['barra OD +{n}%', 'OD gauge +{n}%', 'barra OD +{n}%', 'jauge OD +{n}%', 'OD槽 +{n}%', 'ODゲージ +{n}%'],
+        'fx.selfKO': ['si sconfigge da solo', 'defeats itself', 'se derrota a sí mismo', 'se met KO lui-même', '自我毁灭', '自滅する'],
+        'fx.noGems': ['niente gemme per continuare', "gems can't be used to continue", 'no se pueden usar gemas para continuar', 'impossible de continuer avec des gemmes', '无法用宝石复活', '魔法石でコンティニュー不可'],
+        'fx.endsFight': ['la battaglia finisce dopo questa abilità', 'the fight ends after this skill', 'la batalla termina tras esta habilidad', 'le combat se termine après cette compétence', '使用后战斗结束', 'このスキルの後に戦闘終了'],
+        'fx.again': ['la riusa il turno dopo', 'uses it again next turn', 'la repite el turno siguiente', 'la réutilise le tour suivant', '下回合再次使用', '次のターンも使用'],
+        'fx.thenNext': ['il turno dopo usa {s}', 'next turn it uses {s}', 'el turno siguiente usa {s}', 'le tour suivant, utilise {s}', '下回合使用{s}', '次のターンに{s}を使用'],
+        'fx.replaces': ['prende il posto di {s}', 'replaces {s}', 'sustituye a {s}', 'remplace {s}', '取代{s}', '{s}の代わりに使用'],
+        'fx.attackN': ['consiglio: attacca con {n} unità, le altre in guardia', 'tip: attack with {n} units, guard with the rest', 'consejo: ataca con {n} unidades y protege al resto', 'conseil : attaque avec {n} unités, garde avec les autres', '建议：{n}名单位攻击，其余防御', 'ヒント：{n}体で攻撃し残りは防御'],
+        'fx.guardTip': ['consiglio: usa Guardia', 'tip: guard', 'consejo: usa Guardia', 'conseil : utilise Garde', '建议：防御', 'ヒント：防御する'],
+        'fx.mitigTip': ['consiglio: usa la riduzione danni', 'tip: use damage reduction', 'consejo: usa reducción de daño', 'conseil : utilise la réduction des dégâts', '建议：使用减伤', 'ヒント：ダメージ軽減を使おう'],
+        'fx.ubbTurn': ['in questo turno puoi usare la UBB', 'UBB allowed this turn', 'en este turno puedes usar la UBB', 'UBB autorisée ce tour', '本回合可使用UBB', 'このターンはUBB使用可'],
+        'fx.always': ['per tutta la battaglia', 'for the whole battle', 'durante toda la batalla', 'pendant tout le combat', '整场战斗', '戦闘中ずっと'],
+        'story.tg.def_max': ["sull'unità con più DEF", 'targets the unit with the most DEF', 'contra la unidad con más DEF', "vise l'unité avec le plus de DEF", '目标：DEF最高的单位', 'DEF最大の相手'],
+        'story.trig.odd': ['turni dispari', 'odd turns', 'turnos impares', 'tours impairs', '奇数回合', '奇数ターン'],
+        'story.trig.even': ['turni pari', 'even turns', 'turnos pares', 'tours pairs', '偶数回合', '偶数ターン'],
+        'story.trig.attacked': ['quando viene attaccato', 'when attacked', 'al ser atacado', 'quand il est attaqué', '受到攻击时', '攻撃されたとき'],
+        'story.trig.ifStatus': ['se ha {st}', 'if it has {st}', 'si tiene {st}', "s'il a {st}", '处于{st}时', '{st}状態のとき'],
+        'story.trig.lowDmg': ['se i danni sono pochi', 'if too little damage is dealt', 'si el daño es bajo', 'si les dégâts sont trop faibles', '伤害不足时', '与ダメージが少ないとき'],
+        'story.trig.special': ['condizione speciale', 'special condition', 'condición especial', 'condition spéciale', '特殊条件', '特殊条件'],
+        'story.trig.after': ['dopo {s}', 'after {s}', 'después de {s}', 'après {s}', '{s}之后', '{s}の後'],
+        'story.trig.onUbb': ['quando usi una UBB', 'when you use a UBB', 'cuando usas una UBB', 'quand tu utilises une UBB', '我方使用UBB时', 'UBB使用時'],
+        'story.trig.onDeath': ['quando cade una tua unità', 'when one of your units falls', 'cuando cae una de tus unidades', 'quand une de tes unités tombe', '我方单位倒下时', '味方が倒れたとき'],
+        'story.trig.nth': ['{n}ª volta', 'time #{n}', '{n}.ª vez', '{n}e fois', '第{n}次', '{n}回目'],
+        'story.trig.before': ['prima del turno {n}', 'before turn {n}', 'antes del turno {n}', 'avant le tour {n}', '第{n}回合前', '{n}ターン目より前'],
+        'site.copyright': ['© 2026 JuriPatacchiola · Sito di fan non ufficiale', '© 2026 JuriPatacchiola · Unofficial fan site', '© 2026 JuriPatacchiola · Sitio de fans no oficial', '© 2026 JuriPatacchiola · Site de fans non officiel', '© 2026 JuriPatacchiola · 非官方粉丝网站', '© 2026 JuriPatacchiola · 非公式ファンサイト'],
+        'story.elGood': ['Più efficaci contro di lui', 'Strong against it', 'Más eficaces contra él', 'Efficaces contre lui', '克制它的属性', '有利な属性'],
+        'story.elBad': ['Più a rischio', 'Weak against it', 'Más en riesgo', 'Plus vulnérables', '被它克制的属性', '不利な属性'],
+        'story.elMutual': ['fanno e subiscono più danni', 'deal and take more damage', 'hacen y reciben más daño', 'infligent et subissent plus de dégâts', '造成和承受的伤害都更高', '与ダメージも被ダメージも増える'],
+        'story.addElRow': ['Elementi aggiunti agli attacchi', 'Elements added to attacks', 'Elementos añadidos a los ataques', 'Éléments ajoutés aux attaques', '攻击附加属性', '攻撃の付与属性'],
+        'story.bbRow': ['Brave Burst', 'Brave Burst', 'Brave Burst', 'Brave Burst', 'Brave Burst', 'ブレイブバースト'],
+        'story.notes': ['Note', 'Notes', 'Notas', 'Notes', '说明', 'メモ'],
+        'story.tipsOwn': ['Consigli', 'Tips', 'Consejos', 'Conseils', '建议', 'ヒント'],
+        'story.mission': ['La missione', 'The mission', 'La misión', 'La mission', '任务', 'クエスト'],
+        'story.enemies': ['Nemici', 'Enemies', 'Enemigos', 'Ennemis', '敌人', '敵'],
+        'story.rooms': ['Stanze', 'Rooms', 'Salas', 'Salles', '房间', 'ルーム'],
+        'story.or': ['oppure', 'or', 'o', 'ou', '或', 'または'],
+        'story.room': ['Stanza {n}', 'Room {n}', 'Sala {n}', 'Salle {n}', '第{n}房间', 'ルーム{n}'],
+        'story.bring': ['Da portare', 'Bring', 'Para llevar', 'À emporter', '建议携带', '持ち物'],
+        'story.team': ['Squadra consigliata', 'Suggested squad', 'Equipo recomendado', 'Équipe conseillée', '推荐队伍', 'おすすめパーティ'],
+        'story.focus': ['Elimina prima', 'Defeat first', 'Derrota primero', 'À vaincre en premier', '优先击败', '先に倒す'],
+        'story.captures': ['Catture', 'Captures', 'Capturas', 'Captures', '捕获', '捕獲'],
+        'story.capAs': ['{n} (si cattura come {f})', '{n} (captured as {f})', '{n} (se captura como {f})', '{n} (capturé comme {f})', '{n}（以{f}形态捕获）', '{n}（{f}として捕獲）'],
+        'story.noCap': ['Non si può catturare', "Can't be captured", 'No se puede capturar', 'Impossible à capturer', '无法捕获', '捕獲不可'],
+        'story.equip': ['Sfere equipaggiate', 'Equipped spheres', 'Esferas equipadas', 'Sphères équipées', '装备的球体', '装備スフィア'],
+        'story.guest': ['Unità amica fissa', 'Fixed friend unit', 'Unidad amiga fija', 'Unité amie imposée', '固定好友单位', '固定フレンド'],
+        'story.allInf': ['Tutti i nemici possono infliggere', 'All enemies may inflict', 'Todos los enemigos pueden infligir', 'Tous les ennemis peuvent infliger', '所有敌人都可能施加', '全ての敵が付与'],
+        'story.otherSkills': ['Altre abilità', 'Other skills', 'Otras habilidades', 'Autres compétences', '其他技能', 'その他のスキル'],
+        'tip.cure': ['Porta cure per: {list}', 'Bring cures for: {list}', 'Lleva curas para: {list}', 'Emporte des soins contre : {list}', '携带解除道具：{list}', '{list}の回復アイテムを持っていこう'],
+        'tip.anyAil': ['Infligge stati alterati di ogni tipo: porta cure per tutti o un leader che li blocca', 'It inflicts all kinds of ailments: bring cures for all of them or a leader that blocks them', 'Inflige todo tipo de estados: lleva curas para todos o un líder que los bloquee', "Il inflige toutes sortes d'altérations : emporte des soins pour toutes ou un chef qui les bloque", '会施加各种异常：携带全部解除道具或使用免疫异常的队长', 'あらゆる状態異常を付与：全回復アイテムか状態異常無効リーダーを'],
+        'tip.guard': ['Colpi molto forti: tieni pronta la Guardia o la riduzione danni', 'Very strong hits: be ready to guard or reduce damage', 'Golpes muy fuertes: prepara la Guardia o la reducción de daño', 'Coups très puissants : prépare la Garde ou la réduction des dégâts', '伤害极高：准备防御或减伤', '非常に強力：防御かダメージ軽減を用意しよう'],
+        'tip.wipe': ['Ti toglie i potenziamenti: riattivali subito dopo', 'It removes your buffs: reapply them right after', 'Quita tus mejoras: vuelve a aplicarlas justo después', 'Il retire tes bonus : réapplique-les juste après', '会清除你的增益：之后立即重新施加', '強化を解除してくる：すぐにかけ直そう'],
+        'tip.bb': ['Ti svuota la barra BB: usa le BB prima che lo faccia', 'It drains your BB gauge: use your BBs before it does', 'Vacía tu barra BB: usa tus BB antes', 'Il vide ta jauge BB : utilise tes BB avant', '会清空BB槽：提前使用BB', 'BBゲージを減らしてくる：先にBBを使おう'],
+        'tip.ls': ['Annulla le abilità leader: non contare solo sul leader', "It disables leader skills: don't rely only on your leader", 'Anula las habilidades de líder: no dependas solo de tu líder', 'Il annule les compétences de chef : ne compte pas que sur ton chef', '会使队长技能无效：不要只依赖队长', 'リーダースキルを無効化：リーダー頼みは危険'],
+        'tip.heal': ['Si cura: servono molti danni in pochi turni', 'It heals itself: deal a lot of damage in few turns', 'Se cura: haz mucho daño en pocos turnos', 'Il se soigne : inflige beaucoup de dégâts en peu de tours', '会自我回复：需在短回合内造成大量伤害', '回復してくる：短いターンで大ダメージを'],
+        'tip.idol': ['Resiste a un colpo mortale: preparati a colpirlo ancora', 'It survives a lethal hit: be ready to hit it again', 'Resiste un golpe mortal: prepárate para golpearlo otra vez', 'Il survit à un coup mortel : prépare-toi à frapper encore', '可抵挡一次致命伤害：准备再次攻击', '致死ダメージを耐える：もう一度攻撃しよう'],
+        'tip.spam': ['Usa la BB più volte per turno: tieni alti gli HP della squadra', 'It uses its BB several times per turn: keep your HP high', 'Usa su BB varias veces por turno: mantén altos los HP', 'Il utilise sa BB plusieurs fois par tour : garde tes HP hauts', '一回合多次使用BB：保持队伍HP充足', '1ターンに何度もBB：HPを高く保とう'],
+        'fx.spamBB': ['usa la BB più volte nello stesso turno', 'uses its BB several times per turn', 'usa su BB varias veces por turno', 'utilise sa BB plusieurs fois par tour', '一回合内多次使用BB', '1ターンに何度もBBを使う'],
+        'fx.bbEvery': ['BB ogni {n} turni', 'BB every {n} turns', 'BB cada {n} turnos', 'BB tous les {n} tours', '每{n}回合使用BB', '{n}ターンごとにBB'],
+        'story.trig.everyTurn': ['ogni turno', 'every turn', 'cada turno', 'à chaque tour', '每回合', '毎ターン'],
+        'story.trig.turnEvery': ['al turno {n}, poi ogni {m} turni', 'turn {n}, then every {m} turns', 'turno {n} y luego cada {m} turnos', 'tour {n}, puis tous les {m} tours', '第{n}回合，之后每{m}回合', '{n}ターン目、以後{m}ターンごと'],
+        'story.trig.next': ['il turno dopo', 'the next turn', 'el turno siguiente', 'le tour suivant', '下一回合', '次のターン'],
+        'story.trig.firstHit': ['al primo colpo subito', 'when hit for the first time', 'al recibir el primer golpe', 'au premier coup reçu', '首次受到攻击时', '初めて攻撃を受けたとき'],
+        'story.trig.phase': ['fase {n}', 'phase {n}', 'fase {n}', 'phase {n}', '第{n}阶段', 'フェーズ{n}'],
+        'story.inflicts': ['Infligge', 'Inflicts', 'Inflige', 'Inflige', '可造成', '付与する状態異常'],
+        'story.vulnerable': ['Può subire', 'Can be inflicted with', 'Puede sufrir', 'Peut subir', '可被施加', 'かかる状態異常'],
+        'story.vulAll': ['tutti gli stati alterati', 'all status ailments', 'todos los estados alterados', 'toutes les altérations', '所有异常状态', 'すべての状態異常'],
+        'story.vulNone': ['nessuno stato alterato', 'no status ailments', 'ningún estado alterado', 'aucune altération', '不受异常状态影响', '状態異常にかからない'],
+        'story.noHp': ['HP non conosciuti: i dati di questo boss non sono mai stati registrati.', 'HP unknown: this boss was never recorded.', 'HP desconocidos: este boss nunca se registró.', "HP inconnus : ce boss n'a jamais été enregistré.", 'HP未知：此 Boss 的数据从未被记录。', 'HP不明：このボスのデータは記録されていません。'],
+        'story.tg.hp_max': ["sull'unità con più HP", 'targets the unit with the most HP', 'contra la unidad con más HP', "vise l'unité avec le plus de HP", '目标：HP最高的单位', 'HP最大の相手'],
+        'story.tg.hp_min': ["sull'unità con meno HP", 'targets the unit with the least HP', 'contra la unidad con menos HP', "vise l'unité avec le moins de HP", '目标：HP最低的单位', 'HP最小の相手'],
+        'story.tg.weakness': ["sull'elemento debole", 'targets its elemental weakness', 'contra su debilidad elemental', 'vise sa faiblesse élémentaire', '目标：属性克制的单位', '弱点属性の相手'],
+        'story.tg.bb_100pr': ['su chi ha la barra BB piena', 'targets a full BB gauge', 'contra quien tiene la barra BB llena', 'vise une jauge BB pleine', '目标：BB槽已满的单位', 'BBゲージ満タンの相手'],
+        'story.tg.atk_max': ["sull'unità con più ATK", 'targets the unit with the most ATK', 'contra la unidad con más ATK', "vise l'unité avec le plus d'ATK", '目标：ATK最高的单位', 'ATK最大の相手'],
+        'story.tg.atk_min': ["sull'unità con meno ATK", 'targets the unit with the least ATK', 'contra la unidad con menos ATK', "vise l'unité avec le moins d'ATK", '目标：ATK最低的单位', 'ATK最小の相手'],
+        'story.tg.def_min': ["sull'unità con meno DEF", 'targets the unit with the least DEF', 'contra la unidad con menos DEF', "vise l'unité avec le moins de DEF", '目标：DEF最低的单位', 'DEF最小の相手'],
+        'story.tg.hp_50pr_over': ['su chi ha più del 50% di HP', 'targets units above 50% HP', 'contra quien tiene más del 50% de HP', 'vise les unités au-dessus de 50% HP', '目标：HP高于50%的单位', 'HP50%以上の相手'],
+        'story.tg.hp_50pr_under': ['su chi ha meno del 50% di HP', 'targets units below 50% HP', 'contra quien tiene menos del 50% de HP', 'vise les unités sous 50% HP', '目标：HP低于50%的单位', 'HP50%以下の相手'],
+        'story.pas.inflict': ['Gli attacchi possono infliggere: {list}', 'Attacks may inflict: {list}', 'Los ataques pueden causar: {list}', 'Les attaques peuvent infliger : {list}', '攻击可能造成：{list}', '攻撃で付与：{list}'],
+        'story.pas.reduce': ['{c}% di probabilità di ridurre il danno del {n}%', '{c}% chance to reduce damage by {n}%', '{c}% de probabilidad de reducir el daño un {n}%', '{c}% de chance de réduire les dégâts de {n}%', '{c}%几率减少{n}%伤害', '{c}%の確率で被ダメージ{n}%軽減'],
+        'story.pas.lowHp': ['ATK +{n}% con HP sotto il {h}%', 'ATK +{n}% when HP is below {h}%', 'ATK +{n}% con HP por debajo del {h}%', 'ATK +{n}% quand HP sous {h}%', 'HP低于{h}%时 ATK+{n}%', 'HP{h}%以下でATK+{n}%'],
+        'story.pas.ignoreDef': ['{n}% di probabilità di ignorare la DEF', '{n}% chance to ignore DEF', '{n}% de probabilidad de ignorar la DEF', "{n}% de chance d'ignorer la DEF", '{n}%几率无视防御', '{n}%の確率で防御無視'],
+        'story.pas.turnHeal': ['recupera {a}–{b} HP a ogni turno', 'recovers {a}–{b} HP each turn', 'recupera {a}–{b} HP cada turno', 'récupère {a}–{b} HP chaque tour', '每回合回复{a}–{b} HP', '毎ターン HP {a}～{b} 回復'],
+        'story.pas.drain': ['{c}% di probabilità di assorbire il {a}–{b}% del danno fatto', '{c}% chance to absorb {a}–{b}% of damage dealt', '{c}% de probabilidad de absorber el {a}–{b}% del daño', "{c}% de chance d'absorber {a}–{b}% des dégâts infligés", '{c}%几率吸收所造成伤害的{a}–{b}%', '{c}%の確率で与ダメージの{a}～{b}%吸収'],
+        'story.pas.firstTurns': ['primi {t} turni: {what}', 'first {t} turns: {what}', 'primeros {t} turnos: {what}', 'premiers {t} tours : {what}', '前{t}回合：{what}', '最初の{t}ターン：{what}'],
     };
 
     const isSupported = (code) => LANGUAGES.some(l => l.code === code);
@@ -256,6 +441,14 @@
         const style = document.createElement('style');
         style.id = 'site-lang-styles';
         style.textContent = `
+            .site-copyright {
+                flex-shrink: 0; width: 100%; margin: 28px 0 0; padding: 14px 16px 4px;
+                border-top: 1px solid rgba(212, 175, 55, 0.25);
+                color: #8a8a8a; font-size: 0.75rem; text-align: center; letter-spacing: 0.3px;
+                grid-column: 1 / -1; align-self: end;
+            }
+            .home-content > .site-copyright { margin-top: auto; padding-top: 28px; border-top: none; }
+            html.bf-embed .site-copyright { display: none; }
             .site-lang-wrap { display: flex; align-items: center; gap: 12px; }
             .site-lang-select {
                 -webkit-appearance: none; -moz-appearance: none; appearance: none;
@@ -489,12 +682,31 @@
     }
 
     /* ---------------------------------------------------------------------
+       COPYRIGHT in fondo a ogni pagina (dentro la parte che scorre, sempre
+       come ultima cosa: anche se la pagina aggiunge altre schede dopo)
+       --------------------------------------------------------------------- */
+    function addCopyright() {
+        if (document.documentElement.classList.contains('bf-embed')) return;
+        const host = document.querySelector('main') || document.body;
+        if (!host || host.querySelector(':scope > .site-copyright')) return;
+        const foot = document.createElement('footer');
+        foot.className = 'site-copyright notranslate';
+        foot.setAttribute('data-i18n', 'site.copyright');
+        foot.textContent = translate('site.copyright');
+        host.appendChild(foot);
+        new MutationObserver(() => {
+            if (host.lastElementChild !== foot) host.appendChild(foot);
+        }).observe(host, { childList: true });
+    }
+
+    /* ---------------------------------------------------------------------
        AVVIO
        --------------------------------------------------------------------- */
     function init() {
         injectStyles();
         injectHeaderSelector();
         syncSelectors();
+        addCopyright();
         applyTranslations();
         loadGoogleTranslate();
         initHamburger();

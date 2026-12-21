@@ -718,13 +718,6 @@ a.story-icon:focus-visible {
     font-weight: bold;
 }
 
-.story-source {
-    margin: 22px 0 0;
-    font-size: 0.75rem;
-    color: #888;
-    text-align: center;
-}
-
 /* --- BOSS DELLA REGIONE (dei, demoni...) --- */
 .story-bosses {
     margin: 0 0 8px;
@@ -967,6 +960,539 @@ a.story-icon:focus-visible {
     flex-shrink: 0;
 }
 
+/* --- VITA E ABILITÀ DEI BOSS ---
+   Un pulsante (nelle missioni e nelle schede dei boss) apre la scheda del
+   boss in una finestra larga: niente più testo lungo dentro le schede. */
+.story-fight-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    align-self: center;
+    padding: 7px 15px;
+    background: linear-gradient(180deg, #2c2338, #1a1422);
+    border: 1px solid rgba(170, 120, 255, 0.6);
+    border-radius: 18px;
+    color: #e6d8ff;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: bold;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    transition: background 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+
+.story-fight-btn:hover,
+.story-fight-btn:focus-visible {
+    background: linear-gradient(180deg, #3d2f55, #261d33);
+    box-shadow: 0 0 10px rgba(170, 120, 255, 0.45);
+    color: #fff;
+    outline: none;
+}
+
+.story-fight-btn-icon {
+    color: #f0d47a;
+    font-size: 0.95rem;
+    line-height: 1;
+}
+
+/* in fondo alle schede dei boss, alla stessa altezza in tutte */
+.story-boss-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: auto;
+    padding-top: 4px;
+}
+
+.story-boss-actions .story-boss-unit {
+    margin-top: 0;
+}
+
+/* la finestra */
+.sbm {
+    position: fixed;
+    inset: 0;
+    z-index: 2500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.82);
+}
+
+.sbm[hidden] {
+    display: none;
+}
+
+.sbm-box {
+    display: flex;
+    flex-direction: column;
+    width: min(980px, 100%);
+    max-height: 90vh;
+    max-height: 90dvh;
+    background: #121212;
+    border: 1px solid #d4af37;
+    border-radius: 12px;
+    box-shadow: 0 0 30px rgba(212, 175, 55, 0.22);
+    overflow: hidden;
+}
+
+.sbm-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    padding: 10px 10px 10px 14px;
+    background: #191919;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.4);
+}
+
+.sbm-tabs {
+    display: flex;
+    flex: 1;
+    gap: 6px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.sbm-title {
+    color: #d4af37;
+    font-size: 0.9rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.sbm-tab {
+    flex-shrink: 0;
+    padding: 6px 13px;
+    background: #242424;
+    border: 1px solid #444;
+    border-radius: 16px;
+    color: #ddd;
+    font-family: inherit;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.sbm-tab:hover,
+.sbm-tab:focus-visible {
+    border-color: #d4af37;
+    color: #f0d47a;
+    outline: none;
+}
+
+.sbm-tab.active {
+    background: #d4af37;
+    border-color: #d4af37;
+    color: #141414;
+    font-weight: bold;
+}
+
+.sbm-close {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    background: rgba(0, 0, 0, 0.7);
+    border: 1px solid #d4af37;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.sbm-close:hover,
+.sbm-close:focus-visible {
+    background: #d4af37;
+    color: #000;
+    outline: none;
+}
+
+.sbm-body {
+    flex: 1;
+    min-height: 0;
+    padding: 18px 20px 20px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    color: #ddd;
+}
+
+/* testa: disegno + nome, elementi, HP */
+.sbm-head {
+    display: grid;
+    grid-template-columns: 250px 1fr;
+    align-items: center;
+    gap: 22px;
+    padding: 14px 18px;
+    background: radial-gradient(ellipse at 18% 50%, rgba(212, 175, 55, 0.16), transparent 55%), #171717;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    border-radius: 10px;
+}
+
+.sbm-head.is-mission {
+    grid-template-columns: 1fr;
+}
+
+.sbm-art.story-mon-wrap {
+    align-items: center;
+    min-height: 200px;
+    padding-top: 0;
+}
+
+.sbm-unit-img {
+    width: 128px;
+    height: 128px;
+    border: 1px solid #d4af37;
+    border-radius: 10px;
+    object-fit: cover;
+}
+
+.sbm-id {
+    min-width: 0;
+}
+
+.sbm-id h3 {
+    margin: 0 0 8px;
+    color: #f0d47a;
+    font-size: 1.5rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.sbm-id h3 small {
+    color: #aaa;
+    font-size: 0.9rem;
+}
+
+.sbm-els {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 12px;
+}
+
+.sbm-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.sbm-stat {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 86px;
+    padding: 6px 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid #3a3a3a;
+    border-radius: 8px;
+}
+
+.sbm-stat small {
+    color: #aaa;
+    font-size: 0.64rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.sbm-stat b {
+    color: #fff;
+    font-size: 1.05rem;
+}
+
+.sbm-stat.is-hp {
+    background: rgba(80, 200, 90, 0.1);
+    border-color: rgba(80, 200, 90, 0.6);
+}
+
+.sbm-stat.is-hp b {
+    color: #b9f5b0;
+    font-size: 1.45rem;
+}
+
+.sbm-nohp {
+    margin: 8px 0 0;
+    color: #999;
+    font-size: 0.78rem;
+}
+
+.sbm-where {
+    margin: 12px 0 0;
+    color: #ccc;
+    font-size: 0.85rem;
+}
+
+.sbm-where span {
+    margin-right: 4px;
+    color: #d4af37;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.sbm-lineup {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+/* sezioni */
+.sbm-sec {
+    margin: 18px 0 0;
+}
+
+.sbm-sec h4 {
+    margin: 0 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.3);
+    color: #d4af37;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.sbm-status {
+    display: grid;
+    gap: 8px;
+    padding: 10px 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid #2e2e2e;
+    border-radius: 8px;
+}
+
+.sbm-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 10px;
+}
+
+.sbm-label {
+    min-width: 150px;
+    color: #d4af37;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.sbm-sts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.sbm-st {
+    padding: 3px 10px;
+    background: rgba(170, 90, 255, 0.14);
+    border: 1px solid rgba(170, 90, 255, 0.55);
+    border-radius: 12px;
+    color: #e2d3ff;
+    font-size: 0.78rem;
+}
+
+/* abilità: una scheda per abilità, con quando la usa */
+.sbm-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 10px;
+}
+
+.sbm-skill {
+    min-width: 0;
+    padding: 10px 12px;
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-left: 3px solid #d4af37;
+    border-radius: 8px;
+}
+
+.sbm-skill h5 {
+    margin: 0 0 7px;
+    color: #fff;
+    font-size: 0.95rem;
+    overflow-wrap: anywhere;
+}
+
+.sbm-whens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 0 0 7px;
+}
+
+.sbm-when-set {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px;
+}
+
+.sbm-and {
+    color: #888;
+    font-size: 0.75rem;
+}
+
+.sbm-when {
+    padding: 2px 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid #555;
+    border-radius: 10px;
+    color: #ccc;
+    font-size: 0.72rem;
+    font-weight: bold;
+}
+
+.sbm-when.is-turn { color: #9fd0ff; border-color: rgba(60, 160, 255, 0.6); background: rgba(60, 160, 255, 0.12); }
+.sbm-when.is-hp { color: #ffb38a; border-color: rgba(255, 120, 60, 0.6); background: rgba(255, 120, 60, 0.12); }
+.sbm-when.is-next { color: #d6b1ff; border-color: rgba(170, 90, 255, 0.6); background: rgba(170, 90, 255, 0.12); }
+.sbm-when.is-hit { color: #8fe6d8; border-color: rgba(40, 200, 180, 0.6); background: rgba(40, 200, 180, 0.12); }
+.sbm-when.is-chance { color: #f0d47a; border-color: rgba(212, 175, 55, 0.55); background: rgba(212, 175, 55, 0.1); }
+.sbm-when.is-raw,
+.sbm-when.is-base { font-weight: normal; }
+.sbm-when.is-base { color: #999; border-color: #444; }
+
+.sbm-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 0 0 7px;
+}
+
+.sbm-chip {
+    padding: 2px 8px;
+    background: rgba(255, 255, 255, 0.07);
+    border-radius: 6px;
+    color: #eee;
+    font-size: 0.75rem;
+}
+
+/* effetti dell'abilità: un colore per tipo */
+.sbm-fxs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.sbm-fx {
+    padding: 3px 8px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid #3c3c3c;
+    border-radius: 6px;
+    color: #eee;
+    font-size: 0.76rem;
+    line-height: 1.35;
+}
+
+.sbm-fx.is-dmg { color: #ffb3a6; border-color: rgba(255, 90, 70, 0.55); background: rgba(255, 90, 70, 0.1); }
+.sbm-fx.is-debuff { color: #e2d3ff; border-color: rgba(170, 90, 255, 0.55); background: rgba(170, 90, 255, 0.12); }
+.sbm-fx.is-buff { color: #f5dd8c; border-color: rgba(212, 175, 55, 0.55); background: rgba(212, 175, 55, 0.1); }
+.sbm-fx.is-def { color: #a9d6ff; border-color: rgba(60, 160, 255, 0.55); background: rgba(60, 160, 255, 0.1); }
+.sbm-fx.is-heal { color: #b9f5b0; border-color: rgba(80, 200, 90, 0.55); background: rgba(80, 200, 90, 0.1); }
+.sbm-fx.is-tip { color: #8fe6d8; border-color: rgba(40, 200, 180, 0.55); background: rgba(40, 200, 180, 0.1); }
+.sbm-fx.is-info { color: #bbb; border-style: dashed; }
+
+.sbm-sec .sbm-fxs + .sbm-list {
+    margin-top: 8px;
+}
+
+/* la missione: nemici, stanze, cosa portare... */
+.sbm-sub {
+    margin: 16px 0 8px;
+    color: #f0d47a;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.sbm-enemies {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 8px;
+}
+
+.sbm-enemy {
+    min-width: 0;
+    padding: 8px 10px;
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-left: 3px solid #8f6bd6;
+    border-radius: 8px;
+}
+
+.sbm-enemy > b {
+    display: block;
+    margin: 0 0 6px;
+    color: #fff;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
+.sbm-names {
+    color: #eee;
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.sbm-note {
+    align-self: center;
+    color: #aaa;
+    font-size: 0.76rem;
+}
+
+.sbm-gap {
+    margin-top: 10px;
+}
+
+.sbm-rooms .sbm-or {
+    color: #9a9a9a;
+    font-style: italic;
+}
+
+.sbm-rooms .sbm-room {
+    color: #d4af37;
+    font-weight: bold;
+}
+
+.sbm-tiplist li::marker {
+    color: #8fe6d8;
+}
+
+.sbm-mission {
+    padding-top: 4px;
+    border-top: 1px dashed rgba(212, 175, 55, 0.3);
+}
+
+.sbm-skill .sbm-desc {
+    margin-top: 7px;
+}
+
+.sbm-desc {
+    margin: 0;
+    color: #ccc;
+    font-size: 0.85rem;
+    line-height: 1.45;
+}
+
+.sbm-list {
+    margin: 0;
+    padding-left: 18px;
+    color: #ddd;
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+
+.sbm-list li {
+    margin: 4px 0;
+}
+
 /* --- SCHEDA DI UN'UNITÀ SOPRA LA STORIA ---
    (la pagina delle unità dentro un iframe: si vede solo la sua scheda) */
 .story-unit-box {
@@ -1192,6 +1718,62 @@ body.story-modal-open {
 
 /* Mobile */
 @media (max-width: 600px) {
+    /* finestra del boss a tutto schermo */
+    .sbm {
+        padding: 0;
+    }
+
+    .sbm-box {
+        width: 100%;
+        height: 100%;
+        max-height: none;
+        border: none;
+        border-radius: 0;
+    }
+
+    .sbm-body {
+        padding: 14px 14px 24px;
+    }
+
+    .sbm-head {
+        grid-template-columns: 1fr;
+        gap: 10px;
+        padding: 12px;
+        text-align: center;
+    }
+
+    .sbm-art.story-mon-wrap {
+        min-height: 150px;
+    }
+
+    .sbm-id h3 {
+        font-size: 1.25rem;
+    }
+
+    .sbm-els,
+    .sbm-stats,
+    .sbm-lineup {
+        justify-content: center;
+    }
+
+    .sbm-stat {
+        min-width: 72px;
+        padding: 5px 9px;
+    }
+
+    .sbm-label {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .sbm-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .sbm-enemies {
+        grid-template-columns: 1fr;
+    }
+
     .header-container {
         padding: 0 16px;
     }

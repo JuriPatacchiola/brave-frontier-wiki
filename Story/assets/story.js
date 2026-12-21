@@ -13,10 +13,14 @@
      img/Monster/monster_anime_<id>.png;
    - cliccando un'unità (boss, catture, ricompense) la sua scheda si apre qui
      sopra, senza lasciare la Storia: è la pagina delle unità dentro una
-     finestra (library-unit.html?embed=1); chiudendola si torna dov'eri.
+     finestra (library-unit.html?embed=1); chiudendola si torna dov'eri;
+   - "Vita e abilità" (nelle missioni e nelle schede dei boss) apre la scheda
+     del boss in una finestra: statistiche, stati, abilità con quando le usa.
+     Dati veri del gioco dove ci sono (missioni registrate nel 2014); le
+     abilità sono dati nostri ("fx": colpi, elemento, stati, potenziamenti...)
+     che il sito scrive nelle 6 lingue.
    Dati: data/story/index.json (capitoli e regioni) e data/story/land-<id>.json
-   (una regione: aree, dungeon, missioni e scene), creati dai file del gioco;
-   boss, catture e oggetti dal Brave Frontier Wiki (Fandom).
+   (una regione: aree, dungeon, missioni, scene, boss, catture e oggetti).
    I testi del gioco sono in inglese (come nel gioco): con un'altra lingua li
    traduce Google, come il resto del sito. Le nostre scritte (etichette, "Boss",
    "Boss finale"...) sono già tradotte da noi e hanno "notranslate", così Google
@@ -192,8 +196,8 @@
         if (land.bosses && land.bosses.length) {
             const fin = land.bosses.filter(b => b.final), other = land.bosses.filter(b => !b.final);
             html += '<section class="story-bosses"><h4 class="notranslate">' + esc(T('story.bosses')) + '</h4>';
-            html += '<div class="story-boss-list is-final">' + fin.map(bossCard).join('') + '</div>';
-            if (other.length) html += '<h5 class="story-bosses-sub notranslate">' + esc(T('story.otherBosses')) + '</h5><div class="story-boss-list">' + other.map(bossCard).join('') + '</div>';
+            html += '<div class="story-boss-list is-final">' + fin.map(b => bossCard(b, land)).join('') + '</div>';
+            if (other.length) html += '<h5 class="story-bosses-sub notranslate">' + esc(T('story.otherBosses')) + '</h5><div class="story-boss-list">' + other.map(b => bossCard(b, land)).join('') + '</div>';
             html += '</section>';
         }
         land.areas.forEach(area => {
@@ -204,7 +208,6 @@
             (area.dungeons || []).forEach(d => { html += dungeonHtml(d, sceneBtn); });
             html += '</section>';
         });
-        html += '<p class="story-source notranslate">' + esc(T('story.source')) + '</p>';
         box.innerHTML = html;
         box.querySelector('.story-back').addEventListener('click', () => show({ chapter: current.chapter, land: null }, true));
         box.querySelectorAll('.story-scene-btn').forEach(b => b.addEventListener('click', () => openScene(land, b.dataset.scene, b.dataset.fallback)));
@@ -228,6 +231,14 @@
             delete c.dataset.ready;
             old.replaceWith(c);
             mountMonster(c);
+        }));
+        // "Vita e abilità": la scheda del boss in una finestra
+        box.querySelectorAll('.story-fight-btn').forEach(b => b.addEventListener('click', () => {
+            const m = missionOf(land, b.dataset.dungeon, b.dataset.mission);
+            if (!m || !m.fight) return;
+            let dName = '';
+            land.areas.forEach(a => (a.dungeons || []).forEach(d => { if (String(d.id) === String(b.dataset.dungeon)) dName = d.name; }));
+            openFight(m, dName, b.dataset.boss || '');
         }));
         // "Dove": apre il dungeon dove si combatte il boss
         box.querySelectorAll('.story-boss-go').forEach(b => b.addEventListener('click', () => {
@@ -253,7 +264,7 @@
         h += '<div class="story-dungeon-body">';
         if (d.desc) h += '<p class="story-dungeon-desc">' + esc(d.desc) + '</p>';
         if (d.start && d.start.length) h += '<div class="story-scenes">' + d.start.map(f => sceneBtn(f, d.name)).join('') + '</div>';
-        d.missions.forEach(m => { h += missionHtml(m, sceneBtn); });
+        d.missions.forEach(m => { h += missionHtml(m, sceneBtn, d.id); });
         if (d.end && d.end.length) h += '<div class="story-scenes">' + d.end.map(f => sceneBtn(f, d.name)).join('') + '</div>';
         if ((d.drops && d.drops.length) || (d.dropsRare && d.dropsRare.length)) {
             h += '<div class="story-dungeon-drops">';
@@ -265,7 +276,7 @@
         return h;
     }
 
-    function missionHtml(m, sceneBtn) {
+    function missionHtml(m, sceneBtn, dungeonId) {
         let h = '<article class="story-mission">';
         h += '<h5 class="notranslate">' + esc(m.name) + '</h5>';
         if (m.desc) h += '<p class="story-mission-desc">' + esc(m.desc) + '</p>';
@@ -281,9 +292,13 @@
         }
         const mons = (m.monsters || []).map(x => '<span class="story-icon story-unit story-mon-icon">' +
             (x.ids && x.ids.length ? '<canvas class="story-mon" data-mon="' + esc(x.ids[0]) + '" data-max="40" data-maxw="56" role="img" aria-label="' + esc(x.name) + '"></canvas>' : '') +
-            '<span class="story-icon-name notranslate">' + esc(x.name) + '</span></span>').join('');
+            '<span class="story-icon-name notranslate">' + esc(x.name) + '</span>' + (x.hp ? '<span class="story-icon-extra notranslate">HP ' + fmt(x.hp) + '</span>' : '') + '</span>').join('');
+        const fightBtn = m.fight ? '<button type="button" class="story-fight-btn notranslate" data-dungeon="' + esc(dungeonId) + '" data-mission="' + esc(m.name) + '">' +
+            '<span class="story-fight-btn-icon" aria-hidden="true">&#9876;</span>' + esc(T('story.abilities')) + '</button>' : '';
         if ((m.boss && m.boss.length) || mons) {
-            h += '<div class="story-block"><span class="story-label notranslate">' + esc(T('story.boss')) + '</span><div class="story-icons">' + mons + (m.boss || []).map(b => unitHtml(b, b.hp ? 'HP ' + fmt(b.hp) : '')).join('') + '</div></div>';
+            h += '<div class="story-block"><span class="story-label notranslate">' + esc(T('story.boss')) + '</span><div class="story-icons">' + mons + (m.boss || []).map(b => unitHtml(b, b.hp ? 'HP ' + fmt(b.hp) : '')).join('') + fightBtn + '</div></div>';
+        } else if (fightBtn) {
+            h += '<div class="story-block">' + fightBtn + '</div>';
         }
         if (m.capture && m.capture.length) {
             h += '<div class="story-block"><span class="story-label notranslate">' + esc(T('story.capture')) + '</span><div class="story-icons">' + m.capture.map(c => unitHtml(c, c.rate ? c.rate + '%' : '')).join('') + '</div></div>';
@@ -327,7 +342,7 @@
     }
 
     /* ---------- boss: la scheda ---------- */
-    function bossCard(b) {
+    function bossCard(b, land) {
         const cls = 'story-boss' + (b.final ? ' is-final' : '') + (b.extra ? ' is-extra' : '');
         let h = '<article class="' + cls + '">';
         if (b.final) h += '<span class="story-boss-badge notranslate">' + esc(T('story.finalBoss')) + '</span>';
@@ -345,9 +360,408 @@
         h += '<p class="story-boss-where"><span class="story-boss-where-label notranslate">' + esc(T('story.where')) + '</span> ' +
             '<button type="button" class="story-boss-go notranslate" data-dungeon="' + esc(b.dungeon) + '">' + esc(b.dungeonName) + '</button>' +
             ' <span class="story-boss-mission notranslate">' + esc(b.mission) + '</span></p>';
-        if (b.unit) h += '<a class="story-boss-unit notranslate" href="../Units/library-unit.html?id=' + encodeURIComponent(b.unit) + '">' + esc(T('story.asUnit')) + ' &rarr;</a>';
-        h += '</div></article>';
+        h += '</div>';
+        // in fondo alla scheda (allineati tra le schede vicine): "Vita e abilità" e "Vedi l'unità"
+        const m = land ? missionOf(land, b.dungeon, b.mission) : null;
+        let act = '';
+        if (m && m.fight) act += '<button type="button" class="story-fight-btn notranslate" data-dungeon="' + esc(b.dungeon) + '" data-mission="' + esc(m.name) + '" data-boss="' + esc(b.name) + '">' +
+            '<span class="story-fight-btn-icon" aria-hidden="true">&#9876;</span>' + esc(T('story.abilities')) + '</button>';
+        if (b.unit) act += '<a class="story-boss-unit notranslate" href="../Units/library-unit.html?id=' + encodeURIComponent(b.unit) + '">' + esc(T('story.asUnit')) + ' &rarr;</a>';
+        if (act) h += '<div class="story-boss-actions">' + act + '</div>';
+        h += '</article>';
         return h;
+    }
+
+    /* ---------- vita e abilità dei boss ---------- */
+    const keyOf = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+    function missionOf(land, dungeonId, missionName) {
+        const k = keyOf(missionName);
+        for (const area of land.areas || []) for (const d of area.dungeons || []) {
+            if (String(d.id) !== String(dungeonId)) continue;
+            const m = (d.missions || []).find(x => keyOf(x.name) === k);
+            if (m) return m;
+        }
+        return null;
+    }
+    const pct = n => (Math.round(Number(n) * 10) / 10) + '%';
+    const STATUS = ['poison', 'weaken', 'sick', 'injury', 'curse', 'paralysis'];
+    const stName = k => T('story.st.' + k);
+    // effetti di un'abilità (dati del gioco) -> pezzi di testo nella lingua del sito
+    function skillParts(sk) {
+        const parts = [];
+        if (sk.h) parts.push(T('story.hits', { n: sk.h }));
+        (sk.e || []).forEach(e => {
+            if (e['bb atk%'] != null) parts.push(T('story.power', { n: e['bb atk%'] }));
+            if (e['bb dmg%']) parts.push(T('story.dmgMod', { n: (e['bb dmg%'] > 0 ? '+' : '') + e['bb dmg%'] }));
+            if (e['random attack']) parts.push(T('story.random'));
+            if (e['heal low'] != null) parts.push(T('story.heal', { a: fmt(e['heal low']), b: fmt(e['heal high']) }));
+            if (e['gradual heal low'] != null) parts.push(T('story.regen', { a: fmt(e['gradual heal low']), b: fmt(e['gradual heal high']), t: e['gradual heal turns'] || 1 }));
+            const buffs = [];
+            if (e['atk% buff']) buffs.push('ATK +' + pct(e['atk% buff']));
+            if (e['def% buff']) buffs.push('DEF +' + pct(e['def% buff']));
+            if (buffs.length) parts.push(buffs.join(', ') + (e['buff turns'] ? ' ' + T('story.turns', { n: e['buff turns'] }) : ''));
+            STATUS.forEach(k => { if (e[k + '%']) parts.push(stName(k) + ' ' + pct(e[k + '%'])); });
+            if (e['remove all status ailments']) parts.push(T('story.cure'));
+        });
+        return parts;
+    }
+    // quando usa un'abilità (le regole della sua IA)
+    const TARGETS = ['hp_max', 'hp_min', 'weakness', 'bb_100pr', 'atk_max', 'atk_min', 'def_min', 'hp_50pr_over', 'hp_50pr_under'];
+    function ruleText(r) {
+        const parts = [];
+        (r.c || []).forEach(([type, v]) => {
+            if (type === 'hp_pr_under') parts.push(T('story.ai.hpUnder', { n: v }));
+            else if (type === 'hp_pr_over') parts.push(T('story.ai.hpOver', { n: v }));
+            else if (type === 'actbetween') parts.push(T('story.ai.every', { n: v }));
+            else if (type === 'act') parts.push(T('story.ai.turn', { n: v }));
+            else if (type === 'limited_act') parts.push(Number(v) === 1 ? T('story.ai.once') : T('story.ai.limited', { n: v }));
+            else if (type === 'party_members') parts.push(T('story.ai.party', { n: v }));
+        });
+        if (r.p != null && r.p < 100) parts.push(T('story.ai.chance', { n: Math.round(r.p * 10) / 10 }));
+        if (r.t && TARGETS.includes(r.t)) parts.push(T('story.tg.' + r.t));
+        return parts.join(' · ') || T('story.ai.always');
+    }
+    function passiveText(p) {
+        const out = [];
+        const inflict = STATUS.filter(k => p[k + '%']).map(k => stName(k) + ' ' + pct(p[k + '%']));
+        if (inflict.length) out.push(T('story.pas.inflict', { list: inflict.join(', ') }));
+        if (p['dmg reduction%']) out.push(T('story.pas.reduce', { c: p['dmg reduction chance%'] || 100, n: p['dmg reduction%'] }));
+        if (p['atk% buff'] && p['hp below % buff requirement']) out.push(T('story.pas.lowHp', { n: p['atk% buff'], h: p['hp below % buff requirement'] }));
+        else if (p['atk% buff']) out.push('ATK +' + pct(p['atk% buff']));
+        if (p['def% buff']) out.push('DEF +' + pct(p['def% buff']));
+        if (p['ignore def%']) out.push(T('story.pas.ignoreDef', { n: p['ignore def%'] }));
+        if (p['turn heal low'] != null) out.push(T('story.pas.turnHeal', { a: fmt(p['turn heal low']), b: fmt(p['turn heal high']) }));
+        if (p['hp drain chance%']) out.push(T('story.pas.drain', { c: p['hp drain chance%'], a: p['hp drain% low'], b: p['hp drain% high'] }));
+        if (p['first x turns']) {
+            const w = [];
+            if (p['first x turns atk%']) w.push('ATK +' + pct(p['first x turns atk%']));
+            if (p['first x turns def%']) w.push('DEF +' + pct(p['first x turns def%']));
+            out.push(T('story.pas.firstTurns', { t: p['first x turns'], what: w.join(', ') }));
+        }
+        const known = /^(poison|weaken|sick|injury|curse|paralysis)%$|^dmg reduction|^atk% buff$|^hp below|^def% buff$|^ignore def|^turn heal|^rec% added|^hp drain|^first x turns/;
+        Object.keys(p).filter(k => !known.test(k)).forEach(k => out.push(k + ': ' + p[k]));
+        return out;
+    }
+    const elChip = e => '<span class="story-el notranslate story-el-' + esc(String(e).toLowerCase()) + '">' + esc(T('element.' + String(e).toLowerCase())) + '</span>';
+    function statChip(label, n) {
+        return n == null ? '' : '<span class="story-chip"><span class="story-chip-label notranslate">' + esc(label) + '</span><b class="notranslate">' + fmt(n) + '</b></span>';
+    }
+    // note del wiki (in inglese: le traduce Google come gli altri testi del gioco)
+    function noteText(t) {
+        let h = esc(t).replace(/\{el:(\w+)\}/g, (x, e) => elChip(e));
+        const lang = (window.SiteLang && window.SiteLang.get && window.SiteLang.get()) || 'it';
+        if (lang === 'it') {
+            // in italiano: "barrier" (la vita viola che assorbe i danni) = "scudo", e "boss" resta "boss"
+            h = h.replace(/\bbarriers?\b/gi, w => '<span class="notranslate">' + (/s$/i.test(w) ? 'scudi' : 'scudo') + '</span>');
+            h = h.replace(/\bboss(es)?\b/gi, '<span class="notranslate">boss</span>');
+        }
+        return h;
+    }
+    /* ---------- finestra "Vita e abilità" del boss ----------
+       In alto i boss della missione (se sono più di uno si sceglie quale
+       vedere); per ogni boss: disegno, elemento, HP/ATK/DEF, stati, abilità
+       (ognuna con quando la usa) e note; in fondo le note della missione. */
+    let fightBox = null, fightState = null, fightBack = null;
+    function fightLayer() {
+        if (fightBox) return fightBox;
+        fightBox = document.createElement('div');
+        fightBox.className = 'sbm';
+        fightBox.hidden = true;
+        fightBox.setAttribute('role', 'dialog');
+        fightBox.setAttribute('aria-modal', 'true');
+        fightBox.innerHTML = '<div class="sbm-box"><div class="sbm-top"><div class="sbm-tabs" role="tablist"></div>' +
+            '<button type="button" class="sbm-close notranslate">&times;</button></div><div class="sbm-body"></div></div>';
+        document.body.appendChild(fightBox);
+        fightBox.querySelector('.sbm-close').addEventListener('click', closeFight);
+        fightBox.addEventListener('click', e => {
+            if (e.target === fightBox) { closeFight(); return; }
+            const tab = e.target.closest('.sbm-tab');
+            if (tab) { fightState.i = Number(tab.dataset.i); drawFight(); tab.focus(); }
+        });
+        // frecce sinistra/destra tra i boss
+        fightBox.addEventListener('keydown', e => {
+            const tab = e.target.closest && e.target.closest('.sbm-tab');
+            if (!tab || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+            const n = fightState.m.fight.b.length;
+            fightState.i = (fightState.i + (e.key === 'ArrowRight' ? 1 : n - 1)) % n;
+            drawFight();
+            const now = fightBox.querySelector('.sbm-tab.active');
+            if (now) now.focus();
+            e.preventDefault();
+        });
+        return fightBox;
+    }
+    function openFight(m, dungeonName, bossName) {
+        fightLayer();
+        const bosses = (m.fight && m.fight.b) || [];
+        const k = keyOf(bossName);
+        const i = Math.max(0, bosses.findIndex(b => keyOf(b.name) === k));
+        fightState = { m, dungeonName, i };
+        fightBack = document.activeElement;
+        fightBox.hidden = false;
+        document.body.classList.add('story-modal-open');
+        drawFight();
+        fightBox.querySelector('.sbm-close').focus({ preventScroll: true });
+    }
+    function closeFight() {
+        if (!fightBox || fightBox.hidden) return;
+        fightBox.hidden = true;
+        fightBox.querySelector('.sbm-body').innerHTML = '';
+        document.body.classList.remove('story-modal-open');
+        if (fightBack && fightBack.isConnected && fightBack.focus) fightBack.focus({ preventScroll: true });
+    }
+    // quando la usa: le condizioni del wiki (w) o le regole dell'IA del gioco (ai)
+    function trigBadge(t) {
+        let txt, cls;
+        if (t.t === 'every') { txt = t.n == 1 ? T('story.trig.everyTurn') : T('story.ai.every', { n: t.n }); cls = 'is-turn'; }
+        else if (t.t === 'phase') { txt = T('story.trig.phase', { n: t.n }); cls = 'is-next'; }
+        else if (t.t === 'turn') { txt = T('story.ai.turn', { n: t.n }); cls = 'is-turn'; }
+        else if (t.t === 'turnEvery') { txt = T('story.trig.turnEvery', { n: t.n, m: t.m }); cls = 'is-turn'; }
+        else if (t.t === 'hpUnder') {
+            txt = T('story.ai.hpUnder', { n: t.n }) + (t.k ? ' (' + T('story.trig.nth', { n: t.k }) + ')' : '') + (t.before ? ', ' + T('story.trig.before', { n: t.before }) : '');
+            cls = 'is-hp';
+        }
+        else if (t.t === 'hpOver') { txt = T('story.ai.hpOver', { n: t.n }); cls = 'is-hp'; }
+        else if (t.t === 'next') { txt = T('story.trig.next'); cls = 'is-next'; }
+        else if (t.t === 'firstHit') { txt = T('story.trig.firstHit'); cls = 'is-hit'; }
+        else if (t.t === 'attacked') { txt = T('story.trig.attacked'); cls = 'is-hit'; }
+        else if (t.t === 'odd' || t.t === 'even') { txt = T('story.trig.' + t.t); cls = 'is-turn'; }
+        else if (t.t === 'max') { txt = t.n == 1 ? T('story.ai.once') : T('story.ai.limited', { n: t.n }); cls = 'is-chance'; }
+        else if (t.t === 'ifStatus') { txt = T('story.trig.ifStatus', { st: stName(t.s) }); cls = 'is-hit'; }
+        else if (t.t === 'lowDmg' || t.t === 'onUbb' || t.t === 'onDeath') { txt = T('story.trig.' + t.t); cls = 'is-hit'; }
+        else if (t.t === 'after') { txt = T('story.trig.after', { s: t.s }); cls = 'is-next'; }
+        else if (t.s) return '<span class="sbm-when is-raw">' + noteText(t.s) + '</span>';
+        else { txt = T('story.trig.special'); cls = 'is-raw'; }
+        return '<span class="sbm-when notranslate ' + cls + '">' + esc(txt) + '</span>';
+    }
+    function ruleBadge(r) {
+        const hp = (r.c || []).some(c => c[0] === 'hp_pr_under' || c[0] === 'hp_pr_over');
+        const turn = (r.c || []).some(c => c[0] === 'actbetween' || c[0] === 'act');
+        return '<span class="sbm-when notranslate ' + (hp ? 'is-hp' : turn ? 'is-turn' : 'is-chance') + '">' + esc(ruleText(r)) + '</span>';
+    }
+    function statusChips(list) {
+        return list.map(x => {
+            const k = String(x).toLowerCase();
+            return STATUS.includes(k) ? '<span class="sbm-st notranslate">' + esc(stName(k)) + '</span>' : '';
+        }).join('');
+    }
+    // un effetto (dati nostri) -> etichetta colorata nella lingua del sito
+    const FX_GROUP = {
+        idle: 'atk', normal: 'atk', hits: 'atk', times: 'atk', str: 'atk', pow: 'atk', el: 'atk', curEl: 'atk', aoe: 'atk', st: 'atk', rand: 'atk', pos: 'atk', crit: 'atk', bbAmp: 'atk', hpLost: 'atk',
+        hpDmg: 'dmg', fixed: 'dmg', base: 'dmg', hpTo1: 'dmg', lethal: 'dmg', nonLethal: 'dmg', instaKO: 'dmg', big: 'dmg',
+        status: 'debuff', resDown: 'debuff', dot: 'debuff', down: 'debuff', bbAtkDown: 'debuff', wipe: 'debuff', bbDown: 'debuff', bcDrain: 'debuff', bbRateDown: 'debuff', bcDown: 'debuff', bcDropDown: 'debuff', lsNull: 'debuff', mark: 'debuff',
+        buff: 'buff', convert: 'buff', ignoreDef: 'buff', extraHits: 'buff', extraAttack: 'buff', allEl: 'buff', addEl: 'buff', setEl: 'buff', maxHp: 'buff', bbFill: 'buff', odFill: 'buff', angelIdol: 'buff', revive: 'buff', statusNull: 'buff',
+        mitig: 'def', dotMitig: 'def', dmgTo1: 'def', barrier: 'def', reflect: 'def', bcRes: 'def',
+        heal: 'heal', regen: 'heal', drain: 'heal', cure: 'heal',
+        attackN: 'tip', guardTip: 'tip', mitigTip: 'tip', ubbTurn: 'tip', spamBB: 'atk', bbEvery: 'atk'
+    };
+    const elName = e => T('element.' + String(e).toLowerCase());
+    const statName = (s, e) => s === 'atk' || s === 'def' || s === 'rec' ? s.toUpperCase() : s === 'elDmg' ? T('fx.stat.elDmg', { e: elName(e) }) : T('fx.stat.' + s);
+    const span = (a, b) => (a != null && b != null && a !== b) ? fmt(a) + '–' + fmt(b) : fmt(a != null ? a : b);
+    function fxText(f) {
+        const k = f.k;
+        switch (k) {
+            case 'hits': return T('story.hits', { n: f.n });
+            case 'str': return T('fx.str.' + (f.s === 'strong' ? 'powerful' : f.s));
+            case 'pow': return T('story.power', { n: f.n });
+            case 'el': return T('fx.el', { list: (f.e || []).map(elName).join(', ') });
+            case 'rand': return T('story.random');
+            case 'bbDown': return f.n >= 100 ? T('fx.bbEmpty') : T('fx.bbDown', { n: f.n });
+            case 'times': case 'fixed': case 'base': case 'crit': case 'bbAmp': case 'dot': case 'bbRateDown': case 'bcDown':
+            case 'bcDropDown': case 'maxHp': case 'odFill': case 'dotMitig': case 'bcRes':
+                return T('fx.' + k, { n: fmt(f.n) });
+            case 'hpDmg': return T('fx.hpDmg', { n: f.b ? f.a + '–' + f.b : f.a });
+            case 'status': return f.s === 'random' ? T('fx.statusRandom') : stName(f.s);
+            case 'resDown': return T('fx.resDown', { st: stName(f.s) });
+            case 'down': return f.n ? T('fx.down', { s: statName(f.s), n: f.n }) : T('fx.downAny', { s: statName(f.s) });
+            case 'bbAtkDown': return T('fx.down', { s: T('fx.stat.bbatk'), n: f.n });
+            case 'bcDrain': return T('fx.bcDrain', { a: f.a, b: f.b });
+            case 'drain': return T('fx.drain', { n: f.a !== f.b ? f.a + '–' + f.b : f.a });
+            case 'buff': return f.n ? statName(f.s, f.e) + ' +' + f.n + '%' : T('fx.buffAny', { s: statName(f.s, f.e) });
+            case 'convert': return T('fx.convert', { s: statName(f.s), f: statName(f.f), n: f.n });
+            case 'addEl': case 'setEl': return T('fx.' + k, { e: elName(f.e) });
+            case 'mitig': return f.e ? T('fx.mitigEl', { e: elName(f.e), n: f.n }) : f.ex ? T('fx.mitigEx', { e: elName(f.ex), n: f.n }) : T('fx.mitig', { n: f.n });
+            case 'dmgTo1': return f.e ? T('fx.dmgTo1El', { e: elName(f.e) }) : T('fx.dmgTo1');
+            case 'barrier': return T('fx.barrier', { n: fmt(f.n) });
+            case 'reflect': return T('fx.reflect', { n: f.a !== f.b ? f.a + '–' + f.b : f.a });
+            case 'heal': return f.full ? T('fx.healFull') : T('story.heal', { a: '\u0001', b: '\u0002' }).replace('\u0001–\u0002', span(f.a, f.b)).replace('\u0001～\u0002', span(f.a, f.b));
+            case 'regen': return T('fx.regen', { a: '\u0001', b: '\u0002' }).replace('\u0001–\u0002', span(f.a, f.b)).replace('\u0001～\u0002', span(f.a, f.b));
+            case 'cure': return f.s ? T('fx.cureSt', { st: stName(f.s) }) : T('story.cure');
+            case 'statusNull': return f.s ? T('fx.statusNullSt', { st: stName(f.s) }) : T('fx.statusNull');
+            case 'thenNext': case 'replaces': return T('fx.' + k, { s: f.s });
+            case 'attackN': return T('fx.attackN', { n: f.n });
+            case 'bbEvery': return T('fx.bbEvery', { n: f.n });
+            case 'target': return T('story.tg.' + f.s);
+            default: return T('fx.' + k);
+        }
+    }
+    const TRIG_FX = { every: 1, turn: 1, hpUnder: 1, hpOver: 1, after: 1 };
+    function fxChip(f) {
+        if (TRIG_FX[f.k]) return trigBadge(Object.assign({ t: f.k }, f));
+        let txt = fxText(f);
+        if (f.to) txt += ' · ' + T(f.to === 'allies' ? 'fx.toAllies' : 'fx.toFoes');
+        if (f.c) txt += ' (' + f.c + '%)';
+        if (f.t) txt += ' · ' + (f.t >= 99 ? T('fx.always') : f.t == 1 ? T('story.turn1') : T('story.turns', { n: f.t }));
+        return '<span class="sbm-fx is-' + (FX_GROUP[f.k] || 'info') + '">' + esc(txt) + '</span>';
+    }
+    function skillCard(sk) {
+        let h = '<article class="sbm-skill"><h5 class="notranslate">' + esc(sk.n) + '</h5>';
+        const when = (sk.w || []).map(list => list.map(trigBadge).join('<span class="sbm-and" aria-hidden="true">+</span>'));
+        (sk.ai || []).forEach(r => when.push(ruleBadge(r)));
+        if (when.length) h += '<div class="sbm-whens">' + when.map(w => '<span class="sbm-when-set">' + w + '</span>').join('') + '</div>';
+        const parts = skillParts(sk);
+        if (parts.length) h += '<div class="sbm-chips notranslate">' + parts.map(p => '<span class="sbm-chip">' + esc(p) + '</span>').join('') + '</div>';
+        if (sk.fx && sk.fx.length) h += '<div class="sbm-fxs notranslate">' + sk.fx.map(fxChip).join('') + '</div>';
+        if (sk.nt && sk.nt.length) h += sk.nt.map(t => '<p class="sbm-desc">' + noteText(t) + '</p>').join('');
+        else if (sk.gd && !(sk.fx && sk.fx.length)) h += '<p class="sbm-desc">' + noteText(sk.gd) + '</p>';
+        return h + '</article>';
+    }
+    function bossSheet(b) {
+        const st = fightState;
+        let art;
+        const none = '<span class="story-mon-missing notranslate">' + esc(T('story.noSprite')) + '</span>';
+        if (b.mon) art = '<canvas class="story-mon" data-mon="' + esc(b.mon) + '" data-max="190" data-maxw="240" role="img" aria-label="' + esc(b.name) + '"></canvas>';
+        else if (b.img) art = '<img class="sbm-unit-img" src="' + esc(b.img) + '" alt="' + esc(b.name) + '">';
+        else art = none;
+        let h = '<header class="sbm-head"><div class="sbm-art story-mon-wrap">' + art + '</div><div class="sbm-id">';
+        h += '<h3 class="notranslate">' + esc(b.name) + (b.x > 1 ? ' <small>×' + b.x + '</small>' : '') + '</h3>';
+        if (b.el && b.el.length) h += '<div class="sbm-els">' + b.el.map(elChip).join('') + '</div>';
+        h += '<div class="sbm-stats notranslate">' +
+            '<span class="sbm-stat is-hp"><small>HP</small><b>' + (b.hp ? fmt(b.hp) : '—') + '</b></span>' +
+            (b.atk ? '<span class="sbm-stat"><small>ATK</small><b>' + fmt(b.atk) + '</b></span>' : '') +
+            (b.def ? '<span class="sbm-stat"><small>DEF</small><b>' + fmt(b.def) + '</b></span>' : '') +
+            (b.act ? '<span class="sbm-stat"><small>' + esc(T('story.actions')) + '</small><b>' + esc(b.act) + '</b></span>' : '') + '</div>';
+        if (!b.hp) h += '<p class="sbm-nohp notranslate">' + esc(T('story.noHp')) + '</p>';
+        h += '<p class="sbm-where notranslate"><span>' + esc(T('story.where')) + '</span> ' + esc(st.dungeonName) + ' · ' + esc(st.m.name) + '</p>';
+        if (b.unit) h += '<a class="story-boss-unit sbm-unit notranslate" href="../Units/library-unit.html?id=' + encodeURIComponent(b.unit) + '">' + esc(T('story.asUnit')) + ' &rarr;</a>';
+        h += '</div></header>';
+        // stati
+        const rows = [];
+        if (b.inf && b.inf.length) rows.push(['story.inflicts', statusChips(b.inf)]);
+        if (b.vul === 'all') rows.push(['story.vulnerable', '<span class="sbm-st notranslate">' + esc(T('story.vulAll')) + '</span>']);
+        else if (b.vul === 'none') rows.push(['story.vulnerable', '<span class="sbm-st notranslate">' + esc(T('story.vulNone')) + '</span>']);
+        else if (b.vul && b.vul.length) rows.push(['story.vulnerable', statusChips(b.vul)]);
+        const res = Object.keys(b.res || {}).filter(k => STATUS.includes(k));
+        if (res.length) rows.push(['story.resists', res.map(k => '<span class="sbm-st notranslate">' + esc(stName(k)) + ' ' + esc(pct(b.res[k])) + '</span>').join('')]);
+        // vantaggi elementali (ciclo del gioco: Fuoco > Terra > Tuono > Acqua > Fuoco, Luce <> Oscurità)
+        const els = (b.el || []).map(e => String(e).toLowerCase()).filter(e => BEATS[e]);
+        if (els.length && els.length <= 2) {
+            const good = [...new Set(els.flatMap(e => Object.keys(BEATS).filter(x => BEATS[x] === e)))];
+            const bad = [...new Set(els.map(e => BEATS[e]))];
+            const mutual = good.some(x => bad.includes(x));
+            rows.push(['story.elGood', good.map(elChip).join('') + (mutual ? '<span class="sbm-note notranslate">' + esc(T('story.elMutual')) + '</span>' : '')]);
+            const onlyBad = bad.filter(x => !good.includes(x));
+            if (onlyBad.length) rows.push(['story.elBad', onlyBad.map(elChip).join('')]);
+        }
+        if (b.addEl && b.addEl.length) rows.push(['story.addElRow', b.addEl.map(elChip).join('')]);
+        if (b.bb && b.bb.length) rows.push(['story.bbRow', b.bb.map(bbChip).join('')]);
+        if (rows.length) h += '<section class="sbm-sec sbm-status">' + rows.map(([k, v]) => '<div class="sbm-row"><span class="sbm-label notranslate">' + esc(T(k)) + '</span><div class="sbm-sts">' + v + '</div></div>').join('') + '</section>';
+        if (b.sk && b.sk.length) h += '<section class="sbm-sec"><h4 class="notranslate">' + esc(T('story.skills')) + '</h4><div class="sbm-grid">' + b.sk.map(skillCard).join('') + '</div></section>';
+        const pas = (b.pas || []).flatMap(passiveText);
+        const tips = autoTips(b);
+        if (tips.length) h += '<section class="sbm-sec sbm-tips"><h4 class="notranslate">' + esc(T('story.tipsOwn')) + '</h4><ul class="sbm-list sbm-tiplist notranslate">' + tips.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></section>';
+        if (pas.length || (b.pfx && b.pfx.length)) {
+            h += '<section class="sbm-sec"><h4 class="notranslate">' + esc(T('story.passives')) + '</h4>' +
+                (b.pfx && b.pfx.length ? '<div class="sbm-fxs notranslate">' + b.pfx.map(fxChip).join('') + '</div>' : '') +
+                (pas.length ? '<ul class="sbm-list">' + pas.map(t => '<li class="notranslate">' + esc(t) + '</li>').join('') + '</ul>' : '') + '</section>';
+        }
+        if (b.nt && b.nt.length) h += '<section class="sbm-sec"><h4 class="notranslate">' + esc(T('story.notes')) + '</h4><ul class="sbm-list">' + b.nt.map(t => '<li>' + noteText(t) + '</li>').join('') + '</ul></section>';
+        return h;
+    }
+    const BEATS = { fire: 'earth', earth: 'thunder', thunder: 'water', water: 'fire', light: 'dark', dark: 'light' };
+    function bbChip(x) {
+        const t = x.k === 'aoe' ? T('fx.aoe') : x.k === 'rand' ? T('story.random') : T('fx.st');
+        return '<span class="sbm-fx is-atk">' + esc(t) + (x.s ? ' · ' + esc(x.s) : '') + '</span>';
+    }
+    // consigli calcolati dai dati del boss (scritti da noi)
+    function autoTips(b) {
+        const all = (b.sk || []).flatMap(s => s.fx || []).concat(b.pfx || []);
+        const has = k => all.some(f => f.k === k);
+        const out = [];
+        const inf = (b.inf || []).map(x => String(x).toLowerCase());
+        if (inf.includes('random')) out.push(T('tip.anyAil'));
+        else if (inf.filter(x => STATUS.includes(x)).length) out.push(T('tip.cure', { list: inf.filter(x => STATUS.includes(x)).map(stName).join(', ') }));
+        const heavy = all.some(f => f.k === 'lethal' || f.k === 'instaKO' || f.k === 'hpTo1' || f.k === 'big' || (f.k === 'hpDmg' && (f.b || f.a) >= 100) || (f.k === 'fixed' && f.n >= 5000) || (f.k === 'str' && (f.s === 'monumental' || f.s === 'apocalyptic' || f.s === 'enormous')));
+        if (heavy) out.push(T('tip.guard'));
+        if (has('spamBB')) out.push(T('tip.spam'));
+        if (has('wipe')) out.push(T('tip.wipe'));
+        if (all.some(f => f.k === 'bbDown' && f.n >= 50)) out.push(T('tip.bb'));
+        if (has('lsNull')) out.push(T('tip.ls'));
+        if (has('heal') || has('regen') || has('drain')) out.push(T('tip.heal'));
+        if (has('angelIdol')) out.push(T('tip.idol'));
+        return out;
+    }
+    // la missione: nemici, stanze, cosa portare, chi eliminare prima, catture, note
+    function missionInfo(i) {
+        if (!i) return '';
+        const rows = [];
+        const names = list => '<span class="sbm-names notranslate">' + list.map(esc).join(', ') + '</span>';
+        if (i.team && i.team.length) rows.push(['story.team', i.team.map(elChip).join('')]);
+        if (i.bring && i.bring.length) rows.push(['story.bring', names(i.bring)]);
+        if (i.focus && i.focus.length) rows.push(['story.focus', names(i.focus)]);
+        if (i.allInf && i.allInf.length) rows.push(['story.allInf', statusChips(i.allInf.filter(x => x !== 'random')) + (i.allInf.includes('random') ? '<span class="sbm-st notranslate">' + esc(T('fx.statusRandom')) + '</span>' : '')]);
+        if (i.vul && i.vul.length) rows.push(['story.vulnerable', statusChips(i.vul)]);
+        if (i.cap && i.cap.length) rows.push(['story.captures', '<span class="sbm-names notranslate">' + i.cap.map(c => esc(c.f ? T('story.capAs', { n: c.n, f: c.f }) : c.n)).join(', ') + '</span>']);
+        if (i.noCap) rows.push(['story.captures', '<span class="sbm-st notranslate">' + esc(T('story.noCap')) + '</span>']);
+        if (i.eq && i.eq.length) rows.push(['story.equip', names(i.eq)]);
+        if (i.guest && i.guest.length) rows.push(['story.guest', names(i.guest)]);
+        let h = '';
+        if (rows.length) h += '<div class="sbm-status">' + rows.map(([k, v]) => '<div class="sbm-row"><span class="sbm-label notranslate">' + esc(T(k)) + '</span><div class="sbm-sts">' + v + '</div></div>').join('') + '</div>';
+        if (i.fx && i.fx.length) h += '<div class="sbm-fxs notranslate sbm-gap">' + i.fx.map(fxChip).join('') + '</div>';
+        if (i.en && i.en.length) {
+            h += '<h5 class="sbm-sub notranslate">' + esc(T('story.enemies')) + '</h5><div class="sbm-enemies">' + i.en.map(e => {
+                let c = '';
+                if (e.inf && e.inf.length) c += '<span class="sbm-fx is-debuff">' + esc(T('story.inflicts') + ': ' + e.inf.map(x => x === 'random' ? T('fx.statusRandom') : stName(x)).join(', ')) + '</span>';
+                if (e.vul === 'none') c += '<span class="sbm-fx is-info">' + esc(T('story.vulNone')) + '</span>';
+                else if (e.vul === 'all') c += '<span class="sbm-fx is-heal">' + esc(T('story.vulnerable') + ': ' + T('story.vulAll')) + '</span>';
+                else if (e.vul && e.vul.length) c += '<span class="sbm-fx is-heal">' + esc(T('story.vulnerable') + ': ' + e.vul.map(stName).join(', ')) + '</span>';
+                if (e.addEl && e.addEl.length) c += '<span class="sbm-fx is-buff">' + esc(T('story.addElRow') + ': ' + e.addEl.map(elName).join(', ')) + '</span>';
+                (e.bb || []).forEach(x => { c += bbChip(x); });
+                (e.fx || []).forEach(f => { c += fxChip(f); });
+                return '<div class="sbm-enemy"><b class="notranslate">' + esc(e.n) + '</b><div class="sbm-fxs notranslate">' + c + '</div></div>';
+            }).join('') + '</div>';
+        }
+        if (i.rooms && i.rooms.length) {
+            // stessa stanza più volte = gruppi alternativi ("oppure")
+            const by = new Map();
+            i.rooms.forEach(r => { if (!by.has(r.r)) by.set(r.r, []); by.get(r.r).push(r.e.map(x => esc((x.x > 1 ? x.x + '× ' : '') + x.n)).join(', ')); });
+            const rs = [...by.keys()].sort((a, b) => a - b);
+            h += '<h5 class="sbm-sub notranslate">' + esc(T('story.rooms')) + '</h5><ul class="sbm-list sbm-rooms notranslate">' + rs.map(n =>
+                '<li><span class="sbm-room">' + esc(T('story.room', { n })) + '</span> ' + [...new Set(by.get(n))].join(' <span class="sbm-or">' + esc(T('story.or')) + '</span> ') + '</li>').join('') + '</ul>';
+        }
+        if (i.sk && i.sk.length) h += '<h5 class="sbm-sub notranslate">' + esc(T('story.otherSkills')) + '</h5><div class="sbm-grid">' + i.sk.map(skillCard).join('') + '</div>';
+        if (i.nt && i.nt.length) h += '<h5 class="sbm-sub notranslate">' + esc(T('story.notes')) + '</h5><ul class="sbm-list">' + i.nt.map(t => '<li>' + noteText(t) + '</li>').join('') + '</ul>';
+        return h ? '<section class="sbm-sec sbm-mission"><h4 class="notranslate">' + esc(T('story.mission')) + '</h4>' + h + '</section>' : '';
+    }
+    function drawFight() {
+        const st = fightState, f = st.m.fight || {};
+        const bosses = f.b || [];
+        const tabs = fightBox.querySelector('.sbm-tabs');
+        fightBox.setAttribute('aria-label', T('story.abilities') + ' · ' + st.m.name);
+        fightBox.querySelector('.sbm-close').setAttribute('aria-label', T('story.close'));
+        tabs.innerHTML = bosses.length > 1 ? bosses.map((b, i) => '<button type="button" class="sbm-tab notranslate' + (i === st.i ? ' active' : '') + '" role="tab" aria-selected="' + (i === st.i) + '" data-i="' + i + '">' + esc(b.name) + '</button>').join('')
+            : '<span class="sbm-title notranslate">' + esc(T('story.abilities')) + '</span>';
+        let h = '';
+        if (bosses[st.i]) h += bossSheet(bosses[st.i]);
+        else {
+            const line = (st.m.monsters || []).concat(st.m.boss || []);
+            h += '<header class="sbm-head is-mission"><div class="sbm-id"><h3 class="notranslate">' + esc(st.m.name) + '</h3>' +
+                '<p class="sbm-where notranslate"><span>' + esc(T('story.where')) + '</span> ' + esc(st.dungeonName) + '</p>' +
+                (line.length ? '<div class="sbm-lineup notranslate">' + line.map(x => '<span class="sbm-chip">' + esc(x.name) + (x.hp ? ' · HP ' + fmt(x.hp) : '') + '</span>').join('') + '</div>' : '') + '</div></header>';
+        }
+        // la linguetta del boss scelto sempre visibile (anche sul telefono)
+        const on = tabs.querySelector('.sbm-tab.active');
+        if (on) tabs.scrollLeft = Math.max(0, on.offsetLeft - tabs.offsetLeft - 12);
+        else tabs.scrollLeft = 0;
+        h += missionInfo(f.i);
+        const body = fightBox.querySelector('.sbm-body');
+        body.innerHTML = h;
+        body.scrollTop = 0;
+        body.querySelectorAll('canvas.story-mon').forEach(mountMonster);
+        // se manca l'immagine dell'unità: lo stesso riquadro di "Immagine non disponibile"
+        body.querySelectorAll('.sbm-unit-img').forEach(img => img.addEventListener('error', () => {
+            img.outerHTML = '<span class="story-mon-missing notranslate">' + esc(T('story.noSprite')) + '</span>';
+        }, { once: true }));
     }
 
     /* ---------- boss: animazione dai file del gioco ----------
@@ -646,7 +1060,7 @@
         }
     });
     // le unità nella Storia (boss, catture, ricompense, "Vedi l'unità"): la scheda si apre qui
-    const unitLink = t => (t && t.closest ? t.closest('.story-content a[href*="library-unit.html?id="]') : null);
+    const unitLink = t => (t && t.closest ? t.closest('.story-content a[href*="library-unit.html?id="], .sbm a[href*="library-unit.html?id="]') : null);
     document.addEventListener('click', e => {
         const a = unitLink(e.target);
         if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -659,16 +1073,21 @@
     ['pointerover', 'touchstart', 'focusin'].forEach(ev => document.addEventListener(ev, e => {
         if (!unitBox && unitLink(e.target)) unitLayer();
     }, { passive: true }));
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && unitOpen) closeUnit(true); });
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        if (unitOpen) closeUnit(true);
+        else if (fightBox && !fightBox.hidden) closeFight();
+    });
 
     /* ---------- avvio ---------- */
     const fromUrl = () => readHash();
-    window.addEventListener('hashchange', () => { if (unitOpen) return; closeScene(); show(fromUrl(), false); });
+    window.addEventListener('hashchange', () => { if (unitOpen) return; closeScene(); closeFight(); show(fromUrl(), false); });
     window.addEventListener('popstate', () => {
         if (skipPop) { skipPop = false; return; }                  // la scheda si è chiusa da sola
         if (unitOpen) { closeUnit(false); return; }                // "indietro" con la scheda aperta
         if (history.state && history.state.storyUnit) return;      // "avanti" su una scheda già chiusa
         closeScene();
+        closeFight();
         show(fromUrl(), false);
     });
     // cambiando lingua si riscrivono le etichette (i dati restano in memoria);
@@ -676,6 +1095,7 @@
     window.addEventListener('sitelanguagechange', () => {
         tabImages();
         render();
+        if (fightBox && !fightBox.hidden) drawFight();
         if (unitBox && !unitOpen) {
             unitBox.remove();
             unitBox = unitFrame = null;
