@@ -386,5 +386,95 @@
     }
    ]
   }
- ]
+ ],
+ "tr": {
+  "it": {
+   "n": {
+    "Beast God Afla Dilith": "Bestia Afla Dilith",
+    "Cardes the Malevolent": "Cardes il malvagio",
+    "Creator Maxwell": "Maxwell creatore",
+    "Decay Demon Melord": "Melord Demone Decadente",
+    "Defense System": "Sistema Difensivo",
+    "Divine Emperor Zevalhua": "Zevalhua imperatore divino",
+    "Dragon Demon Barion": "Barion Drago Demoniaco",
+    "Guile Demon Mora": "Mora Demone Astuto",
+    "Holy Emperor Karna Masta": "Karna Masta Sacro Imperatore",
+    "Supreme Goddess Mora": "Mora Dea Suprema",
+    "Tech Armor Beiorg": "Beiorg Armatura Tech",
+    "War Demon Shusui": "Shusui Demone Guerra",
+    "Agni Region": "Regione di Agni",
+    "Calamity Demon Amu Yunos": "Amu Yunos Demone Letale",
+    "Divine Machine": "Macchina Divina",
+    "Divine Phoenix": "Fenice Divina",
+    "Divine Wolf": "Lupo Divino",
+    "Enchanted Armor Barvars": "Barvars Armatura Incantata",
+    "Nature Demon Mordlim": "Mordlim Demone della Natura"
+   }
+  },
+  "es": {
+   "n": {
+    "Beast God Afla Dilith": "Dios bestial Alfa Dilith",
+    "Cardes the Malevolent": "Cardes el Malévolo",
+    "Creator Maxwell": "Creador Maxwell"
+   }
+  },
+  "fr": {
+   "n": {
+    "Beast God Afla Dilith": "Afla Dilith Dieu bête",
+    "Calamity Demon Amu Yunos": "Amu Yunos Démon calamiteux",
+    "Cardes the Malevolent": "Cardes le Malveillant",
+    "Creator Maxwell": "Maxwell Créatrice",
+    "Decay Demon Melord": "Melord Démon de la décomposition",
+    "Divine Machine": "Machine divine",
+    "Divine Phoenix": "Phénix divin",
+    "Divine Wolf": "Loup divin",
+    "Dragon Demon Barion": "Barion Démon dragon",
+    "Enchanted Armor Barvars": "Barvars Armure enchantée",
+    "Guile Demon Mora": "Mora Démon rusé",
+    "Holy Emperor Karna Masta": "Karna Masta Saint Empereur",
+    "Nature Demon Mordlim": "Mordlim Démon de la nature",
+    "Tech Armor Beiorg": "Beiorg Armure technologique"
+   }
+  },
+  "zh-CN": {
+   "n": {
+    "Beast God Afla Dilith": "真神阿芙拉·迪莉丝",
+    "Calamity Demon Amu Yunos": "祸魔刻神阿姆＝尤诺斯",
+    "Cardes the Malevolent": "魔统神卡尔德斯",
+    "Creator Maxwell": "创造神麦克斯韦",
+    "Decay Demon Melord": "崇魂法神梅洛德",
+    "Divine Machine": "封神机贝克斯丹",
+    "Divine Phoenix": "封神凰贾克拉",
+    "Divine Wolf": "封神狼伊斯尼尔",
+    "Dragon Demon Barion": "煌龙霸神巴里昂",
+    "Enchanted Armor Barvars": "魔动铠巴尔瓦斯",
+    "Eriole": "金色守帝埃里奥尔",
+    "Guile Demon Mora": "暗魔仙神莫拉",
+    "Holy Emperor Karna Masta": "大神皇卡尔纳·马斯塔",
+    "Nature Demon Mordlim": "魔虫树神莫尔德里姆",
+    "Tech Armor Beiorg": "业灭雷铠贝奥尔格",
+    "Tesla": "苍瞑妃神特斯拉"
+   }
+  },
+  "ja": {
+   "n": {
+    "Beast God Afla Dilith": "真神アフラ・ディリス",
+    "Calamity Demon Amu Yunos": "禍魔刻神アム＝ユノス",
+    "Cardes the Malevolent": "魔統神カルデス",
+    "Creator Maxwell": "創造神マクスウェル",
+    "Decay Demon Melord": "崇魂法神メロード",
+    "Divine Machine": "封神機ベクスダイン",
+    "Divine Phoenix": "封神凰ジャクラ",
+    "Divine Wolf": "封神狼イスニール",
+    "Dragon Demon Barion": "煌竜覇神バリュオン",
+    "Enchanted Armor Barvars": "魔動鎧バルヴァース",
+    "Eriole": "金色の守帝エリオール",
+    "Guile Demon Mora": "闇魔仙神モーラ",
+    "Holy Emperor Karna Masta": "大神皇カルナ・マスタ",
+    "Nature Demon Mordlim": "魔蟲樹神モルデリム",
+    "Tech Armor Beiorg": "業滅雷鎧ベイオルグ",
+    "Tesla": "蒼瞑の妃神テスラ"
+   }
+  }
+ }
 }

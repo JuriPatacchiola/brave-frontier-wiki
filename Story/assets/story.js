@@ -71,8 +71,26 @@
     }
     tabImages();
 
+    /* ---------- nomi nella lingua del sito ----------
+       I file della Storia hanno "tr": per ogni lingua i nomi di unità (u, per id),
+       dungeon (d), missioni (m), oggetti (i) e un elenco "nome inglese -> nome" (n).
+       Se manca la traduzione resta il nome ufficiale inglese del gioco. */
+    let idxTr = {}, curTr = {}, nameRe = null;
+    const siteLang = () => (window.SiteLang && window.SiteLang.get && window.SiteLang.get()) || 'it';
+    function setTr(land) {
+        curTr = (land && land.tr && land.tr[siteLang()]) || {};
+        const keys = Object.keys(curTr.n || {}).filter(k => k.length > 3).sort((a, b) => b.length - a.length);
+        nameRe = keys.length ? new RegExp('(^|[^\\w])(' + keys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\w])', 'g') : null;
+    }
+    const trName = s => (s && curTr.n && curTr.n[s]) || s;
+    const trU = u => (u && u.id && curTr.u && curTr.u[u.id]) || trName(u && u.name);
+    const trI = it => (it && it.id && curTr.i && curTr.i[it.id]) || trName(it && it.name);
+    const trM = m => (m && curTr.m && curTr.m[m.id]) || (m && m.name);
+    const trD = d => (d && curTr.d && curTr.d[d.id]) || (d && d.name);
+    const trIdx = s => { const t = idxTr[siteLang()]; return (t && t.n && t.n[s]) || s; };
+
     function loadIndex() {
-        if (!index) index = fetch(DATA + 'index.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+        if (!index) index = fetch(DATA + 'index.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => { idxTr = j.tr || {}; return j; });
         return index;
     }
     function loadLand(id) {
@@ -157,9 +175,9 @@
             const bg = l.bg ? ' style="background-image:linear-gradient(180deg, rgba(0,0,0,0.25), rgba(0,0,0,0.85)), url(&quot;' + esc(IMG_BG + l.bg) + '&quot;)"' : '';
             html += '<button type="button" class="story-land" data-land="' + l.id + '"' + bg + '>' +
                 '<span class="story-land-num notranslate">' + (i + 1) + '</span>' +
-                '<span class="story-land-name notranslate">' + esc(l.name) + '</span>' +
+                '<span class="story-land-name notranslate">' + esc(trIdx(l.name)) + '</span>' +
                 (l.desc ? '<span class="story-land-desc">' + esc(l.desc) + '</span>' : '') +
-                (l.finalBoss && l.finalBoss.length ? '<span class="story-land-boss"><span class="story-land-boss-label notranslate">' + esc(T('story.finalBoss')) + '</span> <b class="notranslate">' + esc(l.finalBoss.join(' · ')) + '</b></span>' : '') +
+                (l.finalBoss && l.finalBoss.length ? '<span class="story-land-boss"><span class="story-land-boss-label notranslate">' + esc(T('story.finalBoss')) + '</span> <b class="notranslate">' + esc(l.finalBoss.map(trIdx).join(' · ')) + '</b></span>' : '') +
                 '<span class="story-land-stats">' +
                 stat(T('story.dungeons'), l.dungeons) + stat(T('story.missions'), l.missions) + stat(T('story.scenes'), l.scenes) +
                 '</span></button>';
@@ -176,6 +194,7 @@
 
     /* ---------- una regione: aree, dungeon, missioni, scene ---------- */
     function renderLand(box, chap, land) {
+        setTr(land);
         const sceneBtn = (file, fallback) => {
             const sc = land.scenes[file];
             if (!sc) return '';
@@ -188,10 +207,10 @@
         const bg = land.bg ? ' style="background-image:linear-gradient(180deg, rgba(0,0,0,0.2), rgba(0,0,0,0.9)), url(&quot;' + esc(IMG_BG + land.bg) + '&quot;)"' : '';
         let html = '<button type="button" class="story-back notranslate">&larr; ' + esc(T('story.back')) + '</button>';
         html += '<header class="story-land-head"' + bg + '>' +
-            '<h3 class="notranslate">' + esc(land.name) + '</h3>' +
+            '<h3 class="notranslate">' + esc(trName(land.name)) + '</h3>' +
             (land.desc ? '<p>' + esc(land.desc) + '</p>' : '') + '</header>';
         if (land.open && land.open.length) {
-            html += '<div class="story-scenes story-intro"><h4 class="notranslate">' + esc(T('story.intro')) + '</h4>' + land.open.map(f => sceneBtn(f, land.name)).join('') + '</div>';
+            html += '<div class="story-scenes story-intro"><h4 class="notranslate">' + esc(T('story.intro')) + '</h4>' + land.open.map(f => sceneBtn(f, trName(land.name))).join('') + '</div>';
         }
         if (land.bosses && land.bosses.length) {
             const fin = land.bosses.filter(b => b.final), other = land.bosses.filter(b => !b.final);
@@ -237,7 +256,7 @@
             const m = missionOf(land, b.dataset.dungeon, b.dataset.mission);
             if (!m || !m.fight) return;
             let dName = '';
-            land.areas.forEach(a => (a.dungeons || []).forEach(d => { if (String(d.id) === String(b.dataset.dungeon)) dName = d.name; }));
+            land.areas.forEach(a => (a.dungeons || []).forEach(d => { if (String(d.id) === String(b.dataset.dungeon)) dName = trD(d); }));
             openFight(m, dName, b.dataset.boss || '');
         }));
         // "Dove": apre il dungeon dove si combatte il boss
@@ -257,15 +276,15 @@
         let h = '<details class="story-dungeon"' + (d.id != null ? ' id="story-dg-' + esc(d.id) + '"' : '') + '>';
         h += '<summary>' +
             (d.bg ? '<span class="story-dungeon-thumb" style="background-image:url(&quot;' + esc(IMG_BG + d.bg) + '&quot;)" aria-hidden="true"></span>' : '') +
-            '<span class="story-dungeon-title"><span class="story-dungeon-name notranslate">' + esc(d.name) + '</span>' +
+            '<span class="story-dungeon-title"><span class="story-dungeon-name notranslate">' + esc(trD(d)) + '</span>' +
             '<span class="story-dungeon-sub notranslate">' + esc(T('story.missionsN', { n: d.missions.length })) +
             (eMin != null ? ' · ' + esc(T('story.energy')) + ' <span class="notranslate">' + (eMin === eMax ? eMin : eMin + '–' + eMax) + '</span>' : '') +
             '</span></span><span class="story-dungeon-arrow" aria-hidden="true"></span></summary>';
         h += '<div class="story-dungeon-body">';
         if (d.desc) h += '<p class="story-dungeon-desc">' + esc(d.desc) + '</p>';
-        if (d.start && d.start.length) h += '<div class="story-scenes">' + d.start.map(f => sceneBtn(f, d.name)).join('') + '</div>';
+        if (d.start && d.start.length) h += '<div class="story-scenes">' + d.start.map(f => sceneBtn(f, trD(d))).join('') + '</div>';
         d.missions.forEach(m => { h += missionHtml(m, sceneBtn, d.id); });
-        if (d.end && d.end.length) h += '<div class="story-scenes">' + d.end.map(f => sceneBtn(f, d.name)).join('') + '</div>';
+        if (d.end && d.end.length) h += '<div class="story-scenes">' + d.end.map(f => sceneBtn(f, trD(d))).join('') + '</div>';
         if ((d.drops && d.drops.length) || (d.dropsRare && d.dropsRare.length)) {
             h += '<div class="story-dungeon-drops">';
             if (d.drops && d.drops.length) h += '<div class="story-block"><span class="story-label notranslate">' + esc(T('story.drops')) + '</span><div class="story-icons">' + d.drops.map(itemHtml).join('') + '</div></div>';
@@ -278,7 +297,7 @@
 
     function missionHtml(m, sceneBtn, dungeonId) {
         let h = '<article class="story-mission">';
-        h += '<h5 class="notranslate">' + esc(m.name) + '</h5>';
+        h += '<h5 class="notranslate">' + esc(trM(m)) + '</h5>';
         if (m.desc) h += '<p class="story-mission-desc">' + esc(m.desc) + '</p>';
         h += '<div class="story-mission-stats">';
         if (m.energy != null) h += chip(T('story.energy'), m.energy);
@@ -292,7 +311,7 @@
         }
         const mons = (m.monsters || []).map(x => '<span class="story-icon story-unit story-mon-icon">' +
             (x.ids && x.ids.length ? '<canvas class="story-mon" data-mon="' + esc(x.ids[0]) + '" data-max="40" data-maxw="56" role="img" aria-label="' + esc(x.name) + '"></canvas>' : '') +
-            '<span class="story-icon-name notranslate">' + esc(x.name) + '</span>' + (x.hp ? '<span class="story-icon-extra notranslate">HP ' + fmt(x.hp) + '</span>' : '') + '</span>').join('');
+            '<span class="story-icon-name notranslate">' + esc(trName(x.name)) + '</span>' + (x.hp ? '<span class="story-icon-extra notranslate">HP ' + fmt(x.hp) + '</span>' : '') + '</span>').join('');
         const fightBtn = m.fight ? '<button type="button" class="story-fight-btn notranslate" data-dungeon="' + esc(dungeonId) + '" data-mission="' + esc(m.name) + '">' +
             '<span class="story-fight-btn-icon" aria-hidden="true">&#9876;</span>' + esc(T('story.abilities')) + '</button>' : '';
         if ((m.boss && m.boss.length) || mons) {
@@ -306,7 +325,7 @@
         if (m.drops && m.drops.length) {
             h += '<div class="story-block"><span class="story-label notranslate">' + esc(T('story.drops')) + '</span><div class="story-icons">' + m.drops.map(itemHtml).join('') + '</div></div>';
         }
-        if (m.scenes && m.scenes.length) h += '<div class="story-scenes">' + m.scenes.map(f => sceneBtn(f, m.name)).join('') + '</div>';
+        if (m.scenes && m.scenes.length) h += '<div class="story-scenes">' + m.scenes.map(f => sceneBtn(f, trM(m))).join('') + '</div>';
         h += '</article>';
         return h;
     }
@@ -318,7 +337,7 @@
     // un'unità (boss, cattura, ricompensa): icona + nome, cliccabile se è nel sito
     function unitHtml(u, extra) {
         const img = u.img ? '<img src="' + esc(u.img) + '" alt="" loading="lazy" onerror="this.remove()">' : '';
-        const inner = img + '<span class="story-icon-name notranslate">' + esc(u.name || '?') + '</span>' + (extra ? '<span class="story-icon-extra notranslate">' + esc(extra) + '</span>' : '');
+        const inner = img + '<span class="story-icon-name notranslate">' + esc(trU(u) || '?') + '</span>' + (extra ? '<span class="story-icon-extra notranslate">' + esc(extra) + '</span>' : '');
         return u.id && u.img
             ? '<a class="story-icon story-unit" href="../Units/library-unit.html?id=' + encodeURIComponent(u.id) + '">' + inner + '</a>'
             : '<span class="story-icon story-unit">' + inner + '</span>';
@@ -329,7 +348,7 @@
         // "da Boss" (oggetto lasciato dal boss): la parola Boss la scriviamo noi, nella lingua del sito
         const from = it.from === 'Boss' ? T('story.boss') : it.from;
         const extra = [it.n ? '×' + it.n : '', from ? T('story.from') + ' ' + from : ''].filter(Boolean).join(' · ');
-        return '<span class="story-icon story-item">' + img + '<span class="story-icon-name notranslate">' + esc(it.name) + '</span>' +
+        return '<span class="story-icon story-item">' + img + '<span class="story-icon-name notranslate">' + esc(trI(it)) + '</span>' +
             (extra ? '<span class="story-icon-extra notranslate">' + esc(extra) + '</span>' : '') + '</span>';
     }
 
@@ -354,7 +373,7 @@
             h += '<div class="story-boss-forms">' + b.ids.map((id, i) =>
                 '<button type="button" class="story-boss-form notranslate' + (i ? '' : ' active') + '" data-mon="' + esc(id) + '" aria-pressed="' + (i ? 'false' : 'true') + '">' + esc(T('story.form', { n: i + 1 })) + '</button>').join('') + '</div>';
         }
-        h += '<div class="story-boss-info"><h5 class="notranslate">' + esc(b.name) + '</h5>';
+        h += '<div class="story-boss-info"><h5 class="notranslate">' + esc(b.unit ? trU({ id: b.unit, name: b.name }) : trName(b.name)) + '</h5>';
         const els = (b.el || []).map(e => '<span class="story-el notranslate story-el-' + esc(String(e).toLowerCase()) + '">' + esc(T('element.' + String(e).toLowerCase())) + '</span>').join('');
         if (els || b.hp) h += '<div class="story-boss-tags">' + els + (b.hp ? '<span class="story-chip"><span class="story-chip-label notranslate">HP</span><b class="notranslate">' + fmt(b.hp) + '</b></span>' : '') + '</div>';
         h += '<p class="story-boss-where"><span class="story-boss-where-label notranslate">' + esc(T('story.where')) + '</span> ' +
@@ -449,6 +468,7 @@
     // note del wiki (in inglese: le traduce Google come gli altri testi del gioco)
     function noteText(t) {
         let h = esc(t).replace(/\{el:(\w+)\}/g, (x, e) => elChip(e));
+        if (nameRe) h = h.replace(nameRe, (x, pre, nm) => pre + '<span class="notranslate">' + esc(curTr.n[nm]) + '</span>');
         const lang = (window.SiteLang && window.SiteLang.get && window.SiteLang.get()) || 'it';
         if (lang === 'it') {
             // in italiano: "barrier" (la vita viola che assorbe i danni) = "scudo", e "boss" resta "boss"
@@ -616,6 +636,7 @@
         else if (sk.gd && !(sk.fx && sk.fx.length)) h += '<p class="sbm-desc">' + noteText(sk.gd) + '</p>';
         return h + '</article>';
     }
+    const bossName = b => b.unit ? trU({ id: b.unit, name: b.name }) : trName(b.name);
     function bossSheet(b) {
         const st = fightState;
         let art;
@@ -624,7 +645,7 @@
         else if (b.img) art = '<img class="sbm-unit-img" src="' + esc(b.img) + '" alt="' + esc(b.name) + '">';
         else art = none;
         let h = '<header class="sbm-head"><div class="sbm-art story-mon-wrap">' + art + '</div><div class="sbm-id">';
-        h += '<h3 class="notranslate">' + esc(b.name) + (b.x > 1 ? ' <small>×' + b.x + '</small>' : '') + '</h3>';
+        h += '<h3 class="notranslate">' + esc(bossName(b)) + (b.x > 1 ? ' <small>×' + b.x + '</small>' : '') + '</h3>';
         if (b.el && b.el.length) h += '<div class="sbm-els">' + b.el.map(elChip).join('') + '</div>';
         h += '<div class="sbm-stats notranslate">' +
             '<span class="sbm-stat is-hp"><small>HP</small><b>' + (b.hp ? fmt(b.hp) : '—') + '</b></span>' +
@@ -632,7 +653,7 @@
             (b.def ? '<span class="sbm-stat"><small>DEF</small><b>' + fmt(b.def) + '</b></span>' : '') +
             (b.act ? '<span class="sbm-stat"><small>' + esc(T('story.actions')) + '</small><b>' + esc(b.act) + '</b></span>' : '') + '</div>';
         if (!b.hp) h += '<p class="sbm-nohp notranslate">' + esc(T('story.noHp')) + '</p>';
-        h += '<p class="sbm-where notranslate"><span>' + esc(T('story.where')) + '</span> ' + esc(st.dungeonName) + ' · ' + esc(st.m.name) + '</p>';
+        h += '<p class="sbm-where notranslate"><span>' + esc(T('story.where')) + '</span> ' + esc(st.dungeonName) + ' · ' + esc(trM(st.m)) + '</p>';
         if (b.unit) h += '<a class="story-boss-unit sbm-unit notranslate" href="../Units/library-unit.html?id=' + encodeURIComponent(b.unit) + '">' + esc(T('story.asUnit')) + ' &rarr;</a>';
         h += '</div></header>';
         // stati
@@ -695,13 +716,13 @@
     function missionInfo(i) {
         if (!i) return '';
         const rows = [];
-        const names = list => '<span class="sbm-names notranslate">' + list.map(esc).join(', ') + '</span>';
+        const names = list => '<span class="sbm-names notranslate">' + list.map(x => esc(trName(x))).join(', ') + '</span>';
         if (i.team && i.team.length) rows.push(['story.team', i.team.map(elChip).join('')]);
         if (i.bring && i.bring.length) rows.push(['story.bring', names(i.bring)]);
         if (i.focus && i.focus.length) rows.push(['story.focus', names(i.focus)]);
         if (i.allInf && i.allInf.length) rows.push(['story.allInf', statusChips(i.allInf.filter(x => x !== 'random')) + (i.allInf.includes('random') ? '<span class="sbm-st notranslate">' + esc(T('fx.statusRandom')) + '</span>' : '')]);
         if (i.vul && i.vul.length) rows.push(['story.vulnerable', statusChips(i.vul)]);
-        if (i.cap && i.cap.length) rows.push(['story.captures', '<span class="sbm-names notranslate">' + i.cap.map(c => esc(c.f ? T('story.capAs', { n: c.n, f: c.f }) : c.n)).join(', ') + '</span>']);
+        if (i.cap && i.cap.length) rows.push(['story.captures', '<span class="sbm-names notranslate">' + i.cap.map(c => esc(c.f ? T('story.capAs', { n: trName(c.n), f: trName(c.f) }) : trName(c.n))).join(', ') + '</span>']);
         if (i.noCap) rows.push(['story.captures', '<span class="sbm-st notranslate">' + esc(T('story.noCap')) + '</span>']);
         if (i.eq && i.eq.length) rows.push(['story.equip', names(i.eq)]);
         if (i.guest && i.guest.length) rows.push(['story.guest', names(i.guest)]);
@@ -718,13 +739,13 @@
                 if (e.addEl && e.addEl.length) c += '<span class="sbm-fx is-buff">' + esc(T('story.addElRow') + ': ' + e.addEl.map(elName).join(', ')) + '</span>';
                 (e.bb || []).forEach(x => { c += bbChip(x); });
                 (e.fx || []).forEach(f => { c += fxChip(f); });
-                return '<div class="sbm-enemy"><b class="notranslate">' + esc(e.n) + '</b><div class="sbm-fxs notranslate">' + c + '</div></div>';
+                return '<div class="sbm-enemy"><b class="notranslate">' + esc(trName(e.n)) + '</b><div class="sbm-fxs notranslate">' + c + '</div></div>';
             }).join('') + '</div>';
         }
         if (i.rooms && i.rooms.length) {
             // stessa stanza più volte = gruppi alternativi ("oppure")
             const by = new Map();
-            i.rooms.forEach(r => { if (!by.has(r.r)) by.set(r.r, []); by.get(r.r).push(r.e.map(x => esc((x.x > 1 ? x.x + '× ' : '') + x.n)).join(', ')); });
+            i.rooms.forEach(r => { if (!by.has(r.r)) by.set(r.r, []); by.get(r.r).push(r.e.map(x => esc((x.x > 1 ? x.x + '× ' : '') + trName(x.n))).join(', ')); });
             const rs = [...by.keys()].sort((a, b) => a - b);
             h += '<h5 class="sbm-sub notranslate">' + esc(T('story.rooms')) + '</h5><ul class="sbm-list sbm-rooms notranslate">' + rs.map(n =>
                 '<li><span class="sbm-room">' + esc(T('story.room', { n })) + '</span> ' + [...new Set(by.get(n))].join(' <span class="sbm-or">' + esc(T('story.or')) + '</span> ') + '</li>').join('') + '</ul>';
@@ -737,17 +758,17 @@
         const st = fightState, f = st.m.fight || {};
         const bosses = f.b || [];
         const tabs = fightBox.querySelector('.sbm-tabs');
-        fightBox.setAttribute('aria-label', T('story.abilities') + ' · ' + st.m.name);
+        fightBox.setAttribute('aria-label', T('story.abilities') + ' · ' + trM(st.m));
         fightBox.querySelector('.sbm-close').setAttribute('aria-label', T('story.close'));
-        tabs.innerHTML = bosses.length > 1 ? bosses.map((b, i) => '<button type="button" class="sbm-tab notranslate' + (i === st.i ? ' active' : '') + '" role="tab" aria-selected="' + (i === st.i) + '" data-i="' + i + '">' + esc(b.name) + '</button>').join('')
+        tabs.innerHTML = bosses.length > 1 ? bosses.map((b, i) => '<button type="button" class="sbm-tab notranslate' + (i === st.i ? ' active' : '') + '" role="tab" aria-selected="' + (i === st.i) + '" data-i="' + i + '">' + esc(bossName(b)) + '</button>').join('')
             : '<span class="sbm-title notranslate">' + esc(T('story.abilities')) + '</span>';
         let h = '';
         if (bosses[st.i]) h += bossSheet(bosses[st.i]);
         else {
             const line = (st.m.monsters || []).concat(st.m.boss || []);
-            h += '<header class="sbm-head is-mission"><div class="sbm-id"><h3 class="notranslate">' + esc(st.m.name) + '</h3>' +
+            h += '<header class="sbm-head is-mission"><div class="sbm-id"><h3 class="notranslate">' + esc(trM(st.m)) + '</h3>' +
                 '<p class="sbm-where notranslate"><span>' + esc(T('story.where')) + '</span> ' + esc(st.dungeonName) + '</p>' +
-                (line.length ? '<div class="sbm-lineup notranslate">' + line.map(x => '<span class="sbm-chip">' + esc(x.name) + (x.hp ? ' · HP ' + fmt(x.hp) : '') + '</span>').join('') + '</div>' : '') + '</div></header>';
+                (line.length ? '<div class="sbm-lineup notranslate">' + line.map(x => '<span class="sbm-chip">' + esc(trU(x)) + (x.hp ? ' · HP ' + fmt(x.hp) : '') + '</span>').join('') + '</div>' : '') + '</div></header>';
         }
         // la linguetta del boss scelto sempre visibile (anche sul telefono)
         const on = tabs.querySelector('.sbm-tab.active');
