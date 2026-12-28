@@ -109,6 +109,8 @@
         'story.noSprite': ['Immagine non disponibile', 'Image not available', 'Imagen no disponible', 'Image indisponible', '暂无图像', '画像なし'],
         'story.asUnit': ["Vedi l'unità", 'See the unit', 'Ver la unidad', "Voir l'unité", '查看单位', 'ユニットを見る'],
         'story.abilities': ['Vita e abilità', 'HP and abilities', 'HP y habilidades', 'HP et capacités', 'HP与技能', 'HPとスキル'],
+        'story.play': ['Gioca la missione', 'Play the quest', 'Jugar la misión', 'Jouer la quête', '挑战任务', 'クエストを遊ぶ'],
+        'story.cleared': ['Completata', 'Cleared', 'Completada', 'Terminée', '已完成', 'クリア済み'],
         'story.actions': ['Azioni per turno', 'Actions per turn', 'Acciones por turno', 'Actions par tour', '每回合行动', '1ターンの行動数'],
         'story.skills': ['Abilità', 'Skills', 'Habilidades', 'Compétences', '技能', 'スキル'],
         'story.passives': ['Abilità passive', 'Passive abilities', 'Habilidades pasivas', 'Capacités passives', '被动技能', 'パッシブ'],

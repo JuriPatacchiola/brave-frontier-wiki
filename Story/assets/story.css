@@ -1942,3 +1942,88 @@ body.story-modal-open {
         animation-duration: 2.4s;
     }
 }
+
+/* --- "Gioca": la battaglia della missione (con la squadra di Crea il team) --- */
+.story-play-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 10px 0 4px;
+}
+
+.story-play-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 20px;
+    background: linear-gradient(180deg, #e7c45a, #a67c12);
+    border: 1px solid #f3d98a;
+    border-radius: 20px;
+    color: #1a1200;
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: bold;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    transition: filter 0.2s ease, box-shadow 0.2s ease, transform 0.1s ease;
+}
+
+.story-play-btn:hover,
+.story-play-btn:focus-visible {
+    filter: brightness(1.1);
+    box-shadow: 0 0 12px rgba(231, 196, 90, 0.6);
+    outline: none;
+}
+
+.story-play-btn:active {
+    transform: translateY(1px);
+}
+
+.story-play-btn-icon {
+    font-size: 0.8rem;
+    line-height: 1;
+}
+
+.story-cleared {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    background: rgba(90, 200, 110, 0.15);
+    border: 1px solid rgba(90, 200, 110, 0.5);
+    color: #9be6a8;
+    font-size: 0.8rem;
+    font-weight: bold;
+}
+
+.story-cleared[hidden] {
+    display: none;
+}
+
+/* finestra della battaglia: a tutto schermo sopra la Storia */
+.story-battle {
+    position: fixed;
+    inset: 0;
+    z-index: 6000;
+    background: #000;
+}
+
+.story-battle[hidden] {
+    display: none;
+}
+
+.story-battle-frame {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+html.story-battle-open,
+html.story-battle-open body {
+    overflow: hidden;
+}

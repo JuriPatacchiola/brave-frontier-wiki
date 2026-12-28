@@ -2057,6 +2057,7 @@ function openModal(u, options = {}) {
 
     renderSkills(u);
     renderBattleData(u);
+    renderDbb(u);
     renderImps(u);
     renderEsStats(u);
     renderSpSkills(u);
@@ -3400,6 +3401,199 @@ function renderOmniPlus(u) {
 }
 
 /* ==========================================================================
+   DUAL BRAVE BURST (DBB)
+   Due unità legate tra loro lanciano insieme un attacco speciale con una Sinergia elementale.
+   - dati: data/unit-dbb.json ("by" = quali DBB ha ogni unità, "dbb" = elenco, "syn" = sinergie)
+   - testi nelle 6 lingue, regole e icone: dbb-text.js (lo stesso file serve anche alle battaglie)
+   - immagini: img/DBB/
+   ========================================================================== */
+let D = null;                     // window.BFDBB, quando dbb-text.js è caricato
+let dbbDataPromise = null;
+let dbbLevel = 1;                 // livello di legame scelto (resta quello mentre si guardano altre unità)
+let dbbView = null;               // { u, list, index }
+
+function loadDbbData() {
+    if (!dbbDataPromise) {
+        dbbDataPromise = new Promise(resolve => {
+            if (window.BFDBB) { resolve(); return; }
+            const s = document.createElement('script');
+            s.src = '../dbb-text.js';
+            s.onload = s.onerror = () => resolve();
+            document.head.appendChild(s);
+        }).then(() => {
+            D = window.BFDBB || null;
+            return D ? D.load() : null;
+        });
+    }
+    return dbbDataPromise;
+}
+
+function dbbEffectHtml(f, level) {
+    const icons = D.effectIcons(f);
+    const turns = D.turnsAt(f, level);
+    const more = turns > f.d ? ' is-more' : '';
+    const tag = !turns ? '' : `<span class="dbb-turns${more}">${escapeHtml(turns >= 99 ? D.text('untilUsed') : D.turnText(turns))}</span>`;
+    return `<li class="dbb-fx">
+            <span class="dbb-ics n${Math.min(icons.length, 6)}" aria-hidden="true">${icons.map(D.iconHtml).join('')}</span>
+            <span class="dbb-fx-text">${escapeHtml(D.effectText(f))}${f.g ? ` <small>${escapeHtml(D.text('self'))}</small>` : ''}</span>
+            ${tag}
+        </li>`;
+}
+
+function dbbMaterialHtml([kind, el, count]) {
+    if (kind === 'tome') return omniMatHtml(`${EVO_ITEM_FOLDER}item_thum_${OMNI_TOMES.geminus.id}.png`, OMNI_TOMES.geminus.name, count, 'op-tome');
+    if (kind === 'shard') return omniMatHtml(`${EVO_ITEM_FOLDER}item_thum_${OMNI_SHARDS[el].id}.png`, OMNI_SHARDS[el].name, count, `op-shard op-${el}`);
+    // golem: 87 + elemento (1-6) + 0260 + grado (1 normale, 2 superiore, 3 gran golem)
+    const id = `87${D.ELEMENTS.indexOf(el) + 1}0260${kind[1]}`;
+    const golem = findUnitByRealId(id);
+    return `<button type="button" class="op-mat op-unit" data-open-unit="${id}">
+            <span class="op-icon"><img src="${escapeHtml(IMP_THUMB(id))}" alt="" loading="lazy" draggable="false" onerror="this.remove()"></span>
+            <span class="op-mat-name">${escapeHtml(golem ? getActiveUnitName(golem) : 'Golem')}</span>
+            <b>×${count}</b>
+        </button>`;
+}
+
+function dbbUnitImage(x) { return escapeHtml((x && x.image) || ''); }
+
+function dbbPartnerOf(row, u) {
+    const me = String(u.realId);
+    return row.u[0] === me ? row.u[1] : row.u[0];
+}
+
+// parte che cambia con il livello di legame
+function dbbLiveHtml(row, syn, u, partner) {
+    const lv = dbbLevel, i = lv - 1;
+    const cost = D.cost(row, lv), bonus = D.bonus(row, lv);
+    const T = (k, v) => escapeHtml(D.text(k, v));
+    const chip = (label, value, extra = '') => `<span class="dbb-chip${extra}"><span>${label}</span><b>${value}</b></span>`;
+
+    const chips = [
+        chip(T('cost'), `<img src="${D.IMG}crystal.png" alt="" width="15" height="20">${cost}`, ' dbb-chip-cost'),
+        chip(T('hits'), `${row.h} + ${row.h}`),
+        chip(T('damage'), '2000–4000%'),
+        chip(T('bonus'), `+${bonus}%`),
+        chip(T('crit'), '60%')
+    ].join('');
+
+    const bondedRow = (type, label, from) => {
+        const skill = partner && partner.skills && partner.skills[type];
+        const name = skill ? getLocalizedText(skill.name) : '';
+        const locked = lv < from;
+        return `<li class="dbb-bonded${locked ? ' is-locked' : ''}">
+                <img src="${D.IMG}${label}.png" alt="Bonded ${type.toUpperCase()}" loading="lazy" draggable="false">
+                <span class="dbb-bonded-name">${escapeHtml(name || type.toUpperCase())}</span>
+                ${locked ? `<span class="dbb-turns">${T('fromLv', { n: from })}</span>` : ''}
+            </li>`;
+    };
+
+    return `<div class="dbb-chips">${chips}</div>
+        <div class="dbb-cols">
+            <div class="dbb-col">
+                <h4>${T('effects')}</h4>
+                <ul class="dbb-list">${row.fx.map(f => dbbEffectHtml(f, lv)).join('')}</ul>
+            </div>
+            <div class="dbb-col">
+                <h4>${T('synergy')}: ${escapeHtml(row.s)}</h4>
+                <ul class="dbb-syn">${D.synergyLines(syn, lv).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
+                <h4>${T('bonded')}</h4>
+                <ul class="dbb-list">${bondedRow('bb', 'bonded_bb', 1)}${bondedRow('sbb', 'bonded_sbb', 4)}</ul>
+                <h4>${lv === 1 ? T('reqUnlock') : T('reqTo', { n: lv })}</h4>
+                <div class="dbb-mats">${D.materials(syn, lv).map(dbbMaterialHtml).join('')}${lv === 1 ? '' : omniMatHtml('../img/Money/Zell.png', 'Zel', D.ZEL[i], 'op-money') + omniMatHtml('../img/Money/Karma.png', 'Karma', D.KARMA[i], 'op-money')}</div>
+                ${lv === 1 ? `<p class="dbb-note">${T('reqUnlockNote')}</p>` : ''}
+            </div>
+        </div>`;
+}
+
+function drawDbb(area) {
+    const { u, data, list, index } = dbbView;
+    const row = data.dbb[list[index]];
+    const syn = data.syn[row.s];
+    const partnerId = dbbPartnerOf(row, u);
+    const partner = findUnitByRealId(partnerId);
+    const T = (k, v) => escapeHtml(D.text(k, v));
+    const partnerName = partner ? getActiveUnitName(partner) : '';
+    const frame = x => `<span class="dbb-thumb"><img src="${dbbUnitImage(x)}" alt="" loading="lazy" draggable="false" onerror="this.remove()"></span>`;
+
+    const tabs = list.length < 2 ? '' : `<div class="dbb-tabs">
+            <span class="dbb-label">${T('partners')}</span>
+            <div class="dbb-tab-row">${list.map((n, i) => {
+                const p = findUnitByRealId(dbbPartnerOf(data.dbb[n], u));
+                const name = escapeHtml(p ? getActiveUnitName(p) : '');
+                return `<button type="button" class="dbb-tab${i === index ? ' is-on' : ''}" data-dbb-tab="${i}" aria-pressed="${i === index}" title="${name}" aria-label="${name}">
+                        <img src="${dbbUnitImage(p)}" alt="" loading="lazy" draggable="false" onerror="this.remove()">
+                        <span>${escapeHtml(data.dbb[n].s)}</span>
+                    </button>`;
+            }).join('')}</div>
+        </div>`;
+
+    const levels = Array.from({ length: D.MAX }, (_, i) => `<button type="button" class="dbb-lv${i + 1 === dbbLevel ? ' is-on' : ''}" data-dbb-lv="${i + 1}" aria-pressed="${i + 1 === dbbLevel}">${i + 1}${i + 1 === D.MAX ? `<small>${T('max')}</small>` : ''}</button>`).join('');
+
+    const helpOpen = !!(area.querySelector('.dbb-help') || {}).open;
+    // il colore a sinistra è quello dell'unità aperta
+    const first = (unitElementKey(u) === syn.el[1] || (partner && unitElementKey(u) !== syn.el[0] && unitElementKey(partner) === syn.el[0])) ? 1 : 0;
+    area.innerHTML = `<h3 class="dbb-title"><img src="${D.IMG}label.png" alt="Dual Brave Burst" width="163" height="19" draggable="false"></h3>
+        ${tabs}
+        <div class="dbb-hero dbb-a-${syn.el[first]} dbb-b-${syn.el[1 - first]}">
+            <span class="dbb-unit">${frame(u)}<span class="dbb-unit-name">${escapeHtml(getActiveUnitName(u))}</span></span>
+            <span class="dbb-mid">
+                <img class="dbb-logo" src="${D.IMG}syn_${row.s.toLowerCase()}.webp" alt="${escapeHtml(row.s)}" draggable="false">
+                <span class="dbb-type">${T('ty_' + row.ty)}</span>
+            </span>
+            <button type="button" class="dbb-unit" data-open-unit="${partnerId}" title="${T('open', { n: partnerName })}">${frame(partner)}<span class="dbb-unit-name">${escapeHtml(partnerName)}</span></button>
+            <strong class="dbb-name">${escapeHtml(row.n)}</strong>
+        </div>
+        <div class="dbb-levels"><span class="dbb-label">${T('level')}</span><div class="dbb-lv-row">${levels}</div></div>
+        <div class="dbb-live">${dbbLiveHtml(row, syn, u, partner)}</div>
+        <details class="dbb-help"${helpOpen ? ' open' : ''}>
+            <summary>${T('help')}</summary>
+            <ul>${D.help().map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
+        </details>`;
+}
+
+function initDbbArea(area) {
+    if (area.dataset.dbbReady) return;
+    area.dataset.dbbReady = '1';
+    area.addEventListener('click', (e) => {
+        if (!dbbView) return;
+        const tab = e.target.closest('[data-dbb-tab]');
+        if (tab) {
+            dbbView.index = Number(tab.dataset.dbbTab) || 0;
+            drawDbb(area);
+            const on = area.querySelector('.dbb-tab.is-on');
+            if (on) on.focus({ preventScroll: true });
+            return;
+        }
+        const lv = e.target.closest('[data-dbb-lv]');
+        if (!lv) return;
+        dbbLevel = Number(lv.dataset.dbbLv) || 1;
+        area.querySelectorAll('[data-dbb-lv]').forEach(b => {
+            b.classList.toggle('is-on', b === lv);
+            b.setAttribute('aria-pressed', b === lv);
+        });
+        const row = dbbView.data.dbb[dbbView.list[dbbView.index]];
+        area.querySelector('.dbb-live').innerHTML = dbbLiveHtml(row, dbbView.data.syn[row.s], dbbView.u, findUnitByRealId(dbbPartnerOf(row, dbbView.u)));
+    });
+    initUnitLinks(area);
+}
+
+// Sezione sotto le skill: compare solo per le unità che hanno almeno un DBB
+async function renderDbb(u) {
+    const area = ensureSectionAfter('dbbArea', document.querySelector('.skills_container'), 'info_section dbb_area notranslate');
+    if (!area) return;
+    initDbbArea(area);
+    const same = dbbView && dbbView.u === u;            // stessa unità (es. lingua cambiata): resta il compagno scelto
+    if (!same) { area.style.display = 'none'; area.innerHTML = ''; }
+    if (!isOmniUnit(u) && String(u && u.rarity) !== '7') { dbbView = null; return; }
+    const data = await loadDbbData();
+    if (currentUnitOpen !== u) return;                  // nel frattempo è stata aperta un'altra unità
+    const list = data && data.by && data.by[String(u.realId)];
+    if (!list || !list.length) { dbbView = null; area.style.display = 'none'; area.innerHTML = ''; return; }
+    dbbView = { u, data, list, index: same ? dbbView.index : 0 };
+    drawDbb(area);
+    area.style.display = '';
+}
+
+/* ==========================================================================
    COME OTTENERLA (in fondo alla modale, dopo le evoluzioni)
    Tabella: Tipo | Dove | Banner.
    1) Se l'unità ha "howToObtain" in units.json si usa quello (scritto a mano):
@@ -3588,6 +3782,8 @@ function changeArenaBackground() {
    che entra. "Schermo intero" mette il browser a tutto schermo (come i video):
    con Esc si torna a "Grande", con un altro Esc si chiude.
    Se lo schermo è più piccolo, la finestra si riduce (sempre con la stessa forma).
+   Funziona anche su tablet e telefono: lì "Schermo intero" mette la finestra in orizzontale.
+   In più si vedono gli effetti del gioco (vedi GLI EFFETTI DELLA MOSSA più sotto).
    ========================================================================== */
 const ANIM_VIEW_SIZES = {
     medium: 1,      // grande esattamente come l'immagine originale (640x440)
@@ -3629,7 +3825,7 @@ function ensureAnimViewerUI() {
         viewer.className = 'anim-viewer';
         viewer.setAttribute('role', 'dialog');
         viewer.setAttribute('aria-modal', 'true');
-        viewer.innerHTML = '<div class="anim-viewer-bar"><div class="anim-viewer-sizes"></div>'
+        viewer.innerHTML = '<div class="anim-viewer-bar"><div class="anim-viewer-sizes"></div><div class="anim-viewer-moves"></div>'
             + '<button type="button" class="anim-viewer-close">&times;</button></div>'
             + '<div class="anim-viewer-stage"></div>';
         document.body.appendChild(viewer);
@@ -3659,6 +3855,7 @@ function updateAnimViewerTexts() {
         close.setAttribute('aria-label', getLocalizedText(ANIM_VIEW_TEXTS.close));
         close.title = getLocalizedText(ANIM_VIEW_TEXTS.close);
     }
+    updateAnimFxButtons();
     markAnimSizeButtons();
 }
 
@@ -3695,8 +3892,11 @@ function openAnimViewer(size) {
         viewer.classList.add('is-open');
         document.body.classList.add('anim-viewer-open');
         startAnimMove();   // chi si muove va verso il nemico durante l'attacco
+        animFx.kind = 'atk';
     }
     animViewSize = size;
+    updateAnimFxButtons();
+    loadAnimFx().then(preloadAnimFx);
     markAnimSizeButtons();
     if (size === 'full') enterAnimFullscreen(viewer);
     else exitAnimFullscreen();
@@ -3715,7 +3915,9 @@ function enterAnimFullscreen(el) {
     if (!request) return;
     try {
         const p = request.call(el);
-        if (p && p.catch) p.catch(() => { /* non permesso: resta grande nella finestra */ });
+        // Android: lo schermo si mette da solo in orizzontale (l'iPhone non lo permette: ci pensa sizeAnimViewer)
+        if (p && p.then) p.then(() => (animTouch() && screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape') : null))
+            .catch(() => { /* non permesso: resta grande nella finestra */ });
     } catch (err) { /* non permesso: resta grande nella finestra */ }
 }
 
@@ -3732,6 +3934,7 @@ function exitAnimFullscreen() {
 function closeAnimViewer() {
     if (!animViewHome) return;
     stopAnimMove();
+    stopAnimFx();
     exitAnimFullscreen();
     const viewer = document.getElementById('animViewer');
     const box = document.querySelector('.unit_box_top');
@@ -3743,11 +3946,17 @@ function closeAnimViewer() {
     animViewHome.remove();
     animViewHome = null;
     animViewSize = '';
-    if (viewer) viewer.classList.remove('is-open');
+    if (viewer) {
+        viewer.classList.remove('is-open', 'is-turned', 'is-side');
+        ['width', 'height', 'left'].forEach(k => viewer.style.removeProperty(k));
+    }
     document.body.classList.remove('anim-viewer-open');
     markAnimSizeButtons();
     requestAnimationFrame(fitVisibleGifs);
 }
+
+// telefono o tablet (si tocca con il dito)
+const animTouch = () => window.matchMedia('(pointer: coarse)').matches;
 
 // grandezza della finestra per la scelta fatta e per lo schermo
 function sizeAnimViewer() {
@@ -3757,22 +3966,35 @@ function sizeAnimViewer() {
     if (!viewer || !box) return;
     const stage = viewer.querySelector('.anim-viewer-stage');
     const bar = viewer.querySelector('.anim-viewer-bar');
+    const sw = window.innerWidth, sh = window.innerHeight;
+    // "Schermo intero" con il telefono in piedi: la finestra si mette in orizzontale, così lo sfondo riempie lo schermo
+    // (basta girare il telefono; se si gira da solo torna dritta)
+    const turned = animViewSize === 'full' && animTouch() && sh > sw * 1.15;
+    const VW = turned ? sh : sw, VH = turned ? sw : sh;
+    viewer.classList.toggle('is-turned', turned);
+    viewer.style.width = turned ? `${VW}px` : '';
+    viewer.style.height = turned ? `${VH}px` : '';
+    viewer.style.left = turned ? `${sw}px` : '';
+    // schermo basso e largo (telefono in orizzontale): i bottoni vanno ai lati, così l'animazione usa tutta l'altezza
+    const side = VH <= 560 && VW > VH * 1.35;
+    viewer.classList.toggle('is-side', side);
     const cs = getComputedStyle(viewer);
     const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
     const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
     const gap = parseFloat(cs.rowGap) || 0;
     const border = stage.offsetWidth - stage.clientWidth || 4;
-    const maxW = window.innerWidth - padX - border;
-    const maxH = window.innerHeight - padY - bar.offsetHeight - gap - border;
+    const maxW = VW - padX - border;
+    const maxH = VH - padY - (side ? 0 : bar.offsetHeight + gap) - border;
     // stessa forma dello sfondo: il più grande possibile, ma non più della grandezza scelta
     let zoom = Math.min(maxW / DUNGEON_STAGE_W, maxH / DUNGEON_STAGE_H);
     const want = ANIM_VIEW_SIZES[animViewSize];
     if (want) zoom = Math.min(zoom, want);
-    const w = Math.max(320, Math.floor(DUNGEON_STAGE_W * zoom));
+    const w = Math.max(240, Math.floor(DUNGEON_STAGE_W * zoom));
     const h = Math.round(w * DUNGEON_STAGE_H / DUNGEON_STAGE_W);
     stage.style.width = (w + border) + 'px';
     stage.style.height = (h + border) + 'px';
     placeAnimInViewer(box, w, h);
+    if (animFx.stage) animFx.stage.measure();
     requestAnimationFrame(fitVisibleGifs);
 }
 
@@ -3801,6 +4023,8 @@ function placeAnimInViewer(box, w, h) {
     // per lo spostamento durante l'attacco: dove sta l'unità e fin dove può andare a sinistra
     animViewPlace = {
         w,
+        scale,
+        ground: h * animViewGround / 100,
         home: x + w / 2,
         minSpot: ext ? w * ANIM_FIT_MARGIN + scale * ext.left : w * ANIM_FIT_MARGIN
     };
@@ -4022,6 +4246,7 @@ window.addEventListener('keydown', e => {
 }, true);
 
 window.addEventListener('resize', sizeAnimViewer);
+window.addEventListener('orientationchange', () => setTimeout(sizeAnimViewer, 250));
 window.addEventListener('sitelanguagechange', updateAnimViewerTexts);
 
 // uscito dallo schermo intero (Esc o tasto del browser): la finestra resta aperta, "Grande"
@@ -4124,7 +4349,7 @@ function animMoveDistance() {
 
 function startAnimMove() {
     stopAnimMove();
-    const run = { raf: 0, motion: null, phase: 'start', t0: 0, lastT: 0, offset: 0, paused: null, over: null };
+    const run = { raf: 0, motion: null, phase: 'start', t0: 0, lastT: 0, offset: 0, paused: null, over: null, skip: false };
     animMove = run;
     const tick = now => {
         if (animMove !== run) return;
@@ -4142,14 +4367,12 @@ function stopAnimMove() {
     resetAnimMove(run);
 }
 
-// lo sprite mostra il "move" (mentre corre) o torna alla sua animazione
-function setMoveOver(run, v, on) {
-    if (on && v && v.isSprite) {
-        if (run.over !== v) {
-            if (run.over) run.over.showOver(null);
-            v.showOver('move');
-            run.over = v;
-        }
+// lo sprite mostra un'altra mossa ("move" mentre corre, "idle" mentre aspetta) o torna alla sua animazione
+function setMoveOver(run, v, what) {
+    if (what && v && v.isSprite) {
+        if (run.over !== v && run.over) run.over.showOver(null);
+        v.showOver(what);
+        run.over = v;
     } else if (run.over) {
         run.over.showOver(null);
         run.over = null;
@@ -4164,7 +4387,7 @@ function isLiveMotion(v) {
 
 // l'unità torna al suo posto e l'animazione riprende a girare da sola
 function resetAnimMove(run) {
-    setMoveOver(run, null, false);
+    setMoveOver(run, null, '');
     ['default', 'atk'].forEach(type => {
         const c = document.getElementById(`container_${type}`);
         if (c) { c.style.removeProperty('transform'); c.style.removeProperty('opacity'); }
@@ -4195,29 +4418,154 @@ function animMoveMotion() {
     return null;
 }
 
+/* ---- GLI EFFETTI DELLA MOSSA (solo nella finestra "Guarda in grande") ----
+   Quando l'unità attacca si vedono gli effetti del gioco, gli stessi della Squadra e delle missioni (motore ../fx-engine.js).
+   I bottoni Attack / BB / SBB / UBB scelgono la mossa. Gli effetti vanno dove arriva l'unità, davanti a lei (il nemico);
+   cure e aumenti vanno su di lei. L'unità resta lì finché gli effetti non sono finiti, poi torna al suo posto. */
+const ANIM_FX_IMAGES = { atk: 'fx_atk', bb: 'fx_bbatk', sbb: 'fx_sbbatk', ubb: 'fx_ubbatk' };
+const ANIM_FX_NAMES = {
+    atk: { it: 'Attacco normale', en: 'Normal attack', es: 'Ataque normal', fr: 'Attaque normale', 'zh-CN': '普通攻击', ja: '通常攻撃' },
+    bb: { en: 'Brave Burst (BB)' }, sbb: { en: 'Super Brave Burst (SBB)' }, ubb: { en: 'Ultimate Brave Burst (UBB)' }
+};
+const ANIM_FX_ENEMY_X = 0.25;    // dove sta il nemico colpito (0 = bordo sinistro)
+const ANIM_FX_REACH = 0.13;      // distanza tra l'unità arrivata e il nemico (come in battaglia)
+const ANIM_FX_ZOOM = 1.35;       // effetti al massimo così ingranditi (l'unità può esserlo di più)
+const animFx = { stage: null, kind: 'atk', run: null, load: null, unit: '' };
+
+// il motore si scarica solo quando si apre la finestra
+function loadAnimFx() {
+    if (!animFx.load) {
+        animFx.load = new Promise(resolve => {
+            if (window.BFFX) { resolve(); return; }
+            const s = document.createElement('script');
+            s.src = '../fx-engine.js';
+            s.onload = s.onerror = () => resolve();
+            document.head.appendChild(s);
+        }).then(() => (window.BFFX ? window.BFFX.load() : null)).then(d => {
+            if (d) { ensureAnimFxStage(); preloadAnimFx(); }
+            return d;
+        });
+    }
+    return animFx.load;
+}
+// due tele nel riquadro: dietro e davanti all'unità
+function ensureAnimFxStage() {
+    const box = document.querySelector('.unit_box_top');
+    if (animFx.stage || !box || !window.BFFX) return animFx.stage;
+    const make = cls => {
+        const c = document.createElement('canvas');
+        c.className = 'anim-fx ' + cls;
+        c.setAttribute('aria-hidden', 'true');
+        box.appendChild(c);
+        return c;
+    };
+    animFx.stage = window.BFFX.stage({ back: make('anim-fx-back'), front: make('anim-fx-front'), clock: () => performance.now() });
+    return animFx.stage;
+}
+// le mosse che l'unità ha davvero
+function animFxKinds(u) {
+    if (!u) return [];
+    const allowed = getEffectTypesForRarity(u.rarity);
+    return EFFECT_TYPES.filter(k => k === 'atk' || (allowed.includes(k) && hasSkillContent(u.skills && u.skills[k])));
+}
+function animFxMove(kind) {
+    const u = currentUnitOpen;
+    if (!u || !window.BFFX || !window.BFFX.data) return null;
+    return window.BFFX.move(String(u.realId), kind || animFx.kind, String(u.element || '').replace(/^Element\s+/i, '').trim().toLowerCase());
+}
+// prima la mossa scelta, poi le altre un po' alla volta
+function preloadAnimFx() {
+    if (!animFx.stage || !animViewSize) return;
+    const id = currentUnitOpen && currentUnitOpen.realId;
+    animFx.stage.preload(animFxMove());
+    animFxKinds(currentUnitOpen).forEach((k, n) => setTimeout(() => {
+        if (animViewSize && currentUnitOpen && currentUnitOpen.realId === id) animFx.stage.preload(animFxMove(k));
+    }, 900 + n * 700));
+}
+function updateAnimFxButtons() {
+    const row = document.querySelector('#animViewer .anim-viewer-moves');
+    if (!row) return;
+    const kinds = animFxKinds(currentUnitOpen);
+    if (!kinds.includes(animFx.kind)) animFx.kind = 'atk';
+    row.innerHTML = kinds.map(k => {
+        const name = escapeHtml(getLocalizedText(ANIM_FX_NAMES[k]));
+        return `<button type="button" class="anim-move-btn${k === animFx.kind ? ' active' : ''}" data-anim-move="${k}" title="${name}" aria-label="${name}" aria-pressed="${k === animFx.kind}">`
+            + `<img src="../img/Button For Change/${ANIM_FX_IMAGES[k]}.webp" alt="" draggable="false"></button>`;
+    }).join('');
+}
+function setAnimFxKind(kind) {
+    animFx.kind = kind;
+    updateAnimFxButtons();
+    stopAnimFx();
+    if (animFx.stage) animFx.stage.preload(animFxMove());
+    // si vede subito: se c'è l'idle si passa al default, e si parte un attimo prima dell'attacco
+    const idle = document.getElementById('container_idle');
+    if (idle && idle.style.display !== 'none') showMotion('default');
+    if (animMove) { resetAnimMove(animMove); animMove.skip = true; }
+}
+function stopAnimFx() {
+    animFx.run = null;
+    if (animFx.stage) animFx.stage.stop();
+}
+// gli effetti partono insieme all'animazione d'attacco
+function fireAnimFx(offset) {
+    const stage = animFx.stage, m = animFxMove(), p = animViewPlace;
+    animFx.run = null;
+    if (!stage || !m || !p || !stage.W) return;
+    const g = stage.W / DUNGEON_STAGE_W;                    // 1 pixel del gioco
+    const zoom = 2 * p.scale / g;                           // quanto è ingrandita l'unità rispetto al gioco
+    const k = Math.max(1, Math.min(ANIM_FX_ZOOM, zoom));
+    const up = 105 * g * k, here = p.home - offset;
+    const foeX = Math.max(p.w * 0.16, Math.min(p.w * ANIM_FX_ENEMY_X, here - p.w * ANIM_FX_REACH));
+    const at = x => [{ x, y: p.ground - up / 2, up, foot: p.ground }];
+    animFx.run = stage.play(m, {
+        g, k, fieldH: stage.H, foe: false,
+        segs: m.hits.map(h => ({ hits: h.length })),
+        group: side => (side ? at(here) : at(foeX)),
+        alive: () => !!animViewSize
+    });
+}
+// si aspetta: l'ultimo colpo con l'attacco normale, la fine degli effetti con BB, SBB e UBB
+function animFxBusy(all) {
+    const r = animFx.run;
+    if (!r) return false;
+    if (!all && animFx.kind === 'atk') return r.hitFrames.length > 0 && r.left(Math.max(...r.hitFrames) + 8) > 0;
+    return r.left(r.end) > 0 && !r.done();
+}
+
+document.addEventListener('click', e => {
+    const btn = e.target.closest && e.target.closest('[data-anim-move]');
+    if (btn) setAnimFxKind(btn.dataset.animMove);
+});
+
 function stepAnimMove(run, now) {
     const shown = animViewSize ? animMoveMotion() : null;
     const type = unitMoveType(currentUnitOpen);
-    const d = animMoveDistance();
+    let d = type === 3 ? 0 : animMoveDistance();
+    if (d < 2) d = 0;                       // chi attacca da fermo resta al suo posto
     // il "default" è idle + attacco: l'attacco comincia quando mancano i secondi dell'atk
     const atkDur = animViewFit && animViewFit.ext && animViewFit.ext.atkDur;
     let atkStart = null;
     let moveStart = null;
+    let idleEnd = null;
     if (shown) {
         if (shown.type === 'atk') atkStart = 0;
         else if (shown.v.isSprite) {
             // sprite: si sa esattamente dove cominciano lo scatto (move) e l'attacco
             atkStart = shown.v.sprite.atkStart;
-            if (type === 1) moveStart = shown.v.sprite.moveStart;
+            idleEnd = shown.v.sprite.moveStart;
+            if (d && type === 1) moveStart = shown.v.sprite.moveStart;
         } else if (atkDur && shown.v.duration > atkDur + 0.2) atkStart = shown.v.duration - atkDur;
     }
     if (moveStart === null) moveStart = atkStart;
-    if (!shown || atkStart === null || type === 3 || d < 2) {
-        if (run.motion) resetAnimMove(run);
+    if (idleEnd === null) idleEnd = atkStart;
+    if (!shown || atkStart === null || (!d && !animFxMove())) {
+        if (run.motion) { resetAnimMove(run); stopAnimFx(); }
         return;
     }
     if (run.motion !== shown.type) {
         resetAnimMove(run);
+        stopAnimFx();
         run.motion = shown.type;
     }
     const { c, v } = shown;
@@ -4226,14 +4574,25 @@ function stepAnimMove(run, now) {
     const next = phase => { run.phase = phase; run.t0 = now; };
     const pause = t => { v.pause(); v.currentTime = t; run.paused = v; };
     const play = () => { run.paused = null; const p = v.play(); if (p && p.catch) p.catch(() => { }); };
+    // l'animazione è arrivata in fondo (o è ricominciata da capo)
+    const ended = () => el > 0.15 && (v.ended || v.currentTime + 0.05 < run.lastT);
     if (shown.type === 'atk') {
         // atk: chi si muove sta già davanti al nemico (a sinistra) e attacca senza spostarsi
-        if (run.paused) play();
-        setMoveOver(run, v, false);
-        run.phase = 'start';
         run.offset = d;
-        c.style.transform = `translateX(${(-d).toFixed(1)}px)`;
+        c.style.transform = d ? `translateX(${(-d).toFixed(1)}px)` : '';
         c.style.opacity = '';
+        if (run.phase === 'start') {
+            setMoveOver(run, v, '');
+            v.currentTime = 0;
+            run.lastT = 0;
+            play();
+            fireAnimFx(d);
+            next('hit');
+        } else if (run.phase === 'hit') {
+            if (!ended()) run.lastT = v.currentTime;
+            else if (animFxBusy(true)) { pause(0); setMoveOver(run, v, 'idle'); next('hold'); }
+            else run.phase = 'start';
+        } else if (!animFxBusy(true)) run.phase = 'start';
         return;
     }
     let opacity = 1;
@@ -4245,8 +4604,12 @@ function stepAnimMove(run, now) {
         case 'idle':
             // si aspetta la fine dell'idle, poi si va verso il nemico
             run.offset = 0;
+            if (run.skip) { run.skip = false; v.currentTime = Math.max(0, moveStart - 0.35); }
             if (v.paused) play();
-            if (v.currentTime >= moveStart - 0.03) { pause(moveStart); next('go'); }
+            if (v.currentTime >= moveStart - 0.03) {
+                if (d) { pause(moveStart); next('go'); }
+                else { run.lastT = v.currentTime; fireAnimFx(0); next('hit'); }
+            }
             break;
         case 'go': {
             const p = Math.min(1, el / ANIM_MOVE_GO);
@@ -4258,6 +4621,7 @@ function stepAnimMove(run, now) {
                 if (Math.abs(v.currentTime - atkStart) > 0.01) v.currentTime = atkStart;
                 run.lastT = v.currentTime;
                 play();
+                fireAnimFx(d);
                 next('hit');
             }
             break;
@@ -4265,11 +4629,18 @@ function stepAnimMove(run, now) {
         case 'hit':
             // l'attacco davanti al nemico, fino alla fine dell'animazione
             run.offset = d;
-            if (el > 0.15 && (v.ended || v.currentTime + 0.05 < run.lastT)) {
-                pause(0);
-                next('back');
-            } else {
-                run.lastT = v.currentTime;
+            if (!ended()) run.lastT = v.currentTime;
+            else if (animFxBusy()) { v.currentTime = 0; play(); next('hold'); }
+            else if (d) { pause(0); next('back'); }
+            else next('idle');
+            break;
+        case 'hold':
+            // gli effetti non sono finiti: l'unità aspetta lì, ferma nella sua posa (idle)
+            run.offset = d;
+            if (v.currentTime >= idleEnd - 0.05) v.currentTime = 0;
+            if (!animFxBusy()) {
+                if (d) { pause(0); next('back'); }
+                else next('idle');
             }
             break;
         case 'back': {
@@ -4287,7 +4658,7 @@ function stepAnimMove(run, now) {
     c.style.transform = run.offset ? `translateX(${(-run.offset).toFixed(1)}px)` : '';
     c.style.opacity = opacity < 1 ? opacity.toFixed(2) : '';
     // mentre corre (andata e ritorno) lo sprite mostra la sua animazione "move" al posto della posa ferma
-    setMoveOver(run, v, type === 1 && (run.phase === 'go' || run.phase === 'back'));
+    setMoveOver(run, v, type === 1 && (run.phase === 'go' || run.phase === 'back') ? 'move' : '');
 }
 
 /* ==========================================================================

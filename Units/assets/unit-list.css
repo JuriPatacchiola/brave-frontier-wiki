@@ -3540,7 +3540,7 @@ button.op-mat:hover {
 }
 
 /* ==========================================================================
-   GUARDA L'ANIMAZIONE IN GRANDE (solo PC)
+   GUARDA L'ANIMAZIONE IN GRANDE (PC, tablet e telefono)
    Nella scheda resta il riquadro di sempre. Sotto le statistiche ci sono i
    bottoni "Media", "Grande" e "Schermo intero": aprono una finestra con
    l'animazione e lo sfondo del dungeon INTERO e nitido: la finestra ha la
@@ -3553,22 +3553,16 @@ button.op-mat:hover {
    Le grandezze si cambiano in main.js (ANIM_VIEW_SIZES).
    ========================================================================== */
 .anim-size-picker {
-    display: none;
-}
-
-@media (min-width: 1025px) {
-    .anim-size-picker {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-top: 14px;
-        padding: 8px 12px;
-        background: #111;
-        border: 1px solid #333;
-        border-left: 3px solid #d4af37;
-        border-radius: 4px;
-    }
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 8px 12px;
+    background: #111;
+    border: 1px solid #333;
+    border-left: 3px solid #d4af37;
+    border-radius: 4px;
 }
 
 .anim-size-title {
@@ -3620,8 +3614,11 @@ button.op-mat:hover {
     align-items: center;
     justify-content: flex-start;
     gap: 10px;
-    padding: 12px;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
     background: rgba(0, 0, 0, 0.94);
+    overscroll-behavior: contain;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .anim-viewer.is-open {
@@ -3635,7 +3632,9 @@ button.op-mat:hover {
     align-self: stretch;
     display: flex;
     align-items: center;
-    justify-content: center;   /* i tre bottoni al centro */
+    justify-content: center;   /* i bottoni al centro */
+    flex-wrap: wrap;
+    gap: 8px 26px;
     min-height: 36px;
     padding: 0 56px;           /* spazio per la croce */
 }
@@ -3645,6 +3644,45 @@ button.op-mat:hover {
     flex-wrap: wrap;
     justify-content: center;
     gap: 8px;
+}
+
+/* la mossa da guardare: Attack, BB, SBB, UBB (i bottoni del sito, in versione leggera) */
+.anim-viewer-moves {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}
+
+.anim-move-btn {
+    width: 74px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 9px;
+    line-height: 0;
+    cursor: pointer;
+    opacity: 0.55;
+    transition: opacity 0.15s, transform 0.15s;
+}
+
+.anim-move-btn img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.anim-move-btn:hover,
+.anim-move-btn:focus-visible {
+    opacity: 0.85;
+}
+
+.anim-move-btn.active {
+    opacity: 1;
+    box-shadow: 0 0 0 2px #000, 0 0 0 4px #ffd700, 0 0 12px rgba(255, 215, 0, 0.6);
+}
+
+.anim-move-btn:active {
+    transform: scale(0.95);
 }
 
 /* la croce: tutta a destra */
@@ -3713,6 +3751,136 @@ button.op-mat:hover {
     transition: opacity 0.25s ease;
 }
 
+/* gli effetti della mossa (fx-engine.js): dietro e davanti all'unità */
+.unit_box_top > .anim-fx {
+    display: none;
+}
+
+.unit_box_top.is-viewer > .anim-fx {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.unit_box_top > .anim-fx-back {
+    z-index: 0;
+}
+
+.unit_box_top > .anim-fx-front {
+    z-index: 3;
+}
+
+/* i bottoni sopra all'animazione: piccoli, negli angoli */
+.unit_box_top.is-viewer .btn_top {
+    top: 10px;
+    right: 10px !important;
+}
+
+.unit_box_top.is-viewer .bottom_buttons_group {
+    bottom: 10px;
+    right: 10px !important;
+}
+
+/* telefono in orizzontale: grandezze a sinistra, mosse a destra, animazione in mezzo a tutta altezza */
+.anim-viewer.is-side {
+    justify-content: center;
+    padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left));
+}
+
+.anim-viewer.is-side .anim-viewer-bar {
+    position: absolute;
+    inset: 0;
+    display: block;
+    padding: 0;
+    pointer-events: none;
+}
+
+.anim-viewer.is-side .anim-viewer-sizes,
+.anim-viewer.is-side .anim-viewer-moves {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 10px;
+    pointer-events: auto;
+}
+
+.anim-viewer.is-side .anim-viewer-sizes {
+    left: max(8px, env(safe-area-inset-left));
+}
+
+.anim-viewer.is-side .anim-viewer-moves {
+    right: max(8px, env(safe-area-inset-right));
+}
+
+.anim-viewer.is-side .anim-size-btn {
+    max-width: 104px;
+    padding: 9px 10px;
+}
+
+.anim-viewer.is-side .anim-viewer-close {
+    top: 6px;
+    right: max(10px, env(safe-area-inset-right));
+    transform: none;
+    pointer-events: auto;
+}
+
+/* telefono in piedi, "Schermo intero": tutta la finestra girata in orizzontale (misure in main.js, sizeAnimViewer) */
+.anim-viewer.is-turned {
+    right: auto;
+    bottom: auto;
+    transform: rotate(90deg);
+    transform-origin: 0 0;
+}
+
+/* telefono e tablet: bottoni comodi per il dito; "Media" è uguale a "Grande", quindi non serve */
+@media (max-width: 700px), (max-height: 560px) {
+    .anim-size-picker [data-anim-size="medium"],
+    .anim-viewer-sizes [data-anim-size="medium"] {
+        display: none;
+    }
+
+    .anim-viewer-bar {
+        padding: 0 44px;
+        gap: 12px;
+    }
+
+    .anim-viewer-moves {
+        flex: 1 0 100%;
+    }
+
+    .anim-viewer:not(.is-side) .anim-viewer-close {
+        top: 0;
+        transform: none;
+    }
+}
+
+@media (max-width: 1024px) {
+    .anim-viewer {
+        background: #000;
+    }
+
+    .anim-size-btn {
+        min-height: 38px;
+        font-size: 0.8rem;
+    }
+
+    .anim-size-picker {
+        margin-top: 10px;
+    }
+
+    .unit_box_top.is-viewer .btn_motion,
+    .unit_box_top.is-viewer .btn_extra,
+    .unit_box_top.is-viewer .btn_top {
+        width: 44px !important;
+        height: 44px !important;
+    }
+}
+
 /* mentre il sito misura l'animazione (di solito meno di un secondo) l'unità resta nascosta */
 .unit_box_top.is-viewer.is-fitting .unit_gif {
     opacity: 0;
@@ -3732,4 +3900,515 @@ html.bf-embed .sticky-header,
 html.bf-embed #gridContainer,
 html.bf-embed .lang-welcome {
     display: none !important;
+}
+
+/* ==========================================================================
+   DUAL BRAVE BURST nella modale dell'unità (sotto le skill)
+   Immagini in img/DBB/ · icone degli effetti in img/Battle img/
+   ========================================================================== */
+.dbb_area {
+    border-color: #4a3c14;
+}
+
+.info_section h3.dbb-title {
+    text-align: center;
+    line-height: 0;
+    padding-bottom: 14px;
+}
+
+.dbb-title img {
+    width: 245px;
+    max-width: 80%;
+    height: auto;
+}
+
+.dbb-label {
+    display: block;
+    color: #d4af37;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    text-align: center;
+}
+
+/* --- più compagni: si sceglie con chi --- */
+.dbb-tabs {
+    margin-bottom: 16px;
+}
+
+.dbb-tab-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.dbb-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    width: 76px;
+    padding: 5px 3px;
+    background: #111;
+    border: 1px solid #333;
+    border-radius: 6px;
+    color: #aaa;
+    font: inherit;
+    font-size: 0.72rem;
+    line-height: 1.2;
+    cursor: pointer;
+}
+
+.dbb-tab img {
+    width: 48px;
+    height: 48px;
+    border-radius: 5px;
+    opacity: 0.6;
+}
+
+.dbb-tab:hover,
+.dbb-tab.is-on {
+    border-color: #d4af37;
+    color: #ffd700;
+}
+
+.dbb-tab:hover img,
+.dbb-tab.is-on img {
+    opacity: 1;
+}
+
+.dbb-tab.is-on {
+    background: #1d180a;
+}
+
+/* --- le due unità e la sinergia --- */
+.dbb-a-fire { --dbb-a: 214, 62, 34; }
+.dbb-a-water { --dbb-a: 40, 120, 226; }
+.dbb-a-earth { --dbb-a: 52, 158, 52; }
+.dbb-a-thunder { --dbb-a: 214, 170, 24; }
+.dbb-a-light { --dbb-a: 196, 214, 236; }
+.dbb-a-dark { --dbb-a: 146, 44, 196; }
+.dbb-b-fire { --dbb-b: 214, 62, 34; }
+.dbb-b-water { --dbb-b: 40, 120, 226; }
+.dbb-b-earth { --dbb-b: 52, 158, 52; }
+.dbb-b-thunder { --dbb-b: 214, 170, 24; }
+.dbb-b-light { --dbb-b: 196, 214, 236; }
+.dbb-b-dark { --dbb-b: 146, 44, 196; }
+
+.dbb-hero {
+    display: grid;
+    grid-template-columns: 116px minmax(0, 1fr) 116px;
+    grid-template-areas: "a mid b" "name name name";
+    align-items: center;
+    gap: 6px 10px;
+    padding: 16px 14px 14px;
+    border: 1px solid #3a3a3a;
+    border-radius: 8px;
+    background: linear-gradient(100deg, rgba(var(--dbb-a), 0.42), rgba(var(--dbb-a), 0.1) 42%, rgba(var(--dbb-b), 0.1) 58%, rgba(var(--dbb-b), 0.42)), #0b0b0d;
+}
+
+.dbb-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: #eee;
+    font: inherit;
+    text-align: center;
+}
+
+.dbb-hero > .dbb-unit:first-child { grid-area: a; }
+.dbb-hero > button.dbb-unit { grid-area: b; cursor: pointer; }
+.dbb-mid { grid-area: mid; }
+.dbb-name { grid-area: name; }
+
+/* cornice d'oro del gioco sopra l'icona */
+.dbb-thumb {
+    position: relative;
+    display: block;
+    width: 84px;
+    height: 84px;
+    padding: 4px;
+    box-sizing: border-box;
+}
+
+.dbb-thumb::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url('../../img/DBB/frame.png') center / 100% 100% no-repeat;
+    pointer-events: none;
+}
+
+.dbb-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 6px;
+}
+
+.dbb-unit-name {
+    font-size: 0.78rem;
+    line-height: 1.25;
+}
+
+button.dbb-unit:hover .dbb-unit-name,
+button.dbb-unit:focus-visible .dbb-unit-name {
+    color: #ffd700;
+}
+
+button.dbb-unit:hover .dbb-thumb {
+    filter: brightness(1.15);
+}
+
+.dbb-mid {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.dbb-logo {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    max-height: 78px;
+    object-fit: contain;
+}
+
+.dbb-type {
+    color: #ddd;
+    font-size: 0.82rem;
+}
+
+.dbb-name {
+    margin-top: 4px;
+    color: #ffd700;
+    font-size: 1.2rem;
+    line-height: 1.25;
+    text-align: center;
+}
+
+/* --- livello di legame --- */
+.dbb-levels {
+    margin: 16px 0;
+}
+
+.dbb-lv-row {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+    max-width: 460px;
+    margin: 0 auto;
+}
+
+.dbb-lv {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 4px;
+    min-height: 40px;
+    padding: 8px 0;
+    background: #111;
+    border: 1px solid #333;
+    border-radius: 6px;
+    color: #ccc;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.dbb-lv small {
+    font-size: 0.65rem;
+    font-weight: normal;
+}
+
+.dbb-lv:hover {
+    border-color: #d4af37;
+}
+
+.dbb-lv.is-on {
+    background: linear-gradient(#ffe27a, #c9962a);
+    border-color: #ffe9a6;
+    color: #221800;
+}
+
+.dbb-tab:focus-visible,
+.dbb-lv:focus-visible,
+button.dbb-unit:focus-visible,
+.dbb-help summary:focus-visible {
+    outline: 2px solid #ffd700;
+    outline-offset: 2px;
+}
+
+/* --- numeri --- */
+.dbb-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.dbb-chip {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 10px;
+    background: #101010;
+    border: 1px solid #2c2c2c;
+    border-radius: 6px;
+    text-align: center;
+}
+
+.dbb-chip span {
+    color: #aaa;
+    font-size: 0.72rem;
+    line-height: 1.2;
+}
+
+.dbb-chip b {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 22px;
+    color: #fff;
+    white-space: nowrap;
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* --- effetti a sinistra, sinergia e materiali a destra --- */
+.dbb-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 24px;
+}
+
+.dbb-col h4 {
+    margin: 16px 0 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #2a2a2a;
+    color: #d4af37;
+    font-size: 0.92rem;
+    line-height: 1.3;
+}
+
+.dbb-list,
+.dbb-syn {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.dbb-fx,
+.dbb-bonded {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px solid #191919;
+    color: #eee;
+    font-size: 0.88rem;
+    line-height: 1.35;
+}
+
+.dbb-fx:last-child,
+.dbb-bonded:last-child {
+    border-bottom: 0;
+}
+
+.dbb-fx-text,
+.dbb-bonded-name {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.dbb-fx-text small {
+    color: #9ab;
+}
+
+.dbb-ics {
+    flex: 0 0 42px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+}
+
+.dbb-ic {
+    display: block;
+    width: 32px;
+    height: 32px;
+    background-repeat: no-repeat;
+}
+
+.dbb-ics.n2 .dbb-ic,
+.dbb-ics.n3 .dbb-ic,
+.dbb-ics.n4 .dbb-ic {
+    width: 20px;
+    height: 20px;
+}
+
+.dbb-ics.n5 .dbb-ic,
+.dbb-ics.n6 .dbb-ic {
+    width: 13px;
+    height: 13px;
+}
+
+.dbb-turns {
+    flex: 0 0 auto;
+    max-width: 100px;
+    color: #aaa;
+    font-size: 0.78rem;
+    line-height: 1.2;
+    text-align: right;
+}
+
+/* turni in più grazie al livello di legame */
+.dbb-turns.is-more {
+    color: #7fe08a;
+}
+
+.dbb-syn li {
+    position: relative;
+    padding: 5px 0 5px 16px;
+    color: #eee;
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+
+.dbb-syn li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 0.95em;
+    width: 6px;
+    height: 6px;
+    background: #d4af37;
+    transform: rotate(45deg);
+}
+
+.dbb-bonded {
+    flex-wrap: wrap;
+}
+
+.dbb-bonded img {
+    height: 15px;
+    width: auto;
+    max-width: 100%;
+}
+
+.dbb-bonded-name {
+    flex-basis: 110px;
+}
+
+.dbb-bonded.is-locked img,
+.dbb-bonded.is-locked .dbb-bonded-name {
+    opacity: 0.45;
+}
+
+.dbb-mats {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.dbb-note {
+    margin: 8px 0 0;
+    color: #999;
+    font-size: 0.8rem;
+    line-height: 1.45;
+}
+
+.dbb-help {
+    margin-top: 18px;
+    border-top: 1px solid #2a2a2a;
+}
+
+.dbb-help summary {
+    padding: 12px 0 4px;
+    color: #d4af37;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.dbb-help ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    color: #ccc;
+    font-size: 0.86rem;
+    line-height: 1.5;
+}
+
+.dbb-help li {
+    margin-bottom: 6px;
+}
+
+@media (max-width: 900px) {
+    .dbb-cols {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .dbb-hero {
+        grid-template-columns: 76px minmax(0, 1fr) 76px;
+        gap: 4px 6px;
+        padding: 12px 8px;
+    }
+
+    .dbb-thumb {
+        width: 66px;
+        height: 66px;
+        padding: 3px;
+    }
+
+    .dbb-unit-name {
+        font-size: 0.68rem;
+    }
+
+    .dbb-logo {
+        max-height: 54px;
+    }
+
+    .dbb-name {
+        font-size: 1.05rem;
+    }
+
+    .dbb-chips {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .dbb-chip {
+        grid-column: span 2;
+        padding: 7px 4px;
+    }
+
+    /* 5 numeri: prima riga da 2, seconda da 3 */
+    .dbb-chip:nth-child(-n+2) {
+        grid-column: span 3;
+    }
+
+    .dbb-chip b {
+        font-size: 0.92rem;
+    }
+}
+
+@media (max-width: 380px) {
+    .dbb-chip b {
+        font-size: 0.8rem;
+    }
 }

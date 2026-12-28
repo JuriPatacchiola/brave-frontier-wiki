@@ -75,7 +75,7 @@
        I file della Storia hanno "tr": per ogni lingua i nomi di unità (u, per id),
        dungeon (d), missioni (m), oggetti (i) e un elenco "nome inglese -> nome" (n).
        Se manca la traduzione resta il nome ufficiale inglese del gioco. */
-    let idxTr = {}, curTr = {}, nameRe = null;
+    let idxTr = {}, curTr = {}, nameRe = null, curLandId = null;
     const siteLang = () => (window.SiteLang && window.SiteLang.get && window.SiteLang.get()) || 'it';
     function setTr(land) {
         curTr = (land && land.tr && land.tr[siteLang()]) || {};
@@ -195,6 +195,7 @@
     /* ---------- una regione: aree, dungeon, missioni, scene ---------- */
     function renderLand(box, chap, land) {
         setTr(land);
+        curLandId = land.id;
         const sceneBtn = (file, fallback) => {
             const sc = land.scenes[file];
             if (!sc) return '';
@@ -251,6 +252,8 @@
             old.replaceWith(c);
             mountMonster(c);
         }));
+        // "Gioca": la battaglia della missione (con la squadra di Crea il team), sopra la Storia
+        box.querySelectorAll('.story-play-btn').forEach(b => b.addEventListener('click', () => openBattle(b.dataset.play, b)));
         // "Vita e abilità": la scheda del boss in una finestra
         box.querySelectorAll('.story-fight-btn').forEach(b => b.addEventListener('click', () => {
             const m = missionOf(land, b.dataset.dungeon, b.dataset.mission);
@@ -306,6 +309,12 @@
         if (m.zel) h += chip('<img src="' + IMG_MONEY + 'Zell.png" alt="Zel">', m.zel, true);
         if (m.karma) h += chip('<img src="' + IMG_MONEY + 'Karma.png" alt="Karma">', m.karma, true);
         h += '</div>';
+        if (curLandId != null) {
+            const done = clearedSet().has(String(m.id));
+            h += '<div class="story-play-row"><button type="button" class="story-play-btn notranslate" data-play="' + esc(curLandId + '-' + m.id) + '">' +
+                '<span class="story-play-btn-icon" aria-hidden="true">&#9654;</span>' + esc(T('story.play')) + '</button>' +
+                '<span class="story-cleared notranslate"' + (done ? '' : ' hidden') + ' data-cleared="' + esc(m.id) + '">&#10003; ' + esc(T('story.cleared')) + '</span></div>';
+        }
         if (m.bonus && m.bonus.length) {
             h += '<div class="story-block"><span class="story-label notranslate">' + esc(T('story.reward')) + '</span><div class="story-icons">' + m.bonus.map(bonusHtml).join('') + '</div></div>';
         }
@@ -970,6 +979,48 @@
     function startLoop() {
         if (!raf && players.size) raf = requestAnimationFrame(monLoop);
     }
+
+    /* ---------- battaglia di una missione ----------
+       Team/team.html?mission=<regione>-<missione> in una finestra a tutto schermo sopra la Storia:
+       la pagina della battaglia chiede di chiudersi (postMessage) con "Torna alla Storia" o "Abbandona".
+       Le missioni completate si ricordano su questo dispositivo (localStorage "bf_story_cleared"). */
+    const CLEARED_KEY = 'bf_story_cleared';
+    function clearedSet() {
+        try { return new Set(JSON.parse(localStorage.getItem(CLEARED_KEY) || '[]').map(String)); } catch (err) { return new Set(); }
+    }
+    let battleBox = null, battleFrom = null;
+    function openBattle(ref, from) {
+        if (!/^\d+-\d+$/.test(String(ref || ''))) return;
+        battleFrom = from || document.activeElement;
+        if (!battleBox) {
+            battleBox = document.createElement('div');
+            battleBox.className = 'story-battle';
+            battleBox.setAttribute('role', 'dialog');
+            battleBox.setAttribute('aria-modal', 'true');
+            battleBox.innerHTML = '<iframe class="story-battle-frame" title="" allow="autoplay; fullscreen"></iframe>';
+            document.body.appendChild(battleBox);
+        }
+        const frame = battleBox.querySelector('iframe');
+        frame.title = T('story.play');
+        frame.src = '../Team/team.html?mission=' + ref;
+        battleBox.hidden = false;
+        document.documentElement.classList.add('story-battle-open');
+        setTimeout(() => { try { frame.focus(); } catch (err) { /* niente */ } }, 50);
+    }
+    function closeBattle() {
+        if (!battleBox || battleBox.hidden) return;
+        battleBox.hidden = true;
+        battleBox.querySelector('iframe').src = 'about:blank';
+        document.documentElement.classList.remove('story-battle-open');
+        // segno "Completata" sulle missioni vinte
+        const done = clearedSet();
+        document.querySelectorAll('.story-cleared[data-cleared]').forEach(el => { el.hidden = !done.has(String(el.dataset.cleared)); });
+        if (battleFrom && battleFrom.focus) { try { battleFrom.focus({ preventScroll: true }); } catch (err) { /* niente */ } }
+    }
+    window.addEventListener('message', ev => {
+        if (ev.origin !== location.origin || !ev.data || ev.data.type !== 'bf-mission') return;
+        if (ev.data.action === 'close') closeBattle();
+    });
 
     /* ---------- scena (dialoghi) ---------- */
     const modal = document.getElementById('storySceneModal');
