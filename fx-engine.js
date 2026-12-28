@@ -110,7 +110,8 @@ const TICKS = 60;                         // fotogrammi al secondo del gioco
 const PARTICLE_SCALE = 2;                 // particelle: i file .plist sono in punti (schermo 320 x 480) = 2 pixel del gioco
 const FIELD_H = 465;                      // altezza del campo (pixel del gioco)
 const TAIL_MAX = 45;                      // fotogrammi al massimo di solo sfondo dopo l'ultimo effetto vero
-const SCREEN = /BgBlack|BlackB|Dim|Flash|Speed_?Line|WhiteOut|WhiteB|FadeOut|FadeIn|Shade/i;   // sfondi, lampi e raggi a tutto campo
+const SCREEN = /BgBlack|BlackB|Dim|Flash|CanonFront|HitzFront|StripeRush|BlastLine|Speed_?Line|WhiteOut|WhiteB|FadeOut|FadeIn|Shade/i;   // sfondi, lampi e raggi a tutto campo
+const LAMPS = /^effect_prt_(01[0-5]|020|1101|1103)$/;       // particella unica, quadrata e piena: un lampo a tutto campo
 const BACKS = /Bg|Back|Black|White|Line|Fade/i;       // questi solo se sono davvero grandi come il campo
 const KEYS = { atk: 'a', bb: 'b', sbb: 's', ubb: 'u' };
 const DEF = [0, 0, 100, 1, 2, 2, 0, 0, 0];
@@ -135,23 +136,25 @@ function load() {
 
 /* ---------- animazioni .sam ---------- */
 const samCache = new Map(), samReady = new Map();
-function loadSam(name) {
-    if (!samCache.has(name)) {
-        const base = DIR + 'sam/' + name + '/';
-        samCache.set(name, fetch(base + name + '.sam')
+// dir = cartella (di solito quella degli effetti)
+function loadSam(name, dir) {
+    const id = (dir || '') + name;
+    if (!samCache.has(id)) {
+        const base = (dir || DIR + 'sam/') + name + '/';
+        samCache.set(id, fetch(base + name + '.sam')
             .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
             .then(buffer => {
                 const anim = parseDungeonSam(buffer);
                 return Promise.all(anim.images.map(im => loadImg(base + im.name))).then(pics => {
                     anim.pics = pics;
                     anim.add = /add$/i.test(name);       // le cartelle "Add" sono luci: si sommano a quello che c'è sotto
-                    samReady.set(name, anim);
+                    samReady.set(id, anim);
                     return anim;
                 });
             })
             .catch(() => null));
     }
-    return samCache.get(name);
+    return samCache.get(id);
 }
 // immagine già decodificata (così il primo disegno non fa scatti)
 function loadImg(src) {
@@ -182,7 +185,7 @@ function samSize(anim) {
 }
 // effetto a tutto campo?
 function isWide(e) {
-    if (!e.sam) return false;
+    if (!e.sam) return LAMPS.test(e.n);
     if (SCREEN.test(e.n)) return true;
     if (!BACKS.test(e.n)) return false;
     const anim = samReady.get(e.n);

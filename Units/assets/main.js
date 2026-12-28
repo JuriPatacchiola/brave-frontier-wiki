@@ -3541,6 +3541,7 @@ function drawDbb(area) {
             </span>
             <button type="button" class="dbb-unit" data-open-unit="${partnerId}" title="${T('open', { n: partnerName })}">${frame(partner)}<span class="dbb-unit-name">${escapeHtml(partnerName)}</span></button>
             <strong class="dbb-name">${escapeHtml(row.n)}</strong>
+            <button type="button" class="dbb-watch" data-dbb-watch><span aria-hidden="true">▶</span> ${escapeHtml(getLocalizedText(ANIM_DBB_WATCH))}</button>
         </div>
         <div class="dbb-levels"><span class="dbb-label">${T('level')}</span><div class="dbb-lv-row">${levels}</div></div>
         <div class="dbb-live">${dbbLiveHtml(row, syn, u, partner)}</div>
@@ -3555,6 +3556,7 @@ function initDbbArea(area) {
     area.dataset.dbbReady = '1';
     area.addEventListener('click', (e) => {
         if (!dbbView) return;
+        if (e.target.closest('[data-dbb-watch]')) { openAnimViewer('large', 'dbb'); return; }
         const tab = e.target.closest('[data-dbb-tab]');
         if (tab) {
             dbbView.index = Number(tab.dataset.dbbTab) || 0;
@@ -3825,7 +3827,7 @@ function ensureAnimViewerUI() {
         viewer.className = 'anim-viewer';
         viewer.setAttribute('role', 'dialog');
         viewer.setAttribute('aria-modal', 'true');
-        viewer.innerHTML = '<div class="anim-viewer-bar"><div class="anim-viewer-sizes"></div><div class="anim-viewer-moves"></div>'
+        viewer.innerHTML = '<div class="anim-viewer-bar"><div class="anim-viewer-sizes"></div><div class="anim-viewer-moves"></div><div class="anim-viewer-mates" hidden></div>'
             + '<button type="button" class="anim-viewer-close">&times;</button></div>'
             + '<div class="anim-viewer-stage"></div>';
         document.body.appendChild(viewer);
@@ -3876,7 +3878,7 @@ function moveAnimBox(box, parent, before) {
     });
 }
 
-function openAnimViewer(size) {
+function openAnimViewer(size, kind) {
     if (!Object.prototype.hasOwnProperty.call(ANIM_VIEW_SIZES, size)) return;
     ensureAnimViewerUI();
     const viewer = document.getElementById('animViewer');
@@ -3892,11 +3894,18 @@ function openAnimViewer(size) {
         viewer.classList.add('is-open');
         document.body.classList.add('anim-viewer-open');
         startAnimMove();   // chi si muove va verso il nemico durante l'attacco
-        animFx.kind = 'atk';
+        animFx.kind = kind || 'atk';
+        animFx.mate = dbbView ? dbbView.index : 0;      // lo stesso compagno scelto nella scheda
     }
     animViewSize = size;
     updateAnimFxButtons();
-    loadAnimFx().then(preloadAnimFx);
+    if (kind && animMove) animMove.skip = true;         // chiesta una mossa precisa: parte subito
+    loadAnimFx().then(() => {
+        if (!animViewSize) return;
+        updateAnimFxButtons();
+        preloadAnimFx();
+        if (animFx.kind === 'dbb') preloadAnimDbb();
+    });
     markAnimSizeButtons();
     if (size === 'full') enterAnimFullscreen(viewer);
     else exitAnimFullscreen();
@@ -4420,17 +4429,17 @@ function animMoveMotion() {
 
 /* ---- GLI EFFETTI DELLA MOSSA (solo nella finestra "Guarda in grande") ----
    Quando l'unità attacca si vedono gli effetti del gioco, gli stessi della Squadra e delle missioni (motore ../fx-engine.js).
-   I bottoni Attack / BB / SBB / UBB scelgono la mossa. Gli effetti vanno dove arriva l'unità, davanti a lei (il nemico);
+   I bottoni Attack / BB / SBB / UBB / DBB scelgono la mossa. Gli effetti vanno dove arriva l'unità, davanti a lei (il nemico);
    cure e aumenti vanno su di lei. L'unità resta lì finché gli effetti non sono finiti, poi torna al suo posto. */
-const ANIM_FX_IMAGES = { atk: 'fx_atk', bb: 'fx_bbatk', sbb: 'fx_sbbatk', ubb: 'fx_ubbatk' };
+const ANIM_FX_IMAGES = { atk: 'fx_atk', bb: 'fx_bbatk', sbb: 'fx_sbbatk', ubb: 'fx_ubbatk', dbb: 'fx_dbbatk' };
 const ANIM_FX_NAMES = {
     atk: { it: 'Attacco normale', en: 'Normal attack', es: 'Ataque normal', fr: 'Attaque normale', 'zh-CN': '普通攻击', ja: '通常攻撃' },
-    bb: { en: 'Brave Burst (BB)' }, sbb: { en: 'Super Brave Burst (SBB)' }, ubb: { en: 'Ultimate Brave Burst (UBB)' }
+    bb: { en: 'Brave Burst (BB)' }, sbb: { en: 'Super Brave Burst (SBB)' }, ubb: { en: 'Ultimate Brave Burst (UBB)' }, dbb: { en: 'Dual Brave Burst (DBB)' }
 };
 const ANIM_FX_ENEMY_X = 0.25;    // dove sta il nemico colpito (0 = bordo sinistro)
 const ANIM_FX_REACH = 0.13;      // distanza tra l'unità arrivata e il nemico (come in battaglia)
 const ANIM_FX_ZOOM = 1.35;       // effetti al massimo così ingranditi (l'unità può esserlo di più)
-const animFx = { stage: null, kind: 'atk', run: null, load: null, unit: '' };
+const animFx = { stage: null, kind: 'atk', run: null, load: null, off: false, mate: 0 };      // mate = quale compagno per il DBB
 
 // il motore si scarica solo quando si apre la finestra
 function loadAnimFx() {
@@ -4442,8 +4451,9 @@ function loadAnimFx() {
             s.onload = s.onerror = () => resolve();
             document.head.appendChild(s);
         }).then(() => (window.BFFX ? window.BFFX.load() : null)).then(d => {
-            if (d) { ensureAnimFxStage(); preloadAnimFx(); }
-            return d;
+            if (d) ensureAnimFxStage();
+            else animFx.off = true;            // motore o dati mancanti: si vede l'animazione senza effetti
+            return loadDbbData().catch(() => null).then(() => d);       // per sapere chi ha il Dual Brave Burst
         });
     }
     return animFx.load;
@@ -4466,11 +4476,13 @@ function ensureAnimFxStage() {
 function animFxKinds(u) {
     if (!u) return [];
     const allowed = getEffectTypesForRarity(u.rarity);
-    return EFFECT_TYPES.filter(k => k === 'atk' || (allowed.includes(k) && hasSkillContent(u.skills && u.skills[k])));
+    const kinds = EFFECT_TYPES.filter(k => k === 'atk' || (allowed.includes(k) && hasSkillContent(u.skills && u.skills[k])));
+    return animDbb() ? kinds.concat('dbb') : kinds;
 }
 function animFxMove(kind) {
     const u = currentUnitOpen;
     if (!u || !window.BFFX || !window.BFFX.data) return null;
+    if ((kind || animFx.kind) === 'dbb') return animDbbMove();
     return window.BFFX.move(String(u.realId), kind || animFx.kind, String(u.element || '').replace(/^Element\s+/i, '').trim().toLowerCase());
 }
 // prima la mossa scelta, poi le altre un po' alla volta
@@ -4492,12 +4504,14 @@ function updateAnimFxButtons() {
         return `<button type="button" class="anim-move-btn${k === animFx.kind ? ' active' : ''}" data-anim-move="${k}" title="${name}" aria-label="${name}" aria-pressed="${k === animFx.kind}">`
             + `<img src="../img/Button For Change/${ANIM_FX_IMAGES[k]}.webp" alt="" draggable="false"></button>`;
     }).join('');
+    updateAnimMates();
 }
 function setAnimFxKind(kind) {
     animFx.kind = kind;
     updateAnimFxButtons();
     stopAnimFx();
     if (animFx.stage) animFx.stage.preload(animFxMove());
+    if (kind === 'dbb') preloadAnimDbb();
     // si vede subito: se c'è l'idle si passa al default, e si parte un attimo prima dell'attacco
     const idle = document.getElementById('container_idle');
     if (idle && idle.style.display !== 'none') showMotion('default');
@@ -4505,6 +4519,8 @@ function setAnimFxKind(kind) {
 }
 function stopAnimFx() {
     animFx.run = null;
+    stopAnimDbbScene();
+    hideAnimMate(true);
     if (animFx.stage) animFx.stage.stop();
 }
 // gli effetti partono insieme all'animazione d'attacco
@@ -4529,19 +4545,260 @@ function fireAnimFx(offset) {
 function animFxBusy(all) {
     const r = animFx.run;
     if (!r) return false;
+    if (animMate.busy) return true;                         // il compagno del DBB sta ancora attaccando
     if (!all && animFx.kind === 'atk') return r.hitFrames.length > 0 && r.left(Math.max(...r.hitFrames) + 8) > 0;
     return r.left(r.end) > 0 && !r.done();
 }
 
 document.addEventListener('click', e => {
     const btn = e.target.closest && e.target.closest('[data-anim-move]');
-    if (btn) setAnimFxKind(btn.dataset.animMove);
+    if (btn) { setAnimFxKind(btn.dataset.animMove); return; }
+    const mate = e.target.closest && e.target.closest('[data-anim-mate]');
+    if (mate) { animFx.mate = Number(mate.dataset.animMate) || 0; setAnimFxKind('dbb'); }
 });
+
+/* ---- DUAL BRAVE BURST nella finestra (solo per le unità che lo hanno) ----
+   Come nel gioco: scena con le due illustrazioni e il nome della sinergia, poi il compagno compare accanto
+   e le due unità attaccano insieme con gli effetti del loro DBB. Con più compagni si sceglie quale.
+   Dati: data/unit-dbb.json (vedi renderDbb), effetti in fx-timeline.json, immagini in img/DBB/ */
+const ANIM_DBB_DIR = '../img/DBB/';
+const ANIM_DBB_SAM = ANIM_DBB_DIR + 'sam/';
+const ANIM_DBB_MS = 2500;                                                   // quanto dura la scena
+const ANIM_DBB_PANEL = { w: 270, h: 731, x: [54, 323], y: 137, mid: 520 };   // i due pannelli (pixel del gioco)
+const ANIM_DBB_WATCH = {
+    it: 'Guarda il Dual Brave Burst', en: 'Watch the Dual Brave Burst', es: 'Ver el Dual Brave Burst', fr: 'Voir le Dual Brave Burst',
+    'zh-CN': '观看 Dual Brave Burst', ja: 'デュアルブレイブバーストを見る'
+};
+const animDbbScene = { on: false, id: 0, cv: null };
+const animMate = { id: '', el: null, box: null, busy: false, shown: false };
+const animDbbMoves = new Map();
+const animDbbImages = new Map();
+let animCutRects = null;
+
+// il DBB scelto: { row, mate: id del compagno }
+function animDbb() {
+    const v = dbbView;
+    if (!v || v.u !== currentUnitOpen || !v.list.length) return null;
+    const row = v.data.dbb[v.list[Math.min(animFx.mate, v.list.length - 1)]];
+    return { row, mate: dbbPartnerOf(row, v.u) };
+}
+function animDbbMove() {
+    const b = animDbb();
+    const key = b && b.row.u.slice().sort().join('_');
+    const d = key && window.BFFX.data.fx.d[key];
+    if (!d) return null;
+    if (!animDbbMoves.has(key)) animDbbMoves.set(key, window.BFFX.build(d.e, d.h));
+    return animDbbMoves.get(key);
+}
+// i compagni tra cui scegliere (si vedono solo con DBB acceso)
+function updateAnimMates() {
+    const row = document.querySelector('#animViewer .anim-viewer-mates');
+    if (!row) return;
+    const b = animFx.kind === 'dbb' ? animDbb() : null;
+    row.hidden = !b;
+    row.innerHTML = !b ? '' : dbbView.list.map((n, i) => {
+        const p = findUnitByRealId(dbbPartnerOf(dbbView.data.dbb[n], dbbView.u));
+        const name = escapeHtml(p ? getActiveUnitName(p) : '');
+        const on = dbbView.data.dbb[n] === b.row;
+        return `<button type="button" class="anim-mate-btn${on ? ' active' : ''}" data-anim-mate="${i}" title="${name}" aria-label="${name}" aria-pressed="${on}"><img src="${dbbUnitImage(p)}" alt="" draggable="false"></button>`;
+    }).join('') + `<span class="anim-mate-name">${escapeHtml(b.row.n)}</span>`;
+}
+
+function animDbbImage(src) {
+    if (!animDbbImages.has(src)) {
+        const img = new Image();
+        img.done = new Promise(resolve => { img.onload = img.onerror = () => resolve(); });
+        img.src = src;
+        animDbbImages.set(src, img);
+    }
+    return animDbbImages.get(src);
+}
+// le due unità della scena: illustrazione, sfondo dell'elemento e inquadratura
+function animDbbCast() {
+    const b = animDbb();
+    if (!b) return [];
+    return [currentUnitOpen, findUnitByRealId(b.mate)].filter(Boolean).map(u => ({ id: String(u.realId), el: unitElementKey(u) }));
+}
+async function preloadAnimDbb() {
+    const b = animDbb();
+    if (!b || !window.BFFX) return;
+    if (!animCutRects) animCutRects = fetch('../data/unit-cutin.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})).then(d => { animCutRects.data = d; return d; });
+    loadAnimMate(b.mate);
+    const jobs = [animCutRects, window.BFFX.loadSam('dbbExecutionLine', ANIM_DBB_SAM), window.BFFX.loadSam(`DBB_EffectText_${b.row.s}`, ANIM_DBB_SAM)];
+    for (const c of animDbbCast()) {
+        const [src] = await getValidFullArts(c.id);
+        jobs.push(animDbbImage(src).done, animDbbImage(`${ANIM_DBB_DIR}dbbExecutionBG${Math.max(0, D.ELEMENTS.indexOf(c.el)) + 1}.png`).done);
+    }
+    await Promise.all(jobs);
+}
+const animDbbReady = () => !!(animDbb() && window.BFFX && window.BFFX.data);
+
+function animSamAt(ctx, anim, f) {
+    (anim.frames[Math.max(0, Math.min(anim.frames.length - 1, f))] || []).forEach(o => {
+        const pic = anim.pics[o[1]], i = anim.images[o[1]];
+        if (!pic || o[8] <= 0.004) return;
+        ctx.save();
+        ctx.globalAlpha *= Math.min(1, o[8]);
+        ctx.scale(1 / 20, 1 / 20);               // nei file .sam le misure sono in ventesimi di pixel
+        ctx.transform(o[2], o[3], o[4], o[5], o[6], o[7]);
+        ctx.transform(i.a, i.b, i.c, i.d, i.tx, i.ty);
+        ctx.drawImage(pic, 0, 0);
+        ctx.restore();
+    });
+}
+function stopAnimDbbScene() {
+    animDbbScene.on = false;
+    animDbbScene.id += 1;
+    if (animDbbScene.cv) animDbbScene.cv.hidden = true;
+}
+// la scena: copre tutta la finestra (sotto ai bottoni)
+async function playAnimDbbScene() {
+    stopAnimDbbScene();
+    const id = animDbbScene.id, b = animDbb(), viewer = document.getElementById('animViewer');
+    animDbbScene.on = true;
+    const cast = animDbbCast();
+    await Promise.race([preloadAnimDbb(), new Promise(r => setTimeout(r, 2500))]);
+    if (animDbbScene.id !== id) return;
+    const arts = await Promise.all(cast.map(c => getValidFullArts(c.id).then(l => animDbbImage(l[0]))));
+    if (animDbbScene.id !== id) return;
+    const bgs = cast.map(c => animDbbImage(`${ANIM_DBB_DIR}dbbExecutionBG${Math.max(0, D.ELEMENTS.indexOf(c.el)) + 1}.png`));
+    const rects = (animCutRects && animCutRects.data) || {};
+    const line = window.BFFX.samReady.get(ANIM_DBB_SAM + 'dbbExecutionLine'), text = window.BFFX.samReady.get(`${ANIM_DBB_SAM}DBB_EffectText_${b.row.s}`);
+    let cv = animDbbScene.cv;
+    if (!cv) {
+        cv = animDbbScene.cv = document.createElement('canvas');
+        cv.className = 'anim-dbb-scene';
+        cv.setAttribute('aria-hidden', 'true');
+        viewer.appendChild(cv);
+    }
+    cv.hidden = false;
+    const ctx = cv.getContext('2d');
+    const P = ANIM_DBB_PANEL, cl = q => Math.max(0, Math.min(1, q)), t0 = performance.now();
+    const draw = () => {
+        if (animDbbScene.id !== id) return;
+        const ms = performance.now() - t0;
+        if (ms >= ANIM_DBB_MS) { stopAnimDbbScene(); return; }
+        requestAnimationFrame(draw);
+        const VW = cv.clientWidth, VH = cv.clientHeight;
+        const dpr = Math.min(2, window.devicePixelRatio || 1, Math.max(1, 1300 / Math.max(1, VW)));
+        const w = Math.round(VW * dpr), h = Math.round(VH * dpr);
+        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+        // in piedi: larga come lo schermo (come nel gioco); in orizzontale: alta come lo schermo
+        const k = Math.min(w / 640, h / 830), W = w / k, H = h / k, x0 = (W - 640) / 2, y0 = H / 2 - P.mid;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = 1;
+        ctx.clearRect(0, 0, w, h);
+        ctx.setTransform(k, 0, 0, k, 0, 0);
+        const veil = Math.min(cl(ms / 120), cl((ANIM_DBB_MS - ms) / 220));
+        ctx.fillStyle = `rgba(4, 6, 10, ${(0.85 * veil).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+        // righe di luce che scorrono: lo stesso file del gioco, allargato a tutto lo schermo
+        if (line) {
+            const n = line.frames.length, f0 = ms / 1000 * line.fps, left = (ANIM_DBB_MS - ms) / 1000 * line.fps;
+            const f = left < 10 ? n - left : f0 < 26 ? f0 : 8 + (f0 - 8) % 18;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.scale(W / 640, Math.max(1, H / 1136));
+            animSamAt(ctx, line, Math.floor(f));
+            ctx.restore();
+        }
+        // un pannello scende dall'alto, l'altro sale dal basso; poi escono dalla parte opposta
+        const inn = 1 - Math.pow(1 - cl((ms - 90) / 330), 3), leave = Math.pow(cl((ms - (ANIM_DBB_MS - 430)) / 300), 2);
+        const drift = inn >= 1 ? (ms - 420) * 0.006 : 0;
+        cast.forEach((c, n) => {
+            const s = n ? -1 : 1, x = x0 + P.x[n], y = y0 + P.y + s * (-1136 * (1 - inn) + 1136 * leave + drift);
+            const im = arts[n], bg = bgs[n], r = rects[c.id];
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(x, y, P.w, P.h);
+            ctx.clip();
+            if (bg.naturalWidth) ctx.drawImage(bg, x, y, P.w, P.h);
+            if (im && im.naturalWidth) {
+                if (r && Math.abs((r[2] / r[3]) / (im.naturalWidth / im.naturalHeight) - 1) <= 0.06) {
+                    // inquadratura del gioco: il viso (495, 160) va a (135, 292) del pannello
+                    ctx.drawImage(im, x + 135 - (495 - r[0]) * 0.96, y + 292 - (160 - r[1]) * 0.96, r[2] * 0.96, r[3] * 0.96);
+                } else {
+                    const z = P.h * 1.02 / im.naturalHeight;
+                    ctx.drawImage(im, x + (P.w - im.naturalWidth * z) / 2, y, im.naturalWidth * z, im.naturalHeight * z);
+                }
+            }
+            ctx.restore();
+        });
+        if (text) {
+            const f = (ms - 330) / 1000 * text.fps;
+            if (f >= 0 && f < text.frames.length) { ctx.save(); ctx.translate(x0, y0); animSamAt(ctx, text, Math.floor(f)); ctx.restore(); }
+        }
+    };
+    requestAnimationFrame(draw);
+}
+
+/* il compagno: lo sprite del gioco, un po' più indietro dell'unità */
+function loadAnimMate(id) {
+    if (animMate.id === id) return;
+    hideAnimMate(true);
+    if (animMate.el) { animMate.el.stop(); animMate.box.remove(); }
+    animMate.id = id;
+    animMate.el = animMate.box = null;
+    GameSprite.load(id).then(sp => {
+        const home = document.querySelector('.unit_box_top');
+        if (!sp || !home || animMate.id !== id) return;
+        const box = document.createElement('div');
+        box.className = 'anim-mate';
+        const el = GameSprite.createPlayer(sp, 'atk', { loop: false });
+        el.classList.add('sprite-media');
+        box.appendChild(el);
+        home.insertBefore(box, home.querySelector('.unit_gif'));       // dietro all'unità
+        el.addEventListener('ended', () => { animMate.busy = false; if (animMate.shown) el.showOver('idle'); });
+        animMate.el = el;
+        animMate.box = box;
+    });
+}
+function placeAnimMate(offset) {
+    const p = animViewPlace, el = animMate.el;
+    if (!p || !el) return;
+    const m = GameSprite.measure(el.sprite), H = p.w * DUNGEON_STAGE_H / DUNGEON_STAGE_W;
+    const x = p.home - offset - p.w * 0.045, y = p.ground - H * 0.13;
+    // tutto dentro alla finestra
+    const s = Math.min(p.scale, x / m.ext.left, (p.w - x) / m.ext.right, y / m.ext.up);
+    el.style.width = `${(m.w * s).toFixed(1)}px`;
+    el.style.height = `${(m.h * s).toFixed(1)}px`;
+    el.style.left = `${(x - m.ext.left * s).toFixed(1)}px`;
+    el.style.top = `${(y - m.ext.up * s).toFixed(1)}px`;
+}
+function showAnimMate(offset) {
+    if (!animMate.el) return;
+    placeAnimMate(offset);
+    if (animMate.shown) return;
+    animMate.shown = true;
+    animMate.el.pause();
+    animMate.el.showOver('idle');
+    animMate.box.classList.add('is-on');
+}
+function attackAnimMate() {
+    const el = animMate.el;
+    if (!el || !animMate.shown) return;
+    el.showOver(null);
+    el.currentTime = 0;
+    animMate.busy = true;
+    el.play();
+}
+function hideAnimMate(now) {
+    animMate.busy = false;
+    animMate.shown = false;
+    if (!animMate.el) return;
+    animMate.box.classList.toggle('is-now', !!now);
+    animMate.box.classList.remove('is-on');
+    animMate.el.pause();
+    const el = animMate.el;
+    setTimeout(() => { if (!animMate.shown) el.showOver(null); }, now ? 0 : 200);
+}
+
 
 function stepAnimMove(run, now) {
     const shown = animViewSize ? animMoveMotion() : null;
     const type = unitMoveType(currentUnitOpen);
-    let d = type === 3 ? 0 : animMoveDistance();
+    const dual = animFx.kind === 'dbb';     // Dual Brave Burst: va avanti anche chi di solito attacca da fermo (come nel gioco)
+    let d = type === 3 && !dual ? 0 : animMoveDistance();
     if (d < 2) d = 0;                       // chi attacca da fermo resta al suo posto
     // il "default" è idle + attacco: l'attacco comincia quando mancano i secondi dell'atk
     const atkDur = animViewFit && animViewFit.ext && animViewFit.ext.atkDur;
@@ -4554,7 +4811,7 @@ function stepAnimMove(run, now) {
             // sprite: si sa esattamente dove cominciano lo scatto (move) e l'attacco
             atkStart = shown.v.sprite.atkStart;
             idleEnd = shown.v.sprite.moveStart;
-            if (d && type === 1) moveStart = shown.v.sprite.moveStart;
+            if (d && type !== 2) moveStart = shown.v.sprite.moveStart;
         } else if (atkDur && shown.v.duration > atkDur + 0.2) atkStart = shown.v.duration - atkDur;
     }
     if (moveStart === null) moveStart = atkStart;
@@ -4587,6 +4844,7 @@ function stepAnimMove(run, now) {
             run.lastT = 0;
             play();
             fireAnimFx(d);
+            if (dual) { showAnimMate(d); attackAnimMate(); }
             next('hit');
         } else if (run.phase === 'hit') {
             if (!ended()) run.lastT = v.currentTime;
@@ -4606,10 +4864,22 @@ function stepAnimMove(run, now) {
             run.offset = 0;
             if (run.skip) { run.skip = false; v.currentTime = Math.max(0, moveStart - 0.35); }
             if (v.paused) play();
+            if (dual && !animFx.off && !animDbbReady()) {
+                // il DBB si sta ancora caricando: l'unità aspetta nella sua posa
+                if (v.currentTime >= idleEnd - 0.05) v.currentTime = 0;
+                break;
+            }
             if (v.currentTime >= moveStart - 0.03) {
-                if (d) { pause(moveStart); next('go'); }
+                if (dual && animDbbReady()) { pause(moveStart); playAnimDbbScene(); next('scene'); }
+                else if (d) { pause(moveStart); next('go'); }
                 else { run.lastT = v.currentTime; fireAnimFx(0); next('hit'); }
             }
+            break;
+        case 'scene':
+            // Dual Brave Burst: le due illustrazioni con la sinergia, poi arriva il compagno
+            if (animDbbScene.on) break;
+            showAnimMate(d);
+            next('go');
             break;
         case 'go': {
             const p = Math.min(1, el / ANIM_MOVE_GO);
@@ -4622,6 +4892,7 @@ function stepAnimMove(run, now) {
                 run.lastT = v.currentTime;
                 play();
                 fireAnimFx(d);
+                if (dual) { showAnimMate(d); attackAnimMate(); }
                 next('hit');
             }
             break;
@@ -4631,14 +4902,15 @@ function stepAnimMove(run, now) {
             run.offset = d;
             if (!ended()) run.lastT = v.currentTime;
             else if (animFxBusy()) { v.currentTime = 0; play(); next('hold'); }
-            else if (d) { pause(0); next('back'); }
-            else next('idle');
+            else if (d) { hideAnimMate(); pause(0); next('back'); }
+            else { hideAnimMate(); next('idle'); }
             break;
         case 'hold':
             // gli effetti non sono finiti: l'unità aspetta lì, ferma nella sua posa (idle)
             run.offset = d;
             if (v.currentTime >= idleEnd - 0.05) v.currentTime = 0;
             if (!animFxBusy()) {
+                hideAnimMate();
                 if (d) { pause(0); next('back'); }
                 else next('idle');
             }
@@ -4658,7 +4930,7 @@ function stepAnimMove(run, now) {
     c.style.transform = run.offset ? `translateX(${(-run.offset).toFixed(1)}px)` : '';
     c.style.opacity = opacity < 1 ? opacity.toFixed(2) : '';
     // mentre corre (andata e ritorno) lo sprite mostra la sua animazione "move" al posto della posa ferma
-    setMoveOver(run, v, type === 1 && (run.phase === 'go' || run.phase === 'back') ? 'move' : '');
+    setMoveOver(run, v, type !== 2 && (run.phase === 'go' || run.phase === 'back') ? 'move' : '');
 }
 
 /* ==========================================================================
