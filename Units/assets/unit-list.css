@@ -4412,3 +4412,101 @@ button.dbb-unit:focus-visible,
         font-size: 0.8rem;
     }
 }
+
+/* ==========================================================================
+   LA CROCE DELLA SCHEDA NON COPRE MAI NIENTE
+   PC: il nome dell'unità resta fermo in alto (con la croce accanto) e il resto della colonna gli scorre sotto.
+   Telefono in orizzontale: animazione ferma a sinistra (la croce sta lì sopra), a destra scorre tutto il resto.
+   ========================================================================== */
+@media (min-width: 1025px) {
+    .unit_main_view {
+        height: 430px;
+    }
+
+    .unit_stats_side {
+        padding: 0 25px 10px;
+        scroll-padding-top: 66px;
+    }
+
+    #modalName {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        margin: 0 -25px;
+        padding: 16px 64px 6px 25px;
+        background: #0a0a0a;
+    }
+
+    .unit_stats_side .anim-size-picker {
+        gap: 5px 8px;
+        margin-top: 8px;
+        padding: 6px 12px 8px;
+    }
+}
+
+/* tablet: titolo e bottoni sulla stessa riga, così resta più spazio per i testi */
+@media (min-width: 601px) and (max-width: 1024px) {
+    .unit_stats_side .anim-size-picker {
+        flex-wrap: nowrap;
+        padding: 6px 12px;
+    }
+
+    .unit_stats_side .anim-size-title {
+        flex: 0 1 auto;
+        margin-right: 8px;
+    }
+}
+
+@media (max-width: 1024px) and (max-height: 560px) and (orientation: landscape) {
+    .modal-full-content {
+        display: grid;
+        grid-template-columns: 42% minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        align-content: start;
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        margin: 0;
+        border: none;
+        border-radius: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .unit_main_view {
+        display: contents;
+    }
+
+    .unit_main_view > .unit_box_top,
+    .unit_main_view > .unit_box_top-home {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        height: 100dvh;
+        border-right: 1px solid #d4af37;
+    }
+
+    .unit_stats_side {
+        grid-column: 2;
+        grid-row: 1;
+        border-top: none;
+        overflow: visible;
+    }
+
+    .unit_details_scroll_area {
+        grid-column: 2;
+        grid-row: 2;
+        height: auto;
+        overflow: visible !important;
+    }
+
+    .close-modal {
+        position: fixed;
+        top: 4px;
+        right: auto;
+        left: calc(42% - 46px);
+    }
+}
