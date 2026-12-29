@@ -373,3 +373,175 @@ body {
         transform: none;
     }
 }
+
+/* ==========================================================================
+   5. FASCIA FISSA IN ALTO (Sfere, Evocatore): stessa grafica dei filtri della lista unità
+   (Units/assets/unit-list.css). Resta ferma sotto l'header: scorre solo quello che sta sotto (.fix-list).
+   ========================================================================== */
+.fix-page { background: #121212; }
+
+/* titolo per chi usa un lettore di schermo: la voce accesa nel menu dice già dove siamo */
+.fix-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.fix-band {
+    flex-shrink: 0;
+    background: #1a1a1a;
+    border-bottom: 1px solid #d4af37;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+    text-align: center;
+    position: relative;
+    z-index: 1000;
+}
+
+.fix-in {
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+}
+
+.fix-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+}
+
+.fix-input,
+.fix-select {
+    height: 48px;
+    padding: 0 14px;
+    background-color: #222;
+    color: white;
+    border: 1px solid #444;
+    border-radius: 8px;
+    outline: none;
+    font-size: 1rem;
+    color-scheme: dark;
+    transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.fix-input { flex: 0 1 380px; width: 380px; min-width: 0; }
+
+.fix-select {
+    flex: 0 1 auto;
+    min-width: 0;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    padding-right: 36px;
+    background-image: url('data:image/svg+xml;utf8,<svg fill="%23ffffff" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M7 10l5 5 5-5z"/></svg>');
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 20px;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.fix-input:focus,
+.fix-select:focus {
+    border-color: #d4af37;
+    box-shadow: 0 0 10px rgba(212, 175, 55, 0.3);
+}
+
+.fix-btns {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.fix-btn {
+    --elem-glow: rgba(212, 175, 55, 0.55);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: #333;
+    color: white;
+    border: 1px solid #444;
+    padding: 10px 20px;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    font-family: inherit;
+    font-size: 0.8rem;
+    line-height: 1.15;
+    text-transform: uppercase;
+    font-weight: bold;
+    letter-spacing: 1px;
+    white-space: nowrap;
+}
+
+.fix-btn[data-elem="fire"] { --elem-glow: rgba(255, 80, 50, 0.65); }
+.fix-btn[data-elem="water"] { --elem-glow: rgba(60, 160, 255, 0.65); }
+.fix-btn[data-elem="earth"] { --elem-glow: rgba(80, 210, 90, 0.65); }
+.fix-btn[data-elem="thunder"] { --elem-glow: rgba(255, 215, 0, 0.65); }
+.fix-btn[data-elem="light"] { --elem-glow: rgba(255, 250, 220, 0.6); }
+.fix-btn[data-elem="dark"] { --elem-glow: rgba(170, 80, 255, 0.65); }
+
+.fix-btn:hover,
+.fix-btn:focus-visible {
+    background: #444;
+    border-color: #d4af37;
+    box-shadow: 0 0 10px var(--elem-glow), 0 0 26px var(--elem-glow);
+    outline: none;
+}
+
+.fix-btn.active {
+    background: #d4af37;
+    color: black;
+    border-color: #fff;
+    box-shadow: 0 0 10px var(--elem-glow), 0 0 26px var(--elem-glow);
+}
+
+/* la parte che scorre */
+.fix-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    background: #121212;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    .fix-list {
+        scrollbar-width: thin;
+        scrollbar-color: #c49f33 #26251d;
+    }
+}
+
+@media (max-width: 600px) {
+    .fix-in { padding: 12px 10px; gap: 10px; }
+    .fix-row { gap: 8px; }
+    .fix-input, .fix-select { height: 42px; padding-left: 12px; font-size: 16px; }
+    .fix-select { font-size: 0.85rem; padding-right: 30px; background-position: right 6px center; }
+    .fix-btns { gap: 6px; }
+    .fix-btn { padding: 6px 10px; min-height: 30px; font-size: 0.72rem; }
+}
+
+/* telefono girato: la fascia diventa più bassa, per lasciare spazio all'elenco */
+@media (max-height: 500px) and (min-width: 561px) {
+    .fix-in { padding: 8px 12px; gap: 8px; }
+    .fix-row { gap: 8px; }
+    .fix-input, .fix-select { height: 36px; font-size: 0.9rem; }
+    .fix-btn { padding: 6px 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fix-input, .fix-select, .fix-btn { transition: none; }
+}

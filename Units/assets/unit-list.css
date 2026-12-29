@@ -3546,8 +3546,8 @@ button.op-mat:hover {
    l'animazione e lo sfondo del dungeon INTERO e nitido: la finestra ha la
    stessa forma dello sfondo (640x440), così lo sfondo la riempie tutta senza
    tagli, senza zoom e senza essere allungato.
-   L'animazione dell'unità sta sempre tutta dentro la finestra: main.js misura
-   fin dove arrivano gli attacchi e mette l'unità nel punto e alla grandezza giusti.
+   Ogni unità ha una grandezza sola per tutta l'animazione: main.js misura fin dove arrivano gli
+   attacchi e sceglie il punto e la grandezza giusti (le unità non diventano mai troppo piccole).
    main.js sposta il riquadro dell'animazione (con tutti i suoi bottoni) nella
    finestra e lo rimette al suo posto quando la chiudi.
    Le grandezze si cambiano in main.js (ANIM_VIEW_SIZES).
@@ -3737,11 +3737,12 @@ button.op-mat:hover {
 }
 
 /* l'animazione dell'unità occupa esattamente la finestra.
-   main.js calcola --viewer-scale (grandezza dei personaggi) e --viewer-anim-x
-   (spostamento a destra o a sinistra) perché l'animazione stia tutta dentro */
+   main.js calcola --viewer-scale (grandezza dei personaggi), --viewer-anim-x (dove sta l'unità)
+   e --viewer-ground (il pavimento); durante l'attacco la sposta verso il nemico */
 .unit_box_top.is-viewer .unit_gif {
     --pixel-scale: var(--viewer-scale, 0.85);
     --anim-x: var(--viewer-anim-x, 0px);
+    --ground-y: var(--viewer-ground, 67%);
     position: absolute;
     top: 0;
     left: 0;
@@ -3749,6 +3750,11 @@ button.op-mat:hover {
     height: 100%;
     pointer-events: none;
     transition: opacity 0.25s ease;
+}
+
+/* l'unità si sposta durante l'attacco: taglia solo il bordo della finestra */
+.unit_box_top.is-viewer .anim-container {
+    overflow: visible;
 }
 
 /* gli effetti della mossa (fx-engine.js): dietro e davanti all'unità */
@@ -4641,4 +4647,237 @@ button.dbb-unit:focus-visible,
         right: auto;
         left: calc(42% - 46px);
     }
+}
+
+/* ==========================================================================
+   L'EVOCATORE NELLA SEZIONE UNITÀ (summoner-unit.js)
+   Nell'elenco: icona dell'arma sull'angolo del riquadro. Nella scheda: al posto dei tipi
+   (Lord, Anima...) si sceglie maschio o femmina, la pettinatura e l'elemento.
+   ========================================================================== */
+#unitModal [hidden] {
+    display: none !important;
+}
+
+.card-icon,
+.su-thumb {
+    position: relative;
+}
+
+.su-thumb {
+    width: 100%;
+    max-width: 58px;
+}
+
+.su-badge {
+    position: absolute;
+    left: calc(50% + 14px);
+    bottom: -8px;
+    width: 38px;
+    height: 38px;
+    border-radius: 7px;
+    background: #111;
+    box-shadow: 0 0 0 1px #d4af37, 0 2px 6px rgba(0, 0, 0, 0.7);
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.card-icon .su-badge img,
+.su-badge img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.su-thumb .su-badge {
+    left: auto;
+    right: -4px;
+    bottom: 2px;
+    width: 25px;
+    height: 25px;
+    border-radius: 5px;
+}
+
+/* grado dell'arma: bronzo, argento, oro, arcobaleno */
+.su-tier {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    line-height: 1.35;
+    color: #17130a;
+    background: #c98a5a;
+}
+
+#modalRarity .su-tier {
+    margin-top: 3px;
+}
+
+.su-tier.r2 { background: #c3ccd6; }
+.su-tier.r3 { background: #e6bf45; }
+.su-tier.r4 { background: linear-gradient(90deg, #f29a9a, #f2dc8c, #9be0a4, #93c6f5, #d0a4ee); }
+
+#unitModal.is-su .type-mini-selector {
+    display: none;
+}
+
+/* due righe: "Evocatore" piccolo, sotto l'arma (su telefono il nome sta su una riga sola) */
+@media (min-width: 601px) {
+    #unitModal.is-su #modalName {
+        font-size: 1.55em;
+    }
+
+    #unitModal.is-su #modalName::first-line {
+        font-size: 0.72em;
+        color: #cfcabb;
+    }
+}
+
+.su-pick {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 10px 0 12px;
+}
+
+.su-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.su-sex {
+    flex: 1 1 auto;
+    display: flex;
+    gap: 6px;
+}
+
+.su-hair {
+    flex: none;
+    display: flex;
+    gap: 6px;
+}
+
+.su-pick .btn-type {
+    height: 32px;
+    font-size: 0.7rem;
+    font-family: inherit;
+    white-space: nowrap;
+    padding: 0 4px;
+    min-width: 0;
+}
+
+.su-pick .btn-type i {
+    margin-right: 5px;
+    font-style: normal;
+    font-size: 1.05rem;
+    line-height: 1;
+}
+
+.su-pick .btn-type.su-h {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    overflow: hidden;
+    border-width: 2px;
+}
+
+.su-pick .btn-type.su-h img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.su-pick .btn-type.is-on {
+    background: #fff;
+    border-color: #fff;
+    color: #000;
+}
+
+.su-pick .btn-type.su-h.is-on {
+    border-color: #ffd700;
+    box-shadow: 0 0 8px rgba(255, 215, 0, 0.6);
+}
+
+.su-els {
+    gap: 4px;
+}
+
+.su-els .btn-type {
+    flex: 1 1 0;
+    width: auto;
+}
+
+.btn-type.su-m,
+.btn-type.su-f { border-color: #666; color: #ddd; }
+.btn-type.su-fire { border-color: #ff6a4a; color: #ff7f63; }
+.btn-type.su-water { border-color: #4aa8ff; color: #6bb8ff; }
+.btn-type.su-earth { border-color: #55c95f; color: #6ad374; }
+.btn-type.su-thunder { border-color: #f1c40f; color: #f1c40f; }
+.btn-type.su-light { border-color: #e9e2bf; color: #f2ecd0; }
+.btn-type.su-dark { border-color: #b072ec; color: #c490f5; }
+
+.su-pick .btn-type:hover,
+.su-pick .btn-type:focus-visible {
+    border-color: #d4af37;
+    outline: none;
+}
+
+.info_section h3.su-h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.su-h3 img {
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+}
+
+#suIntro p {
+    margin: 0 0 10px;
+    line-height: 1.5;
+}
+
+#suIntro .su-note {
+    color: #aaa;
+    font-size: 0.86rem;
+}
+
+.su-link {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 9px 16px;
+    background: #1a1a1a;
+    border: 1px solid #d4af37;
+    border-radius: 4px;
+    color: #d4af37;
+    font-size: 0.86rem;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.su-link:hover,
+.su-link:focus-visible {
+    background: #d4af37;
+    color: #000;
+    outline: none;
+}
+
+#suMore .skill_block small {
+    line-height: 1.5;
+}
+
+#suMore .skill_block:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+@media (max-width: 600px) {
+    .su-pick { margin: 6px 0 8px; }
+    .su-pick .btn-type { font-size: 0.66rem; letter-spacing: -0.2px; }
 }

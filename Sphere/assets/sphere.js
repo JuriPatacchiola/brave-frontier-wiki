@@ -82,22 +82,26 @@
     }
     const active = () => F.q || F.type || F.rarity || F.version || F.origin;
 
+    // prime voci dei menu: dicono da sole di che filtro si tratta (come "Tutte le rarità" nella lista unità)
+    const ANY = {
+        rarity: ['Tutte le rarità', 'All rarities', 'Todas las rarezas', 'Toutes les raretés', '所有稀有度', 'すべてのレア度'],
+        version: ['Tutte le versioni', 'All versions', 'Todas las versiones', 'Toutes les versions', '所有版本', 'すべてのバージョン'],
+        origin: ['Ogni provenienza', 'Any source', 'Cualquier origen', 'Toute provenance', '所有获取方式', 'すべての入手方法'],
+        name: ['Ordina per nome', 'Sort by name', 'Ordenar por nombre', 'Trier par nom', '按名称排序', '名前順'],
+        byRarity: ['Ordina per rarità', 'Sort by rarity', 'Ordenar por rareza', 'Trier par rareté', '按稀有度排序', 'レア度順']
+    };
     function drawTools() {
         const types = [...new Set(ids.map(id => db[id].t))].sort((a, b) => a - b);
         const opt = (v, t, sel) => `<option value="${v}"${String(sel) === String(v) ? ' selected' : ''}>${esc(t)}</option>`;
-        const sel = (k, label, opts) => `<label class="sph-sel"><span>${esc(label)}</span><select data-f="${k}">${opts}</select></label>`;
+        const sel = (k, label, opts) => `<select class="fix-select" data-f="${k}" aria-label="${esc(label)}">${opts}</select>`;
         $('sphTools').innerHTML =
-            `<p class="sph-intro">${esc(ui('intro'))}</p>` +
-            `<div class="sph-search"><input type="search" id="sphQ" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="${esc(ui('search'))}" aria-label="${esc(ui('search'))}" value="${esc(F.q)}"></div>` +
-            `<div class="sph-types" role="group" aria-label="${esc(ui('type'))}"><button type="button" class="sph-type${F.type ? '' : ' is-on'}" data-type="0" aria-pressed="${!F.type}">${esc(ui('all'))}</button>` +
-            types.map(t => `<button type="button" class="sph-type${F.type === t ? ' is-on' : ''}" data-type="${t}" aria-pressed="${F.type === t}">${typeIcon(t)}${esc(typeName(t))}</button>`).join('') + '</div>' +
-            '<div class="sph-sels">' +
-            sel('rarity', ui('rarity'), opt(0, ui('all'), F.rarity) + [1, 2, 3, 4, 5, 6, 7, 8].filter(r => ids.some(id => db[id].r === r)).map(r => opt(r, '★'.repeat(r), F.rarity)).join('')) +
-            sel('version', ui('version'), opt('', ui('all'), F.version) + opt('g', ui('vGlobal'), F.version) + opt('e', ui('vEurope'), F.version) + opt('go', ui('vOnlyGl'), F.version) + opt('eo', ui('vOnlyEu'), F.version)) +
-            sel('origin', ui('origin'), opt('', ui('all'), F.origin) + opt('c', ui('oCraft'), F.origin) + opt('n', ui('oOther'), F.origin) + opt('u', ui('oUnit'), F.origin)) +
-            sel('sort', ui('sort'), opt('game', ui('sGame'), F.sort) + opt('name', ui('sName'), F.sort) + opt('rarity', ui('sRarity'), F.sort)) +
-            '</div>' +
-            '<div class="sph-count"><span id="sphCount" role="status"></span><button type="button" class="sph-reset" id="sphReset" hidden></button></div>';
+            `<div class="fix-row sph-row"><input type="search" class="fix-input" id="sphQ" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="${esc(ui('search'))}" aria-label="${esc(ui('search'))}" value="${esc(F.q)}">` +
+            sel('rarity', ui('rarity'), opt(0, pick(ANY.rarity), F.rarity) + [1, 2, 3, 4, 5, 6, 7, 8].filter(r => ids.some(id => db[id].r === r)).map(r => opt(r, r + '★', F.rarity)).join('')) +
+            sel('version', ui('version'), opt('', pick(ANY.version), F.version) + opt('g', ui('vGlobal'), F.version) + opt('e', ui('vEurope'), F.version) + opt('go', ui('vOnlyGl'), F.version) + opt('eo', ui('vOnlyEu'), F.version)) +
+            sel('origin', ui('origin'), opt('', pick(ANY.origin), F.origin) + opt('c', ui('oCraft'), F.origin) + opt('n', ui('oOther'), F.origin) + opt('u', ui('oUnit'), F.origin)) +
+            sel('sort', ui('sort'), opt('game', ui('sGame'), F.sort) + opt('name', pick(ANY.name), F.sort) + opt('rarity', pick(ANY.byRarity), F.sort)) + '</div>' +
+            `<div class="fix-btns sph-types" role="group" aria-label="${esc(ui('type'))}"><button type="button" class="fix-btn sph-type${F.type ? '' : ' active'}" data-type="0" aria-pressed="${!F.type}">${esc(ui('all'))}</button>` +
+            types.map(t => `<button type="button" class="fix-btn sph-type${F.type === t ? ' active' : ''}" data-type="${t}" aria-pressed="${F.type === t}">${typeIcon(t)}${esc(typeName(t))}</button>`).join('') + '</div>';
         $('sphReset').textContent = ui('reset');
     }
 
@@ -110,7 +114,7 @@
     }
     function drawList(fresh) {
         const grid = $('sphGrid');
-        if (fresh) { grid.innerHTML = ''; drawn = 0; }
+        if (fresh) { grid.innerHTML = ''; drawn = 0; $('sphMain').scrollTop = 0; }
         const part = shown.slice(drawn, drawn + STEP);
         grid.insertAdjacentHTML('beforeend', part.map(card).join(''));
         drawn += part.length;
@@ -342,7 +346,7 @@
         const type = t.closest('[data-type]');
         if (type) {
             F.type = +type.dataset.type;
-            document.querySelectorAll('.sph-type').forEach(b => { const on = +b.dataset.type === F.type; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
+            document.querySelectorAll('.sph-type').forEach(b => { const on = +b.dataset.type === F.type; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
             apply();
             return;
         }

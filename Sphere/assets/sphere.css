@@ -1,127 +1,35 @@
 /* ==========================================================================
    SFERE: elenco e schede. Header, menu e barra di scorrimento sono in index.css
    ========================================================================== */
+/* la fascia dei filtri è .fix-band (index.css), la stessa della lista unità; qui solo quello che cambia */
 .sph-content {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
-    -webkit-overflow-scrolling: touch;
-    padding: 28px max(20px, calc((100% - 1240px) / 2)) 16px;
     display: flex;
     flex-direction: column;
+    padding: 6px 20px 16px;
 }
 
-.sph-content h2 {
-    font-size: clamp(1.5rem, 3.6vw, 2.3rem);
-    line-height: 1.2;
-    color: #d4af37;
-    text-align: center;
-    text-transform: uppercase;
-    letter-spacing: 3px;
-    margin: 0 0 6px;
-    text-shadow: 0 0 15px rgba(212, 175, 55, 0.6);
-}
-
-/* ---------- filtri ---------- */
-.sph-tools { flex-shrink: 0; }
-
-.sph-intro {
-    margin: 0 auto 18px;
-    max-width: 62ch;
-    text-align: center;
-    color: #cfcabb;
-    line-height: 1.45;
-}
-
-.sph-search input {
-    width: 100%;
-    height: 46px;
-    padding: 0 16px;
-    border: 1px solid #6d5b26;
-    border-radius: 10px;
-    background: rgba(10, 10, 10, 0.85);
-    color: #fff;
-    font: inherit;
-    font-size: 1rem;
-    color-scheme: dark;
-}
-
-.sph-search input:focus {
-    outline: none;
-    border-color: #d4af37;
-    box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.25);
-}
-
-.sph-types {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 14px 0;
-}
-
-.sph-type {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    min-height: 38px;
-    padding: 3px 12px 3px 5px;
-    border: 1px solid #47412f;
-    border-radius: 20px;
-    background: rgba(18, 18, 18, 0.88);
-    color: #e6e2d6;
-    font: inherit;
-    font-size: 0.88rem;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
+.sph-row .fix-input { flex: 1 1 300px; }
+.sph-types { gap: 7px; }
+.sph-type { padding: 4px 9px 4px 5px; min-height: 34px; gap: 5px; letter-spacing: 0.2px; font-size: 0.72rem; }
 .sph-type:not(:has(.sph-ti)) { padding-left: 14px; padding-right: 14px; }
-.sph-type:hover { border-color: #a98d35; }
-.sph-type.is-on { border-color: #d4af37; background: #d4af37; color: #17130a; font-weight: 700; }
-.sph-type:focus-visible, .sph-more:focus-visible, .sph-reset:focus-visible, .sph-nav:focus-visible, .sph-x:focus-visible, .sph-mat:focus-visible, .sph-unit:focus-visible, .sph-det summary:focus-visible, .sph-area-h a:focus-visible { outline: 2px solid #ffe08a; outline-offset: 2px; }
+.sph-more:focus-visible, .sph-reset:focus-visible, .sph-nav:focus-visible, .sph-x:focus-visible, .sph-mat:focus-visible, .sph-unit:focus-visible, .sph-det summary:focus-visible, .sph-area-h a:focus-visible { outline: 2px solid #ffe08a; outline-offset: 2px; }
 
 /* icone dei tipi: il foglio del gioco, 10 x 2 caselle da 32 */
 .sph-ti {
     flex: none;
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     background: url('../../img/Sphere/sphere_icon.png') no-repeat;
     background-size: 1000% 200%;
     background-position: calc(var(--c) * 100% / 9) calc(var(--r) * 100%);
 }
-
-.sph-sels {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-}
-
-.sph-sel { display: block; min-width: 0; }
-.sph-sel span { display: block; margin: 0 0 4px 2px; font-size: 0.8rem; color: #b9b29c; }
-
-.sph-sel select {
-    width: 100%;
-    height: 42px;
-    padding: 0 10px;
-    border: 1px solid #47412f;
-    border-radius: 8px;
-    background: #161616;
-    color: #fff;
-    font: inherit;
-    font-size: 0.95rem;
-    color-scheme: dark;
-    text-overflow: ellipsis;
-}
-
-.sph-sel select:focus { outline: none; border-color: #d4af37; }
 
 .sph-count {
     display: flex;
     align-items: center;
     gap: 14px;
     min-height: 34px;
-    margin: 14px 0 10px;
+    margin: 4px 0 8px;
     color: #cfcabb;
 }
 
@@ -149,16 +57,16 @@
     gap: 12px;
     padding: 10px 12px 10px 10px;
     min-height: 86px;
-    border: 1px solid #3a3526;
-    border-radius: 10px;
-    background: rgba(17, 17, 17, 0.9);
+    border: 1px solid #333;
+    border-radius: 8px;
+    background: #1a1a1a;
     color: #fff;
     text-decoration: none;
     content-visibility: auto;
     contain-intrinsic-size: auto 104px;
 }
 
-.sph-card:hover { border-color: #a98d35; background: rgba(30, 27, 18, 0.95); }
+.sph-card:hover { border-color: #d4af37; box-shadow: 0 0 15px rgba(212, 175, 55, 0.2); }
 .sph-card:focus-visible { outline: 2px solid #ffe08a; outline-offset: -2px; }
 
 .sph-ic {
@@ -382,14 +290,11 @@ button.sph-nav { font-size: 1.5rem; }
 }
 
 @media (max-width: 600px) {
-    .sph-content { padding: 20px 14px 12px; }
-    .sph-intro { font-size: 0.93rem; margin-bottom: 14px; }
-    /* i tipi scorrono di lato, così l'elenco resta vicino */
-    .sph-types { flex-wrap: nowrap; overflow-x: auto; margin: 12px -14px; padding: 2px 14px 6px; scrollbar-width: none; }
-    .sph-types::-webkit-scrollbar { display: none; }
-    .sph-type { flex: none; }
-    .sph-sels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .sph-search input, .sph-sel select { font-size: 16px; }
+    .sph-content { padding: 2px 10px 12px; }
+    /* ricerca su una riga, i quattro menu a due a due; i tipi scorrono di lato così l'elenco resta grande */
+    .sph-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sph-row .fix-input { grid-column: 1 / -1; width: 100%; }
+    .sph-row .fix-select { width: 100%; height: 38px; }
     .sph-head { gap: 8px; padding: 10px 6px 10px 8px; padding-top: calc(10px + env(safe-area-inset-top)); }
     .sph-head h3 { font-size: 1.12rem; }
     .sph-ic.is-big { width: 60px; height: 60px; }
@@ -412,4 +317,25 @@ button.sph-nav { font-size: 1.5rem; }
 
 @media (prefers-reduced-motion: reduce) {
     .sph-spin { animation-duration: 3s; }
+}
+
+/* tablet in piedi: ricerca sopra e menu sotto, così le scritte si leggono intere */
+@media (min-width: 601px) and (max-width: 900px) and (min-height: 501px) {
+    .sph-row { flex-wrap: wrap; gap: 10px; }
+    .sph-row .fix-input { flex: 1 1 100%; }
+    .sph-row .fix-select { flex: 1 1 0; }
+}
+@media (max-height: 500px) and (min-width: 561px) {
+    .sph-row .fix-input { flex: 1 1 120px; }
+    .sph-row .fix-select { flex: 0 0 auto; padding-left: 9px; padding-right: 26px; background-position: right 4px center; font-size: 0.8rem; }
+}
+
+/* tablet e telefono (si usa il dito): i tipi su una riga sola che scorre di lato */
+@media (max-width: 1100px) and (hover: none), (max-width: 600px), (max-height: 500px) {
+    .sph-types { flex-wrap: nowrap; justify-content: flex-start; width: calc(100% + 40px); margin: 0 -20px -8px; padding: 0 20px 8px; overflow-x: auto; scrollbar-width: none; }
+    .sph-types::-webkit-scrollbar { display: none; }
+    .sph-type { flex: none; }
+}
+@media (max-width: 600px) {
+    .sph-types { width: calc(100% + 20px); margin: 0 -10px -8px; padding: 0 10px 8px; }
 }

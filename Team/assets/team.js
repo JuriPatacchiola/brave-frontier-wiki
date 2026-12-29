@@ -4282,7 +4282,7 @@ function cutinDx(f) {
     return d0 + (d1 - d0) * (Math.min(f, f1) - f0) / (f1 - f0);
 }
 const CUTIN_NAME_X = 15;              // il nome della BB parte da qui (pixel del gioco)
-const CUTIN_VEIL = 0.75;              // quanto si scurisce il campo
+const CUTIN_VEIL = 0.55;              // quanto si scurisce il campo (mai nero: dietro all'illustrazione si vede la battaglia)
 const CUTIN_TAIL = 330;               // dopo la scena le strisce restano ancora un attimo sul campo
 const UBB_RAYS_MS = 650;              // UBB: raggi dopo la scena
 const FULLART_DIR = '../img/Unit/Full Art/unit_ills_full_';
@@ -4486,7 +4486,7 @@ function drawCutin() {
         } else {
             // campo scuro
             const veil = Math.min(1, (f + 1) / 2) * (f > CUTIN_END - 2 ? (CUTIN_END - f) / 2 : 1);
-            ctx.fillStyle = `rgba(6, 6, 12, ${(CUTIN_VEIL * veil).toFixed(3)})`;
+            ctx.fillStyle = `rgba(14, 16, 34, ${(CUTIN_VEIL * veil).toFixed(3)})`;
             ctx.fillRect(0, 0, W, H);
             streakAlpha = 1;
             drawStreaks(ctx, dt, W, run.cardsTop, 1);
@@ -4852,7 +4852,7 @@ async function overDrive(i) {
 }
 
 /* scena dell'Over Drive, come nel video del gioco (misurata fotogramma per fotogramma, ~2,6 s):
-   0,00-0,75 s  il campo diventa nero piano piano; squadra e nemici spariscono, resta solo l'unità
+   0,00-0,75 s  il campo si scurisce piano piano (mai nero); squadra e nemici si vedono appena, risalta solo l'unità
    0,97-1,25 s  due anelli si allargano ai piedi dell'unità (metà dietro e metà davanti)
    1,08-1,45 s  una palla di luce sul petto che si allunga verso l'alto in una grande fiammata
    1,40-1,95 s  la fiammata si apre in nuvole e bolle di luce che salgono e si spengono; resta una fiamma gialla
@@ -4868,6 +4868,7 @@ const OD_COLORS = {
     light:   { core: '255,255,255', mid: '255,250,225', out: '255,225,150', smoke: '255,205,120', ring: '255,240,180', beam: '255,250,220' },
     dark:    { core: '255,235,255', mid: '225,160,255', out: '150,60,255', smoke: '110,30,220', ring: '180,90,255', beam: '190,60,255' }
 };
+const OD_VEIL = 0.6;                   // quanto si scurisce il campo
 const odClamp = v => Math.max(0, Math.min(1, v));
 const odEaseOut = v => 1 - (1 - v) * (1 - v);
 // luce rotonda e morbida (sy = schiacciata / allungata in verticale)
@@ -4908,7 +4909,7 @@ function playOverDrive(i) {
         [cv, front].forEach(c => { c.width = Math.round(Wc * dpr); c.height = Math.round(Hc * dpr); });
         const ctx = cv.getContext('2d');
         const fx = front.getContext('2d');
-        // l'unità sta sopra il nero; le altre (squadra e nemici) spariscono nel nero; la striscia col drago resta (come nel gioco)
+        // l'unità sta sopra lo scuro; le altre (squadra e nemici) si vedono appena; la striscia col drago resta (come nel gioco)
         const units = $('sceneUnits');
         const oldZ = units.style.zIndex;
         units.style.zIndex = '595';
@@ -4956,10 +4957,10 @@ function playOverDrive(i) {
                 resolve();
                 return;
             }
-            // nero: entra piano (0,75 s), resta, poi esce piano
+            // scuro: entra piano (0,75 s), resta, poi esce piano
             const dark = Math.min(odClamp(ms / 750), 1 - odClamp((ms - 1750) / 850));
-            others.forEach(o => { o.el.style.opacity = ((o.op === '' ? 1 : +o.op) * (1 - dark)).toFixed(3); });
-            ctx.fillStyle = `rgba(0, 0, 0, ${dark.toFixed(3)})`;
+            others.forEach(o => { o.el.style.opacity = ((o.op === '' ? 1 : +o.op) * (1 - 0.65 * dark)).toFixed(3); });
+            ctx.fillStyle = `rgba(14, 16, 34, ${(OD_VEIL * dark).toFixed(3)})`;
             ctx.fillRect(0, 0, Wc, Hc);
             // anelli ai piedi: uno grande e uno dentro, un attimo dopo
             ring(ctx, ms, 970, 'back', 1);
@@ -9438,7 +9439,32 @@ function dbbBg(el) {
 
 function dbbDrawSoon() { if (!dbbSt.raf && dbbGaugeEl()) dbbSt.raf = requestAnimationFrame(dbbDraw); }
 // un pezzo di un file .sam nel punto (x, y): stessa scena del gioco
-function drawSamAt(ctx, anim, f, x, y, k) {
+// un'immagine di luci (il nero vale "niente"): il nero diventa trasparente, così sommandola non copre quello che c'è sotto
+const lightPics = new Map();
+function lightPic(pic) {
+    if (!lightPics.has(pic)) {
+        let out = pic;
+        try {
+            const cv = document.createElement('canvas');
+            cv.width = pic.naturalWidth;
+            cv.height = pic.naturalHeight;
+            const c = cv.getContext('2d', { willReadFrequently: true });
+            c.drawImage(pic, 0, 0);
+            const d = c.getImageData(0, 0, cv.width, cv.height), q = d.data;
+            for (let i = 0; i < q.length; i += 4) {
+                const a = q[i + 3] / 255, m = Math.max(q[i], q[i + 1], q[i + 2]);
+                if (m < 2) { q[i + 3] = 0; continue; }
+                q[i + 3] = m * a;
+                q[i] = q[i] * 255 / m; q[i + 1] = q[i + 1] * 255 / m; q[i + 2] = q[i + 2] * 255 / m;
+            }
+            c.putImageData(d, 0, 0);
+            out = cv;
+        } catch (err) { /* immagine non leggibile: com'è */ }
+        lightPics.set(pic, out);
+    }
+    return lightPics.get(pic);
+}
+function drawSamAt(ctx, anim, f, x, y, k, light) {
     (anim.frames[Math.max(0, Math.min(anim.frames.length - 1, f))] || []).forEach(o => {
         const pic = anim.pics[o[1]], info = anim.images[o[1]];
         if (!pic || o[8] <= 0.004) return;
@@ -9448,7 +9474,7 @@ function drawSamAt(ctx, anim, f, x, y, k) {
         ctx.scale(k / DUNGEON_TWIPS, k / DUNGEON_TWIPS);
         ctx.transform(o[2], o[3], o[4], o[5], o[6], o[7]);
         ctx.transform(info.a, info.b, info.c, info.d, info.tx, info.ty);
-        ctx.drawImage(pic, 0, 0);
+        ctx.drawImage(light ? lightPic(pic) : pic, 0, 0);
         ctx.restore();
     });
 }
@@ -9757,7 +9783,7 @@ async function dbbSceneNow(u1, u2, name) {
             ctx.clearRect(0, 0, cv.width, cv.height);
             ctx.setTransform(k, 0, 0, k, 0, 0);
             const veil = Math.min(cl(ms / 120), cl((DBB_SCENE_MS - ms) / 220));
-            ctx.fillStyle = `rgba(4, 6, 10, ${(0.8 * veil).toFixed(3)})`;
+            ctx.fillStyle = `rgba(14, 16, 34, ${(CUTIN_VEIL * veil).toFixed(3)})`;       // scuro ma mai nero
             ctx.fillRect(0, 0, 640, cv.height / k);
             // righe verticali che scorrono (luce): stesso file del gioco, il giro centrale continua finché dura la scena
             if (line) {
@@ -9766,7 +9792,7 @@ async function dbbSceneNow(u1, u2, name) {
                 if (left < 10) f = n - left;
                 ctx.save();
                 ctx.globalCompositeOperation = 'lighter';
-                drawSamAt(ctx, line, Math.floor(f), 0, Math.min(0, y0), Math.max(1, cv.height / k / 1136));
+                drawSamAt(ctx, line, Math.floor(f), 0, Math.min(0, y0), Math.max(1, cv.height / k / 1136), true);
                 ctx.restore();
             }
             // i due pannelli: uno scende dall'alto, l'altro sale dal basso; poi escono dalla parte opposta

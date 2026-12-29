@@ -288,9 +288,17 @@ const GameSprite = (() => {
         return sp;
     }
 
+    // sprite che non stanno nella cartella sprite/ (evocatore): id -> funzione che lo prepara
+    const custom = new Map();
+    const forget = id => cache.delete(String(id));
+
     // carica lo sprite di un'unità (una volta sola); null se non c'è
     function load(id) {
         id = String(id || '');
+        if (custom.has(id)) {
+            if (!cache.has(id)) cache.set(id, custom.get(id)().catch(err => { console.warn('Sprite non caricato:', id, err); cache.delete(id); return null; }));
+            return cache.get(id);
+        }
         if (!/^\d+$/.test(id)) return Promise.resolve(null);
         if (!cache.has(id)) {
             cache.set(id, has(id).then(ok => {
@@ -555,7 +563,7 @@ const GameSprite = (() => {
         };
     }
 
-    return { ROOT, SCALE, TICKS, index, has, hasNow, load, createPlayer, still, measure, drawStep, stepAt };
+    return { ROOT, SCALE, TICKS, custom, forget, prepare, index, has, hasNow, load, createPlayer, still, measure, drawStep, stepAt };
 })();
 // l'elenco delle unità con lo sprite si scarica subito (è piccolo)
 GameSprite.index();
@@ -961,6 +969,7 @@ const MODAL_NAME_WORDS_PER_LINE = 3;
 
 function setModalName(el, name) {
     const fullName = String(name || '').trim();
+    const su = currentUnitOpen && currentUnitOpen.su;
     el.dataset.fullName = fullName;
     el.title = fullName;
     if (window.innerWidth <= 600) {
@@ -972,6 +981,8 @@ function setModalName(el, name) {
     for (let i = 0; i < words.length; i += MODAL_NAME_WORDS_PER_LINE) {
         lines.push(words.slice(i, i + MODAL_NAME_WORDS_PER_LINE).join(' '));
     }
+    // evocatore: sopra "Evocatore", sotto l'arma
+    if (su) lines.splice(0, lines.length, SuUnit.title(), SuUnit.weaponName(currentUnitOpen));
     el.innerText = lines.join('\n');
 }
 
@@ -988,6 +999,8 @@ function formatEvolutionNumber(value) {
 // Trova un'unità a partire dal suo realId
 function findUnitByRealId(realId) {
     if (realId === undefined || realId === null || realId === '') return null;
+    // l'evocatore: anche le varianti che non sono nell'elenco (femmina, altre pettinature)
+    if (window.SuUnit && SuUnit.isId(realId)) return SuUnit.byId(realId);
     return allUnits.find(u => String(u.realId || u.id) === String(realId)) || null;
 }
 
@@ -1720,15 +1733,33 @@ async function startApp() {
         initListeners();
         applyFilters(false);
 
-        // Apertura diretta da URL (?unit=nome&id=realId): non aggiunge una nuova voce alla cronologia
-        const found = getUnitFromUrl();
-        if (found) {
-            if (!EMBED) window.history.replaceState({ unitId: String(found.realId) }, '', window.location.href);
-            openModal(found, { pushHistory: false });
-        }
+        openFromUrl();
         embedSend({ type: 'loaded' });
+        if (!EMBED) addSummoner();
     } catch (err) {
         console.error("Errore nel caricamento dati:", err);
+    }
+}
+
+// Apertura diretta da URL (?unit=nome&id=realId): non aggiunge una nuova voce alla cronologia
+function openFromUrl() {
+    const found = getUnitFromUrl();
+    if (!found) return;
+    if (!EMBED) window.history.replaceState({ unitId: String(found.realId) }, '', window.location.href);
+    openModal(found, { pushHistory: false });
+}
+
+// L'evocatore (summoner-unit.js): ogni arma con ogni elemento è un'unità. Si aggiunge in fondo all'elenco
+// quando arrivano i suoi dati, così la pagina si apre veloce come prima
+async function addSummoner() {
+    if (!window.SuUnit) return;
+    try {
+        await SuUnit.load();
+        allUnits = allUnits.concat(SuUnit.list());
+        refreshGridKeepPlace();
+        if (!currentUnitOpen) openFromUrl();
+    } catch (err) {
+        console.warn('Evocatore non caricato:', err);
     }
 }
 
@@ -1742,7 +1773,7 @@ function filterUnits() {
     currentFilteredUnits = allUnits.filter(u => {
         const displayName = getActiveUnitName(u).toLowerCase();
         const nMatch = displayName.includes(q) || String(u.realId).includes(q);
-        const rMatch = (r === 'all') || (u.rarity === r) || (r === 'Omni' && (u.rarity === 'Omni' || u.rarity === 'Dream'));
+        const rMatch = (r === 'all') || (r === 'su' && !!u.su) || (u.rarity === r) || (r === 'Omni' && (u.rarity === 'Omni' || u.rarity === 'Dream'));
         const eMatch = !activeElement || u.element === activeElement;
         return nMatch && rMatch && eMatch;
     });
@@ -1952,20 +1983,23 @@ function displayUnits(appendOnly = false) {
             `<img src="https://static.wikia.nocookie.net/bravefrontierglobal/images/f/f8/Phantom_icon.png" class="omni-icon" loading="lazy" decoding="async">` :
             `${u.rarity || "1"}★`;
 
-        const displayName = getActiveUnitName(u);
+        // evocatore: il nome è quello dell'arma, al posto delle stelle c'è scritto "Evocatore"
+        const displayName = u.su ? SuUnit.weaponName(u) : getActiveUnitName(u);
+        if (u.su) rarityHTML = SuUnit.title();
+        const badge = u.su ? SuUnit.weaponBadge(u) : '';
         const card = document.createElement('div');
         card.className = `unit-card ${elementClass}`;
         card.dataset.realId = u.realId;
 
         if (isMobile) {
             card.innerHTML = `
-                <img src="${u.image}" class="mobile-unit-img" loading="lazy" decoding="async">
+                ${badge ? `<div class="su-thumb">` : ''}<img src="${u.image}" class="mobile-unit-img" loading="lazy" decoding="async">${badge ? badge + '</div>' : ''}
                 <div class="card-id">#${u.realId}</div>
             `;
         } else {
             card.innerHTML = `
                 <div class="card-figure-box" aria-hidden="true"><img class="card-figure" alt="" decoding="async"></div>
-                <div class="card-icon"><img class="card-thumb" src="${u.image}" loading="lazy" decoding="async" width="60" height="60"></div>
+                <div class="card-icon"><img class="card-thumb" src="${u.image}" loading="lazy" decoding="async" width="60" height="60">${badge}</div>
                 <div class="card-title notranslate">${displayName}</div>
                 <div class="card-rarity">${rarityHTML}</div>
             `;
@@ -2028,12 +2062,9 @@ function openModal(u, options = {}) {
     currentUnitOpen = u;
     isFullArtOpen = false;
 
-    const randomIndex = Math.floor(Math.random() * arenaBackgrounds.length);
-    const unitBoxTop = document.querySelector('.unit_box_top');
-    if (unitBoxTop) {
-        unitBoxTop.style.backgroundImage = `url('${arenaBackgrounds[randomIndex]}')`;
-        startDungeonFx(arenaBackgrounds[randomIndex]);   // le animazioni di quello sfondo
-    }
+    // swap = altra variante dell'evocatore nella stessa scheda: sfondo, animazione scelta e punto di lettura restano
+    const swap = !!options.swap;
+    if (!swap) changeArenaBackground();
 
     const currentLang = getCurrentLang();
     const localizedTexts = unitTexts(u, currentLang);
@@ -2047,7 +2078,7 @@ function openModal(u, options = {}) {
 
     let rarityModalHTML = (u.rarity === "Omni" || u.rarity === "Dream") ?
         `<img src="https://static.wikia.nocookie.net/bravefrontierglobal/images/f/f8/Phantom_icon.png" style="width:20px; vertical-align:middle;"> Omni` :
-        `${u.rarity || "1"}★`;
+        u.su ? SuUnit.tierHtml(u) : `${u.rarity || "1"}★`;
     document.getElementById('modalRarity').innerHTML = rarityModalHTML;
 
     document.getElementById('summonQuote').innerText = localizedTexts.summonQuote || "---";
@@ -2065,6 +2096,7 @@ function openModal(u, options = {}) {
     renderHowToObtain(u);
 
     renderEvolutionRecipes(u);
+    if (window.SuUnit) SuUnit.sheet(u);   // le parti che ha solo l'evocatore
 
     // Ogni unità si apre sulle animazioni normali; btm6 compare solo se ha effetti
     exitEffectMode(false);
@@ -2079,7 +2111,7 @@ function openModal(u, options = {}) {
         const isSameEntry = window.history.state && String(window.history.state.unitId) === String(u.realId);
         if (!isSameEntry) {
             const newUrl = window.location.pathname + "?unit=" + encodeURIComponent(getUnitSlug(u)) + "&id=" + encodeURIComponent(u.realId);
-            window.history.pushState({ unitId: String(u.realId) }, '', newUrl);
+            window.history[swap ? 'replaceState' : 'pushState']({ unitId: String(u.realId) }, '', newUrl);
         }
     }
 
@@ -2087,6 +2119,10 @@ function openModal(u, options = {}) {
     if (modalEl) modalEl.style.display = 'block';
     document.body.classList.add('modal-open');
     embedSend({ type: 'ready', id: String(u.realId) });
+    if (swap) {
+        showMotion(currentMotion());
+        return;
+    }
 
     setTimeout(() => {
         showMotion('default');
@@ -2126,7 +2162,7 @@ function hasSkillContent(skill) {
 
 function renderSkills(u) {
     // skill previste dalla rarità + eventuali altre che hanno già un testo nel JSON
-    const allowed = getSkillTypesForRarity(u.rarity)
+    const allowed = (u.su ? [] : getSkillTypesForRarity(u.rarity))
         .concat(SKILL_TYPES.filter(t => hasSkillContent(u.skills && u.skills[t])));
     SKILL_TYPES.forEach(type => {
         const nameEl = document.getElementById(`${type}Name`);
@@ -2323,9 +2359,14 @@ function ensureBattleArea() {
 function renderBattleData(u) {
     const area = ensureBattleArea();
     if (!area) return;
-    const b = u && u.battle;
-    if (!b) { area.style.display = 'none'; area.innerHTML = ''; return; }
+    if (!u || !u.battle) { area.style.display = 'none'; area.innerHTML = ''; return; }
+    area.innerHTML = battleDataHtml(u);
+    area.classList.add('notranslate');   // testi già tradotti: Google Translate non li tocca
+    area.style.display = '';
+}
 
+function battleDataHtml(u) {
+    const b = u.battle;
     const num = v => (v === undefined || v === null || v === '') ? '—' : escapeHtml(formatStat(v));
     const maxBc = r => (r && r.hits && r.dc) ? r.hits * r.dc : null;
     const row = (label, r, cost) => `<tr>
@@ -2348,7 +2389,7 @@ function renderBattleData(u) {
     const chips = [];
     if (b.cost) chips.push(`<span class="battle-chip"><span>${escapeHtml(battleText('unitCost'))}</span> <b>${num(b.cost)}</b></span>`);
 
-    area.innerHTML = `<h3>${escapeHtml(battleText('title'))}</h3>
+    return `<h3>${escapeHtml(battleText('title'))}</h3>
         <div class="battle-table-wrap">
             <table class="battle-table">
                 <thead><tr>
@@ -2363,8 +2404,6 @@ function renderBattleData(u) {
         </div>
         ${chips.length ? `<div class="battle-chips">${chips.join('')}</div>` : ''}
         <p class="battle-legend">${escapeHtml(battleText('legend'))}</p>`;
-    area.classList.add('notranslate');   // testi già tradotti: Google Translate non li tocca
-    area.style.display = '';
 }
 
 /* --------------------------------------------------------------------------
@@ -3772,11 +3811,11 @@ function changeArenaBackground() {
    Come nel gioco TUTTE le unità stanno a DESTRA (gli attacchi vanno verso sinistra,
    dove starebbero i nemici): ANIM_VIEW_UNIT_X dice dove (0.5 = centro, 1 = bordo destro).
    Durante l'attacco chi si muove va verso il nemico e torna (vedi SPOSTAMENTO DURANTE L'ATTACCO).
-   L'animazione dell'unità sta SEMPRE tutta dentro la finestra: quando la apri,
-   il sito guarda tutti i fotogrammi di default, idle e atk (fino a dove arrivano
-   gli attacchi) e poi mette l'unità nel punto giusto e alla grandezza giusta.
-   Se un attacco andrebbe fuori, l'unità si sposta quanto basta; se non basta,
-   l'unità diventa un po' più piccola.
+   Ogni unità ha una grandezza sola, dall'inizio alla fine: quella normale, uguale per tutte.
+   Quando apri la finestra il sito guarda i fotogrammi dell'attacco uno per uno e sceglie il punto
+   dove l'unità attacca (un po' più avanti, indietro o in basso) per far stare dentro i colpi grandi.
+   Se non basta l'unità è un po' più piccola, ma mai troppo: piuttosto un colpo enorme esce
+   un attimo dal bordo (vedi LA GRANDEZZA DELL'UNITÀ).
    Il riquadro dell'animazione, con i suoi bottoni e le animazioni del dungeon,
    viene spostato nella finestra e poi rimesso al suo posto: così funziona tutto
    come nella scheda (cambio animazione, cambio sfondo, Full Art, effetti).
@@ -3810,7 +3849,7 @@ let animViewHome = null;   // segnaposto nella scheda: lì torna il riquadro qua
 let animViewGround = 67;   // il "pavimento" (--ground-y, in %)
 let animViewFit = null;    // misure dell'unità aperta: { key, ext, ready }
 const animExtentCache = new Map();   // misure già fatte, per file
-const ANIM_VIEW_VARS = ['--viewer-scale', '--viewer-anim-x'];
+const ANIM_VIEW_VARS = ['--viewer-scale', '--viewer-anim-x', '--viewer-ground'];
 
 // crea i bottoni sotto le statistiche e la finestra (una volta sola)
 function ensureAnimViewerUI() {
@@ -4007,38 +4046,85 @@ function sizeAnimViewer() {
     requestAnimationFrame(fitVisibleGifs);
 }
 
-// grandezza e posizione dell'unità: tutta l'animazione dentro la finestra
+// grandezza e posizione dell'unità nella finestra (i conti li fa animFitPlan)
 function placeAnimInViewer(box, w, h) {
+    const plan = animFitPlan();
     // grandezza normale: i personaggi crescono come lo sfondo (nella scheda lo sfondo è alto circa 430px)
-    let scale = ANIM_VIEW_PIXEL_SCALE * h / 430;
-    let x = w * ANIM_VIEW_UNIT_X - w / 2;   // a destra, come nel gioco
-    const ext = animViewFit && animViewFit.ext;
-    if (ext) {
-        const mx = w * ANIM_FIT_MARGIN, my = h * ANIM_FIT_MARGIN;
-        const ground = h * animViewGround / 100;
-        // se l'animazione non entra, l'unità diventa più piccola
-        // (anche quando dietro di lei andrebbe oltre il bordo destro: così non si sposta mai verso sinistra)
-        scale = Math.min(scale,
-            (w - 2 * mx) / Math.max(1, ext.left + ext.right),
-            (w * (1 - ANIM_VIEW_UNIT_X) - mx) / Math.max(1, ext.right),
-            (ground - my) / Math.max(1, ext.up),
-            (h - ground - my) / Math.max(1, ext.down));
-        // in orizzontale: a destra come nel gioco; se un attacco andrebbe oltre il bordo sinistro,
-        // ancora un po' più a destra (mai più a sinistra)
-        const minX = mx + scale * ext.left;
-        const maxX = w - mx - scale * ext.right;
-        x = Math.min(Math.max(w * ANIM_VIEW_UNIT_X, minX), maxX) - w / 2;
-    }
-    // per lo spostamento durante l'attacco: dove sta l'unità e fin dove può andare a sinistra
+    const scale = ANIM_VIEW_PIXEL_SCALE * h / 430 * plan.home.scale;
+    // per lo spostamento durante l'attacco: dove sta l'unità, dove arriva (in orizzontale e in basso)
     animViewPlace = {
         w,
         scale,
-        ground: h * animViewGround / 100,
-        home: x + w / 2,
-        minSpot: ext ? w * ANIM_FIT_MARGIN + scale * ext.left : w * ANIM_FIT_MARGIN
+        ground: h * plan.home.ground,
+        home: w * plan.home.x,
+        spot: w * plan.atk.x,
+        drop: h * (plan.atk.ground - plan.home.ground),
+        plan
     };
     box.style.setProperty('--viewer-scale', scale.toFixed(4));
-    box.style.setProperty('--viewer-anim-x', x.toFixed(1) + 'px');
+    box.style.setProperty('--viewer-anim-x', (w * (plan.home.x - 0.5)).toFixed(1) + 'px');
+    box.style.setProperty('--viewer-ground', (plan.home.ground * 100).toFixed(2) + '%');
+}
+
+/* ---- LA GRANDEZZA DELL'UNITÀ ----
+   È una sola per tutta l'animazione (niente zoom avanti e indietro). 1 = normale, uguale per tutte.
+   Di ogni fotogramma dell'attacco si guarda dove sta il disegno, senza contare le punte di luce e le scintille
+   sui bordi (ANIM_FIT_TRIM del disegno per lato), e si salta il colpo più grande se dura pochissimo (ANIM_FIT_SKIP).
+   Poi si sceglie, tra i punti permessi, quello dove l'unità può restare più grande.
+   Se nemmeno così ci sta, è più piccola, ma mai sotto ANIM_FIT_MIN: vince la grandezza dell'unità
+   e quel colpo esce un po' dal bordo. ANIM_FIT_MIN più alto = unità più grandi e più colpi tagliati. */
+const ANIM_FIT_MIN = 0.68;
+const ANIM_FIT_TRIM = 0.08;
+const ANIM_FIT_SKIP = 0.1;                          // secondi
+const ANIM_ATK_X = { min: 0.34, max: 0.62 };        // dove può attaccare chi si muove (di solito ANIM_MOVE_SPOT_X)
+const ANIM_STAY_X = { min: 0.64, max: 0.74 };       // chi attacca da fermo (di solito ANIM_VIEW_UNIT_X)
+const ANIM_ATK_GROUND = 0.8;                        // quanto può scendere nell'attacco (di solito il pavimento, 0.67)
+const ANIM_STAY_GROUND = 0.74;                      // chi attacca da fermo: quanto può stare più in basso
+const animFitBlank = {};
+
+// quanto può essere grande un riquadro { left, right, up, down } con i piedi nel punto (x, g): 1 = grandezza normale
+function animFitRoom(f, x, g) {
+    const W = DUNGEON_STAGE_W, H = DUNGEON_STAGE_H, n = ANIM_VIEW_PIXEL_SCALE * H / 430;
+    const mx = W * ANIM_FIT_MARGIN, my = H * ANIM_FIT_MARGIN;
+    return Math.min(1, (W * x - mx) / Math.max(1, f.left) / n, (W * (1 - x) - mx) / Math.max(1, f.right) / n,
+        (H * g - my) / Math.max(1, f.up) / n, (H * (1 - g) - my) / Math.max(1, f.down) / n);
+}
+
+// il piano dell'unità aperta: { home: { x, ground, scale }, atk: { x, ground } }
+function animFitPlan() {
+    const ground = animViewGround / 100, X = ANIM_VIEW_UNIT_X;
+    const fit = animViewFit, ext = fit && fit.ext;
+    // chi attacca da fermo (con il Dual Brave Burst si muovono tutti)
+    const stay = unitMoveType(currentUnitOpen) === 3 && animFx.kind !== 'dbb';
+    const key = stay ? 'stay' : 'go';
+    // misure non ancora pronte: posto e grandezza normali
+    if (!ext || !ext.idle) return animFitBlank[key] || (animFitBlank[key] = { home: { x: X, ground, scale: 1 }, atk: { x: stay ? X : ANIM_MOVE_SPOT_X, ground } });
+    fit.plans = fit.plans || {};
+    if (!fit.plans[key]) fit.plans[key] = makeAnimFitPlan(ext, stay, X, ground);
+    return fit.plans[key];
+}
+
+function makeAnimFitPlan(ext, stay, X, ground) {
+    const frames = ext.atk && ext.atk.length ? ext.atk : [{ t: 0, dur: 1, ...ext.idle }];
+    const lim = stay ? ANIM_STAY_X : ANIM_ATK_X, x0 = stay ? X : ANIM_MOVE_SPOT_X, low = stay ? ANIM_STAY_GROUND : ANIM_ATK_GROUND;
+    let best = null;
+    for (let x = lim.min; x <= lim.max + 1e-6; x += 0.02) {
+        for (let g = ground; g <= low + 1e-6; g += 0.01) {
+            // la grandezza più grande che ci sta, saltando i colpi più grandi se durano pochissimo
+            const list = frames.map(f => [animFitRoom(f, x, g), f.dur]).sort((a, b) => a[0] - b[0]);
+            let time = 0, size = 1;
+            for (const [room, dur] of list) { time += dur; if (time > ANIM_FIT_SKIP) { size = room; break; } }
+            // quanto resta dentro la finestra nel resto dell'attacco (1 = tutto)
+            const real = Math.max(ANIM_FIT_MIN, size), all = list.reduce((n, f) => n + f[1], 0);
+            const inside = list.reduce((n, [room, dur]) => n + Math.min(1, room / real) * dur, 0) / Math.max(0.01, all);
+            // a parità di grandezza vince il posto che taglia meno, poi quello di sempre
+            const score = real + 0.5 * size + inside - 0.12 * Math.abs(x - x0) - 0.12 * (g - ground);
+            if (!best || score > best.score + 1e-6) best = { score, x, g, size };
+        }
+    }
+    const home = stay ? { x: best.x, ground: best.g } : { x: X, ground };
+    home.scale = Math.min(Math.max(ANIM_FIT_MIN, best.size), Math.max(ANIM_FIT_MIN * 0.6, animFitRoom(ext.idle, home.x, home.ground)));
+    return { home, atk: { x: best.x, ground: best.g } };
 }
 
 // misura l'unità aperta (una volta sola per unità)
@@ -4071,41 +4157,53 @@ function fitAnimViewer() {
     if (box) box.classList.toggle('is-fitting', !!fit && !fit.ready);
 }
 
-// fin dove arrivano default, idle e atk, misurato dal "punto a terra" dell'unità
-// (in pixel come nella scheda con --pixel-scale 1): { left, right, up, down }
+// fin dove arriva l'unità, misurato dal suo "punto a terra" (in pixel come nella scheda con --pixel-scale 1):
+// { idle: { left, right, up, down }, atk: [{ t, dur, left, right, up, down }], atkDur }
 async function measureUnitAnimations(unit) {
     // con lo sprite del gioco le misure sono esatte (e non serve guardare i video)
     const sp = await GameSprite.load(unit && unit.realId);
     if (sp) {
-        const g = GameSprite.measure(sp);
-        return { ...g.ext, atkDur: sp.seqs.atk.ticks / GameSprite.TICKS, sprite: true };
+        const g = GameSprite.measure(sp), list = k => measureSpriteFrames(sp, k, g.ext.left, g.ext.up);
+        const idle = animFitUnion(list('idle'));
+        return { idle: idle || g.ext, atk: list('atk'), atkDur: sp.seqs.atk.ticks / GameSprite.TICKS, sprite: true };
     }
     const files = ['default', 'idle', 'atk'].map(t => pickAnimationSrc(unit.animations?.[t] || ''));
     const list = await Promise.all(files.map(measureAnimFile));
     // come nella scheda: il punto a terra è quello del default (o dell'idle), se la tela è uguale
     const anchor = list.find(m => m && m.ground);
-    let ext = null;
-    list.forEach(m => {
-        if (!m || !m.fileScale) return;
+    const [, idle, atk] = list.map(m => {
+        if (!m || !m.fileScale) return null;
         const g = (anchor && anchor.w === m.w && anchor.h === m.h) ? anchor.ground : m.ground;
-        if (!g) return;
-        const k = m.fileScale;
-        const e = {
-            left: (g.x - m.left) * m.w * k,
-            right: (m.right - g.x) * m.w * k,
-            up: (g.y - m.top) * m.h * k,
-            down: (m.bottom - g.y) * m.h * k
-        };
-        ext = ext ? {
-            left: Math.max(ext.left, e.left),
-            right: Math.max(ext.right, e.right),
-            up: Math.max(ext.up, e.up),
-            down: Math.max(ext.down, e.down)
-        } : e;
+        if (!g) return null;
+        const kx = m.w * m.fileScale, ky = m.h * m.fileScale;
+        return m.frames.map(f => ({ t: f.t, dur: f.dur, left: (g.x - f.left) * kx, right: (f.right - g.x) * kx, up: (g.y - f.top) * ky, down: (f.bottom - g.y) * ky }));
     });
+    if (!idle && !atk) return null;
     // quanto dura l'attacco (serve per trovare l'attacco dentro il default)
-    if (ext && list[2] && list[2].duration) ext.atkDur = list[2].duration;
-    return ext;
+    return { idle: animFitUnion(idle || atk), atk: atk || [], atkDur: list[2] && list[2].duration };
+}
+
+function animFitUnion(frames) {
+    return frames && frames.length ? frames.reduce((a, f) => ({ left: Math.max(a.left, f.left), right: Math.max(a.right, f.right), up: Math.max(a.up, f.up), down: Math.max(a.down, f.down) })) : null;
+}
+
+// i fotogrammi di una mossa dello sprite, disegnati in piccolo
+function measureSpriteFrames(sp, motion, gx, gy) {
+    const k = Math.min(0.25, 240 / Math.max(sp.w, sp.h)), scan = animFrameScanner(sp.w * k, sp.h * k), T = GameSprite.TICKS;
+    const seen = new Map(), out = [];
+    let next = -1;
+    sp.seqs[motion].steps.forEach(st => {
+        const dur = (st.t1 - st.t0) / T;
+        // le unità SuperAnim hanno 60 fotogrammi al secondo: ne bastano 20
+        if (sp.sam && st.t0 < next) { if (out.length) out[out.length - 1].dur += dur; return; }
+        next = st.t0 + 3;
+        const key = `${st.f},${st.dx},${st.dy}`;
+        if (!seen.has(key)) seen.set(key, scan.box(ctx => GameSprite.drawStep(ctx, sp, st, sp.ox * scan.kx, sp.oy * scan.ky, GameSprite.SCALE * scan.kx), sp.w));
+        const b = seen.get(key);
+        if (b) out.push({ t: st.t0 / T, dur, left: gx - b.left * sp.w, right: b.right * sp.w - gx, up: gy - b.top * sp.h, down: b.bottom * sp.h - gy });
+        else if (out.length) out[out.length - 1].dur += dur;
+    });
+    return out;
 }
 
 function measureAnimFile(src) {
@@ -4116,36 +4214,37 @@ function measureAnimFile(src) {
     return animExtentCache.get(src);
 }
 
-// guarda tutti i fotogrammi e ricorda il rettangolo dove c'è qualcosa di visibile
+// disegna un fotogramma in piccolo e trova il rettangolo dove si vede qualcosa (da 0 a 1).
+// Le poche scintille sparse lontano dal disegno non contano (ANIM_FIT_TRIM per lato)
 function animFrameScanner(w, h) {
-    const cw = Math.max(1, Math.min(w, 240));
+    const cw = Math.max(1, Math.round(Math.min(w, 240)));
     const ch = Math.max(1, Math.round(cw * h / w));
     const canvas = document.createElement('canvas');
     canvas.width = cw;
     canvas.height = ch;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    let minX = cw, maxX = -1, minY = ch, maxY = -1;
-    return {
-        add(frame) {
+    const scan = {
+        kx: 1, ky: 1,
+        box(draw, realW) {
+            if (realW) scan.kx = scan.ky = cw / realW;
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
             ctx.clearRect(0, 0, cw, ch);
-            ctx.drawImage(frame, 0, 0, cw, ch);
-            const d = ctx.getImageData(0, 0, cw, ch).data;
-            for (let y = 0; y < ch; y++) {
-                const row = y * cw * 4;
-                for (let x = 0; x < cw; x++) {
-                    if (d[row + x * 4 + 3] < ANIM_FIT_ALPHA) continue;
-                    if (x < minX) minX = x;
-                    if (x > maxX) maxX = x;
-                    if (y < minY) minY = y;
-                    if (y > maxY) maxY = y;
-                }
+            draw(ctx);
+            const d = ctx.getImageData(0, 0, cw, ch).data, cols = new Uint32Array(cw), rows = new Uint32Array(ch);
+            let n = 0;
+            for (let i = 3, x = 0, y = 0; i < d.length; i += 4) {
+                if (d[i] >= ANIM_FIT_ALPHA) { cols[x]++; rows[y]++; n++; }
+                if (++x === cw) { x = 0; y++; }
             }
+            if (!n) return null;
+            const skip = n * ANIM_FIT_TRIM;
+            const from = l => { let q = 0, i = 0; while (i < l.length - 1 && (q += l[i]) <= skip) i++; return i; };
+            const to = l => { let q = 0, i = l.length - 1; while (i > 0 && (q += l[i]) <= skip) i--; return i + 1; };
+            return { left: from(cols) / cw, right: to(cols) / cw, top: from(rows) / ch, bottom: to(rows) / ch };
         },
-        result() {
-            if (maxX < 0) return null;
-            return { left: minX / cw, right: (maxX + 1) / cw, top: minY / ch, bottom: (maxY + 1) / ch };
-        }
+        frame: el => scan.box(c => c.drawImage(el, 0, 0, cw, ch))
     };
+    return scan;
 }
 
 // punto a terra del primo fotogramma (lo stesso calcolo della scheda)
@@ -4192,14 +4291,14 @@ function measureAnimVideo(src) {
                 // alcuni .webm non dicono quanto durano: si va alla fine per saperlo
                 if (!Number.isFinite(v.duration)) await seekVideo(v, 1e5);
                 const duration = Number.isFinite(v.duration) ? v.duration : 0;
-                const scan = animFrameScanner(w, h);
+                const scan = animFrameScanner(w, h), frames = [];
                 const steps = Math.min(600, Math.ceil(duration * ANIM_FIT_FPS));
                 for (let i = 0; i <= steps; i++) {
                     await seekVideo(v, Math.min(Math.max(0, duration - 0.01), i / ANIM_FIT_FPS));
-                    scan.add(v);
+                    const box = scan.frame(v);
+                    if (box) frames.push({ t: i / ANIM_FIT_FPS, dur: 1 / ANIM_FIT_FPS, ...box });
                 }
-                const box = scan.result();
-                finish(box ? { w, h, ground, fileScale, duration, ...box } : null);
+                finish(frames.length ? { w, h, ground, fileScale, duration, frames } : null);
             } catch (err) {
                 finish(null);
             }
@@ -4225,15 +4324,17 @@ async function measureAnimImage(src) {
     const decoder = new ImageDecoder({ data: await resp.arrayBuffer(), type });
     await decoder.tracks.ready;
     const count = decoder.tracks.selectedTrack ? decoder.tracks.selectedTrack.frameCount : 1;
-    const scan = animFrameScanner(w, h);
+    const scan = animFrameScanner(w, h), frames = [];
+    let t = 0;
     for (let i = 0; i < count; i++) {
         const { image } = await decoder.decode({ frameIndex: i });
-        scan.add(image);
+        const box = scan.frame(image), dur = (image.duration || 66667) / 1e6;
+        if (box) frames.push({ t, dur, ...box });
+        t += dur;
         image.close();
     }
     decoder.close();
-    const box = scan.result();
-    return box ? { w, h, ground, fileScale, ...box } : null;
+    return frames.length ? { w, h, ground, fileScale, frames } : null;
 }
 
 document.addEventListener('click', e => {
@@ -4342,19 +4443,20 @@ let animMove = null;             // movimento in corso
 
 // 1 = si muove, 2 = teletrasporto, 3 = fermo
 function unitMoveType(u) {
+    if (u && u.moveType) return u.moveType;          // evocatore: lo dice l'arma
     const id = String(u && u.realId);
     if (ANIM_MOVE_STAY.has(id)) return 3;
     if (ANIM_MOVE_TELEPORT.has(id)) return 2;
     return 1;
 }
 
-// di quanti pixel si sposta verso sinistra (tutto l'attacco resta dentro la finestra)
+// di quanti pixel si sposta verso sinistra
 function animMoveDistance() {
     const p = animViewPlace;
-    if (!p) return 0;
-    const spot = Math.max(p.w * ANIM_MOVE_SPOT_X, p.minSpot);
-    return Math.max(0, p.home - spot);
+    return p ? Math.max(0, p.home - p.spot) : 0;
 }
+// il pavimento dove sta adesso l'unità (attaccando può scendere un po')
+const animFootY = offset => { const p = animViewPlace, d = p.home - p.spot; return p.ground + (d > 1 ? p.drop * Math.min(1, offset / d) : 0); };
 
 function startAnimMove() {
     stopAnimMove();
@@ -4456,7 +4558,8 @@ function loadAnimFx() {
             return loadDbbData().catch(() => null).then(() => d);       // per sapere chi ha il Dual Brave Burst
         });
     }
-    return animFx.load;
+    // gli effetti delle armi dell'evocatore sono in un file a parte: si scarica solo se serve
+    return animFx.load.then(d => (d && currentUnitOpen && currentUnitOpen.su ? window.BFFX.addPack('fx-summoner.json').then(() => d) : d));
 }
 // due tele nel riquadro: dietro e davanti all'unità
 function ensureAnimFxStage() {
@@ -4476,14 +4579,14 @@ function ensureAnimFxStage() {
 function animFxKinds(u) {
     if (!u) return [];
     const allowed = getEffectTypesForRarity(u.rarity);
-    const kinds = EFFECT_TYPES.filter(k => k === 'atk' || (allowed.includes(k) && hasSkillContent(u.skills && u.skills[k])));
+    const kinds = EFFECT_TYPES.filter(k => k === 'atk' || ((u.su || allowed.includes(k)) && hasSkillContent(u.skills && u.skills[k])));
     return animDbb() ? kinds.concat('dbb') : kinds;
 }
 function animFxMove(kind) {
     const u = currentUnitOpen;
     if (!u || !window.BFFX || !window.BFFX.data) return null;
     if ((kind || animFx.kind) === 'dbb') return animDbbMove();
-    return window.BFFX.move(String(u.realId), kind || animFx.kind, String(u.element || '').replace(/^Element\s+/i, '').trim().toLowerCase());
+    return window.BFFX.move(String(u.fxId || u.realId), kind || animFx.kind, String(u.element || '').replace(/^Element\s+/i, '').trim().toLowerCase());
 }
 // prima la mossa scelta, poi le altre un po' alla volta
 function preloadAnimFx() {
@@ -4531,9 +4634,9 @@ function fireAnimFx(offset) {
     const g = stage.W / DUNGEON_STAGE_W;                    // 1 pixel del gioco
     const zoom = 2 * p.scale / g;                           // quanto è ingrandita l'unità rispetto al gioco
     const k = Math.max(1, Math.min(ANIM_FX_ZOOM, zoom));
-    const up = 105 * g * k, here = p.home - offset;
+    const up = 105 * g * k, here = p.home - offset, foot = animFootY(offset);
     const foeX = Math.max(p.w * 0.16, Math.min(p.w * ANIM_FX_ENEMY_X, here - p.w * ANIM_FX_REACH));
-    const at = x => [{ x, y: p.ground - up / 2, up, foot: p.ground }];
+    const at = x => [{ x, y: foot - up / 2, up, foot }];
     animFx.run = stage.play(m, {
         g, k, fieldH: stage.H, foe: false,
         segs: m.hits.map(h => ({ hits: h.length })),
@@ -4633,7 +4736,32 @@ async function preloadAnimDbb() {
 }
 const animDbbReady = () => !!(animDbb() && window.BFFX && window.BFFX.data);
 
-function animSamAt(ctx, anim, f) {
+// un'immagine di luci (il nero vale "niente"): il nero diventa trasparente, così sommandola non copre quello che c'è sotto
+const animLightPics = new Map();
+function animLightPic(pic) {
+    if (!animLightPics.has(pic)) {
+        let out = pic;
+        try {
+            const cv = document.createElement('canvas');
+            cv.width = pic.naturalWidth;
+            cv.height = pic.naturalHeight;
+            const c = cv.getContext('2d', { willReadFrequently: true });
+            c.drawImage(pic, 0, 0);
+            const d = c.getImageData(0, 0, cv.width, cv.height), q = d.data;
+            for (let i = 0; i < q.length; i += 4) {
+                const a = q[i + 3] / 255, m = Math.max(q[i], q[i + 1], q[i + 2]);
+                if (m < 2) { q[i + 3] = 0; continue; }
+                q[i + 3] = m * a;
+                q[i] = q[i] * 255 / m; q[i + 1] = q[i + 1] * 255 / m; q[i + 2] = q[i + 2] * 255 / m;
+            }
+            c.putImageData(d, 0, 0);
+            out = cv;
+        } catch (err) { /* immagine non leggibile: com'è */ }
+        animLightPics.set(pic, out);
+    }
+    return animLightPics.get(pic);
+}
+function animSamAt(ctx, anim, f, light) {
     (anim.frames[Math.max(0, Math.min(anim.frames.length - 1, f))] || []).forEach(o => {
         const pic = anim.pics[o[1]], i = anim.images[o[1]];
         if (!pic || o[8] <= 0.004) return;
@@ -4642,7 +4770,7 @@ function animSamAt(ctx, anim, f) {
         ctx.scale(1 / 20, 1 / 20);               // nei file .sam le misure sono in ventesimi di pixel
         ctx.transform(o[2], o[3], o[4], o[5], o[6], o[7]);
         ctx.transform(i.a, i.b, i.c, i.d, i.tx, i.ty);
-        ctx.drawImage(pic, 0, 0);
+        ctx.drawImage(light ? animLightPic(pic) : pic, 0, 0);
         ctx.restore();
     });
 }
@@ -4690,7 +4818,7 @@ async function playAnimDbbScene() {
         ctx.clearRect(0, 0, w, h);
         ctx.setTransform(k, 0, 0, k, 0, 0);
         const veil = Math.min(cl(ms / 120), cl((ANIM_DBB_MS - ms) / 220));
-        ctx.fillStyle = `rgba(4, 6, 10, ${(0.85 * veil).toFixed(3)})`;
+        ctx.fillStyle = `rgba(14, 16, 34, ${(0.55 * veil).toFixed(3)})`;       // scuro ma mai nero
         ctx.fillRect(0, 0, W, H);
         // righe di luce che scorrono: lo stesso file del gioco, allargato a tutto lo schermo
         if (line) {
@@ -4699,7 +4827,7 @@ async function playAnimDbbScene() {
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
             ctx.scale(W / 640, Math.max(1, H / 1136));
-            animSamAt(ctx, line, Math.floor(f));
+            animSamAt(ctx, line, Math.floor(f), true);
             ctx.restore();
         }
         // un pannello scende dall'alto, l'altro sale dal basso; poi escono dalla parte opposta
@@ -4757,9 +4885,9 @@ function placeAnimMate(offset) {
     const p = animViewPlace, el = animMate.el;
     if (!p || !el) return;
     const m = GameSprite.measure(el.sprite), H = p.w * DUNGEON_STAGE_H / DUNGEON_STAGE_W;
-    const x = p.home - offset - p.w * 0.045, y = p.ground - H * 0.13;
-    // tutto dentro alla finestra
-    const s = Math.min(p.scale, x / m.ext.left, (p.w - x) / m.ext.right, y / m.ext.up);
+    const x = p.home - offset - p.w * 0.045, y = animFootY(offset) - H * 0.13;
+    // dentro alla finestra, ma non troppo piccolo
+    const s = Math.max(p.scale * 0.75, Math.min(p.scale, x / m.ext.left, (p.w - x) / m.ext.right, y / m.ext.up));
     el.style.width = `${(m.w * s).toFixed(1)}px`;
     el.style.height = `${(m.h * s).toFixed(1)}px`;
     el.style.left = `${(x - m.ext.left * s).toFixed(1)}px`;
@@ -4798,6 +4926,8 @@ function stepAnimMove(run, now) {
     const shown = animViewSize ? animMoveMotion() : null;
     const type = unitMoveType(currentUnitOpen);
     const dual = animFx.kind === 'dbb';     // Dual Brave Burst: va avanti anche chi di solito attacca da fermo (come nel gioco)
+    // con il Dual Brave Burst cambia il posto dell'attacco: si rifanno i conti
+    if (shown && animViewPlace && animViewPlace.plan !== animFitPlan()) sizeAnimViewer();
     let d = type === 3 && !dual ? 0 : animMoveDistance();
     if (d < 2) d = 0;                       // chi attacca da fermo resta al suo posto
     // il "default" è idle + attacco: l'attacco comincia quando mancano i secondi dell'atk
@@ -4833,10 +4963,15 @@ function stepAnimMove(run, now) {
     const play = () => { run.paused = null; const p = v.play(); if (p && p.catch) p.catch(() => { }); };
     // l'animazione è arrivata in fondo (o è ricominciata da capo)
     const ended = () => el > 0.15 && (v.ended || v.currentTime + 0.05 < run.lastT);
+    // l'unità nel punto dove si trova adesso (attaccando può stare un po' più in basso)
+    const place = () => {
+        const y = d ? animFootY(run.offset) - animViewPlace.ground : 0;
+        c.style.transform = run.offset ? `translate(${(-run.offset).toFixed(1)}px, ${y.toFixed(1)}px)` : '';
+    };
     if (shown.type === 'atk') {
         // atk: chi si muove sta già davanti al nemico (a sinistra) e attacca senza spostarsi
         run.offset = d;
-        c.style.transform = d ? `translateX(${(-d).toFixed(1)}px)` : '';
+        place();
         c.style.opacity = '';
         if (run.phase === 'start') {
             setMoveOver(run, v, '');
@@ -4927,7 +5062,7 @@ function stepAnimMove(run, now) {
             break;
         }
     }
-    c.style.transform = run.offset ? `translateX(${(-run.offset).toFixed(1)}px)` : '';
+    place();
     c.style.opacity = opacity < 1 ? opacity.toFixed(2) : '';
     // mentre corre (andata e ritorno) lo sprite mostra la sua animazione "move" al posto della posa ferma
     setMoveOver(run, v, type !== 2 && (run.phase === 'go' || run.phase === 'back') ? 'move' : '');
@@ -5473,6 +5608,12 @@ async function getValidFullArts(unitId) {
     const strId = String(unitId);
     let validImages = [];
 
+    // evocatore: l'illustrazione si monta con le due metà del gioco
+    if (window.SuUnit && SuUnit.isId(strId)) {
+        const url = await SuUnit.art(strId).catch(() => '');
+        return url ? [url] : [];
+    }
+
     // Se l'ID inizia con "7", appartiene alle unità europee nella cartella specifica
     if (strId.startsWith('7')) {
         validImages.push(`../img/Unit/img Europe/Full Art/Unit_ills_full_${strId}.png`);
@@ -5544,7 +5685,7 @@ function setupFullArtEvocationFx(unit) {
     const stars = document.getElementById('fullArtStars');
     if (!fx || !circle || !stars || !unit) return;
 
-    const rarity = String(unit.rarity || '').trim().toLowerCase();
+    const rarity = String(unit.rarity || unit.circle || '').trim().toLowerCase();
     let className = 'rarity-rainbow';
 
     if (rarity === '1' || rarity === '2') {
@@ -5562,7 +5703,7 @@ function setupFullArtEvocationFx(unit) {
     fx.classList.remove('rarity-white', 'rarity-gold', 'rarity-red', 'rarity-rainbow', 'rarity-omni');
     fx.classList.add(className);
 
-    circle.src = getEvocationCircle(unit.rarity);
+    circle.src = getEvocationCircle(unit.rarity || unit.circle);
     circle.onerror = function () { circle.style.display = 'none'; fx.classList.add('no-circle'); placeFullArt(); };
     circle.onload = function () { circle.style.display = 'block'; fx.classList.remove('no-circle'); placeFullArt(); };
 
@@ -5708,6 +5849,16 @@ async function toggleFullArt() {
     requestAnimationFrame(placeFullArt);
 
     if (button) button.classList.add('active');
+
+    // evocatore: scorrendo si vedono anche le altre varianti (maschio e femmina, le tre pettinature)
+    const unit = currentUnitOpen;
+    if (unit.su) {
+        SuUnit.artVariants(unitId).then(all => {
+            if (!isFullArtOpen || currentUnitOpen !== unit || all[0] !== currentFullArtImages[0]) return;
+            currentFullArtImages = all;
+            updateFullArtNav();
+        }).catch(() => { /* resta solo la prima */ });
+    }
 }
 
 /* ==========================================================================
@@ -5963,9 +6114,6 @@ window.addEventListener('resize', () => {
 
 function updateFullArtDisplay() {
     const image = document.getElementById('fullArtModalImage');
-    const prevBtn = document.getElementById('fullArtPrev');
-    const nextBtn = document.getElementById('fullArtNext');
-    const counter = document.getElementById('fullArtCounter');
 
     if (!image) return;
 
@@ -5975,7 +6123,14 @@ function updateFullArtDisplay() {
     image.onload = placeFullArt;
     image.src = currentFullArtImages[currentFullArtIndex];
     if (image.complete) requestAnimationFrame(placeFullArt);
+    updateFullArtNav();
+}
 
+// frecce e contatore, quando le illustrazioni sono più di una
+function updateFullArtNav() {
+    const prevBtn = document.getElementById('fullArtPrev');
+    const nextBtn = document.getElementById('fullArtNext');
+    const counter = document.getElementById('fullArtCounter');
     const total = currentFullArtImages.length;
     if (total > 1) {
         if (window.innerWidth > 1024) {
@@ -6709,7 +6864,7 @@ function showMotion(type) {
             if (imgTag) imgTag.onerror = tryNext;
 
             // prima lo sprite del gioco; se l'unità non ce l'ha, i video
-            if (GameSprite.hasNow(unit.realId) === false) {
+            if (!unit.su && GameSprite.hasNow(unit.realId) === false) {
                 showCandidate();
                 return;
             }
@@ -6939,6 +7094,11 @@ function toggleEffects() {
     else enterEffectMode(currentEffect);
 }
 
+// default, idle o atk: quella che si vede adesso
+function currentMotion() {
+    return ['idle', 'atk'].find(t => { const c = document.getElementById(`container_${t}`); return c && c.style.display !== 'none'; }) || 'default';
+}
+
 function toggleImg() {
     if (isFullArtOpen || effectMode) return;
     const dCont = document.getElementById('container_default');
@@ -7118,7 +7278,9 @@ window.addEventListener('resize', () => {
     if ((window.innerWidth <= 600) !== gridIsMobile) refreshGridKeepPlace();
 });
 
-startApp();
+// nella pagina Evocatore (Summoner/) questo file serve solo per il riquadro dell'animazione: niente elenco
+if (document.getElementById('sumPage')) initListeners();
+else startApp();
 
 /* ==========================================================================
    PROTEZIONE DI IMMAGINI E ANIMAZIONI

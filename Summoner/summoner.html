@@ -4,12 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- riquadro dell'animazione, sezioni e Full Art: gli stessi della scheda delle unità -->
+    <link rel="stylesheet" href="../Units/assets/unit-list.css">
     <link rel="stylesheet" href="../index.css">
     <link rel="stylesheet" href="../Summoner/assets/summoner.css">
     <title>Brave Frontier - Evocatore</title>
 </head>
 
-<body class="home-bg">
+<body class="fix-page">
     <header class="main-header">
         <div class="header-container">
             <a href="../index.html" class="logo-area">
@@ -34,15 +36,92 @@
         </div>
     </header>
 
-    <main class="sum-content" id="sumMain">
-        <h2 data-i18n="nav.summoner">Evocatore</h2>
-        <!-- Tutto il resto lo scrive Summoner/assets/summoner.js con i dati di data/summoner.json -->
-        <div class="sum-page notranslate" id="sumPage" data-tab="look"></div>
-    </main>
+    <h1 class="fix-title" data-i18n="nav.summoner">Evocatore</h1>
+
+    <!-- In alto, ferma come i filtri della lista unità: la fascia con aspetto e arma (sumLook).
+         Sotto, fatta come la scheda di un'unità: riquadro dell'animazione (sumArena), nome e statistiche (sumTop),
+         schede (sumTabs); scorre solo sumMain. Sul telefono fascia, nome e bottoni vanno nella prima scheda (sumMe).
+         I testi li scrive Summoner/assets/summoner.js; il riquadro lo muove Units/assets/main.js -->
+    <div class="sum-page" id="sumPage" data-tab="weapon">
+        <section class="fix-band sum-look notranslate" id="sumLook"></section>
+
+        <div class="sum-sheet" id="sumSheet">
+            <div class="unit_box_top sum-arena" id="sumArena">
+                <div class="sum-fig" id="sumFig"></div>
+
+                <div class="unit_gif">
+                    <div id="container_default" class="anim-container" style="display:inline">
+                        <video id="video_default" loop muted playsinline webkit-playsinline class="unit-media-style" style="display:none"></video>
+                        <img id="img_default" class="unit-media-style" style="display:none">
+                        <div class="shadow"></div>
+                    </div>
+                    <div id="container_idle" class="anim-container" style="display:none">
+                        <video id="video_idle" loop muted playsinline webkit-playsinline class="unit-media-style" style="display:none"></video>
+                        <img id="img_idle" class="unit-media-style" style="display:none">
+                        <div class="shadow"></div>
+                    </div>
+                    <div id="container_atk" class="anim-container" style="display:none">
+                        <video id="video_atk" loop muted playsinline webkit-playsinline class="unit-media-style" style="display:none"></video>
+                        <img id="img_atk" class="unit-media-style" style="display:none">
+                        <div class="shadow"></div>
+                    </div>
+                </div>
+
+                <div class="btn_top" id="btn_btm5_container">
+                    <img src="../img/Button For Change/btm5.png" id="btn_btm5" alt="Full Art">
+                </div>
+                <div class="bottom_buttons_group">
+                    <div class="btn_motion" onclick="toggleImg()">
+                        <img src="../img/Button For Change/btm1.png" id="btn_default" alt="Default" style="display:inline">
+                        <img src="../img/Button For Change/btm2.png" id="btn_idle" alt="Idle" style="display:none">
+                        <img src="../img/Button For Change/btm3.png" id="btn_atk" alt="Attack" style="display:none">
+                    </div>
+                    <div class="btn_extra" id="btn_btm4_container">
+                        <img src="../img/Button For Change/btm4.png" id="btn_btm4" alt="Area">
+                    </div>
+                </div>
+            </div>
+
+            <div class="sum-tools notranslate" id="sumTools">
+                <div id="animSizePicker" class="anim-size-picker"></div>
+                <div class="sum-acts" id="sumActs"></div>
+            </div>
+            <section class="sum-top notranslate" id="sumTop"></section>
+            <div class="sum-tabs notranslate" id="sumTabs" role="tablist"></div>
+            <div class="sum-head notranslate" id="sumHead" hidden></div>
+            <main class="fix-list sum-body" id="sumMain">
+                <div class="sum-me" id="sumMe" role="tabpanel" hidden></div>
+                <div class="sum-panel notranslate" id="sumPanel" role="tabpanel" tabindex="-1"></div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Full Art, come nella sezione Unità -->
+    <div id="fullArtModal" class="fullart-modal" aria-hidden="true">
+        <div class="fullart-modal-content" role="dialog" aria-modal="true" aria-label="Full Art">
+            <button type="button" id="closeFullArtModal" class="fullart-close" aria-label="&times;">&times;</button>
+            <div id="fullArtCounter" class="fullart-counter">1 / 1</div>
+            <button type="button" id="fullArtPrev" class="fullart-nav-btn prev-btn" onclick="prevFullArt()">&#10094;</button>
+            <div class="fullart-media-box">
+                <div id="fullArtEvocationFx" class="fullart-evocation-fx rarity-white" aria-hidden="true">
+                    <img id="fullArtEvocationCircle" class="fullart-evocation-circle" src="" alt="">
+                    <div id="fullArtStars" class="fullart-stars"></div>
+                </div>
+                <img id="fullArtModalImage" src="" alt="Full Art">
+                <div id="fullArtQuotePanel" class="fullart-quote-panel" data-step="1" aria-live="polite">
+                    <img class="fullart-quote-frame" src="../img/Decoration/Decoro_Cornice_word.png" alt="">
+                    <p id="fullArtQuoteText" class="fullart-quote-text"></p>
+                </div>
+            </div>
+            <button type="button" id="fullArtNext" class="fullart-nav-btn next-btn" onclick="nextFullArt()">&#10095;</button>
+        </div>
+    </div>
 
     <script src="../script.js"></script>
     <script src="../sphere-text.js"></script>
     <script src="../summoner-core.js"></script>
+    <script src="../Units/assets/main.js"></script>
+    <script src="../Units/assets/summoner-unit.js"></script>
     <script src="../Summoner/assets/summoner.js"></script>
 </body>
 

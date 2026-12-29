@@ -221,12 +221,14 @@ function solidBox(img, add) {
         const c = cv.getContext('2d', { willReadFrequently: true });
         c.drawImage(img, 0, 0, N, N);
         const d = c.getImageData(0, 0, N, N).data;
-        let x0 = N, y0 = N, x1 = -1, y1 = -1;
+        let x0 = N, y0 = N, x1 = -1, y1 = -1, full = 0, black = 0;
         for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
             const i = (y * N + x) * 4, a = d[i + 3];
+            if (a > 60) { full += a; if (Math.max(d[i], d[i + 1], d[i + 2]) < 28) black += a; }
             if (a < 5 || (add && Math.max(d[i], d[i + 1], d[i + 2]) * a < 5 * 255)) continue;
             if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
         }
+        img.dark = full > N * N * 25 ? black / full : 0;      // parte nera, da 0 a 1 (solo se l'immagine non è quasi vuota)
         if (x1 >= 0) {
             x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(N, x1 + 2); y1 = Math.min(N, y1 + 2);
             out = [x0 * w / N, y0 * h / N, (x1 - x0) * w / N, (y1 - y0) * h / N];
@@ -313,19 +315,65 @@ function hitFrames(m, segs) {
    ========================================================================== */
 const MAX_QUADS = 1500;
 const VERT = 'attribute vec2 p;attribute vec2 t;attribute vec4 c;uniform vec2 s;varying vec2 v;varying vec4 k;void main(){v=t;k=c;gl_Position=vec4(p.x*s.x-1.0,1.0-p.y*s.y,0.0,1.0);}';
+/* MAI IL NERO ASSOLUTO: nei file del gioco molti attacchi spengono lo schermo con sfondi neri pieni.
+   Qui lo scuro resta (serve a far risaltare le luci) ma il campo si deve sempre vedere: gli effetti si disegnano
+   prima da parte, poi si copiano sul campo limitando quanto possono coprirlo i punti scuri.
+   DARK_MAX = quanto si può scurire il campo al massimo (0 = niente, 1 = nero), sommando la tela dietro e quella davanti */
+const DARK_MAX = 0.55;
+const VERT_END = 'attribute vec2 p;varying vec2 v;void main(){v=p*0.5+0.5;gl_Position=vec4(p,0.0,1.0);}';
+// m = quanto può coprire un punto nero, k = quanto in fretta i colori tornano pieni (q è già moltiplicato per la trasparenza)
+const FRAG_END = 'precision mediump float;uniform sampler2D x;uniform vec2 m;varying vec2 v;void main(){vec4 q=texture2D(x,v);float l=0.5*max(q.r,max(q.g,q.b))+dot(q.rgb,vec3(0.15,0.29,0.06));gl_FragColor=vec4(q.rgb,min(q.a,m.x+m.y*l));}';
 const FRAG = 'precision mediump float;uniform sampler2D x;varying vec2 v;varying vec4 k;void main(){vec4 q=texture2D(x,v);gl_FragColor=vec4(q.rgb*k.rgb,q.a*k.a);}';
 function glLayer(canvas) {
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, failIfMajorPerformanceCaveat: !window.BFFX_SOFT });
     if (!gl) return null;
     let prog, vb, ib, loc, tex = new Map(), lost = false, n = 0, cur = null, W = 1, H = 1, uploads = 0;
+    let end = null, off = null, aside = false;        // disegno da parte: programma per la copia, tela nascosta
     const verts = new Float32Array(MAX_QUADS * 32);
+    // torna al disegno normale dei pezzi
+    const usual = () => {
+        gl.useProgram(prog);
+        gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+        [[2, 0], [2, 8], [4, 16]].forEach(([size, at], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, gl.FLOAT, false, 32, at); });
+    };
+    // la tela nascosta, grande come quella vera
+    const hidden = (w, h) => {
+        if (off && off.w === w && off.h === h) return off;
+        if (!off) off = { t: gl.createTexture(), f: gl.createFramebuffer() };
+        gl.bindTexture(gl.TEXTURE_2D, off.t);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, off.f);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, off.t, 0);
+        off.ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+        off.w = w; off.h = h;
+        cur = null;
+        return off;
+    };
     const setup = () => {
         const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
-        prog = gl.createProgram();
-        gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
-        gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
-        gl.linkProgram(prog);
-        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+        // (stessi numeri per i dati dei due programmi: 0 = posizione, 1 = immagine, 2 = colore)
+        const make = (v, f) => {
+            const o = gl.createProgram();
+            gl.attachShader(o, sh(gl.VERTEX_SHADER, v));
+            gl.attachShader(o, sh(gl.FRAGMENT_SHADER, f));
+            ['p', 't', 'c'].forEach((name, i) => gl.bindAttribLocation(o, i, name));
+            gl.linkProgram(o);
+            return gl.getProgramParameter(o, gl.LINK_STATUS) ? o : null;
+        };
+        prog = make(VERT, FRAG);
+        if (!prog) return false;
+        off = null;
+        aside = false;
+        const last = make(VERT_END, FRAG_END);
+        end = last && { prog: last, m: gl.getUniformLocation(last, 'm'), vb: gl.createBuffer() };
+        if (end) {
+            gl.bindBuffer(gl.ARRAY_BUFFER, end.vb);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        }
         gl.useProgram(prog);
         loc = gl.getUniformLocation(prog, 's');
         vb = gl.createBuffer();
@@ -336,11 +384,7 @@ function glLayer(canvas) {
         for (let k = 0; k < MAX_QUADS; k++) idx.set([k * 4, k * 4 + 1, k * 4 + 2, k * 4 + 2, k * 4 + 1, k * 4 + 3], k * 6);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
-        [['p', 2, 0], ['t', 2, 8], ['c', 4, 16]].forEach(([name, size, off]) => {
-            const a = gl.getAttribLocation(prog, name);
-            gl.enableVertexAttribArray(a);
-            gl.vertexAttribPointer(a, size, gl.FLOAT, false, 32, off);
-        });
+        usual();
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         gl.disable(gl.DEPTH_TEST);
@@ -372,16 +416,40 @@ function glLayer(canvas) {
         return t;
     };
     return {
-        begin(w, h, res) {
+        // fx = ci sono effetti: si disegnano da parte e poi si passa da settle()
+        begin(w, h, res, fx) {
             if (lost) return false;
             W = w; H = h;
             const cw = Math.max(1, Math.round(w * res)), ch = Math.max(1, Math.round(h * res));
             if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+            aside = !!(fx && end && hidden(cw, ch).ok);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, aside ? off.f : null);
             gl.viewport(0, 0, cw, ch);
             gl.clear(gl.COLOR_BUFFER_BIT);
             gl.uniform2f(loc, 2 / W, 2 / H);
             n = 0; cur = null; uploads = 0;
             return true;
+        },
+        // gli effetti sono finiti: si copiano sulla tela vera senza nero assoluto. Quello che si disegna dopo
+        // (cristalli, numeri, scritte) non viene toccato
+        settle(m, k) {
+            flush();
+            if (!aside) return;
+            aside = false;
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.disable(gl.BLEND);
+            gl.useProgram(end.prog);
+            gl.uniform2f(end.m, m, k);
+            gl.bindBuffer(gl.ARRAY_BUFFER, end.vb);
+            gl.disableVertexAttribArray(1);
+            gl.disableVertexAttribArray(2);
+            gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+            gl.bindTexture(gl.TEXTURE_2D, off.t);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            gl.enable(gl.BLEND);
+            usual();
+            cur = null;
         },
         // img = immagine, (a b c d e f) = dove va (pixel della pagina), (sx sy sw sh) = pezzo dell'immagine, colore, luce
         quad(img, a, b, c, d, e, f, sx, sy, sw, sh, r, g, bl, al, add) {
@@ -441,9 +509,35 @@ function flatLayer(canvas) {
         }
         return m.get(key);
     };
-    let z = 1;
+    // luci: il nero diventa trasparente, altrimenti sommandolo coprirebbe il campo
+    const lits = new Map();
+    const lit = img => {
+        if (!lits.has(img)) {
+            let out = img;
+            try {
+                const cv = document.createElement('canvas');
+                cv.width = img.naturalWidth || img.width; cv.height = img.naturalHeight || img.height;
+                const c = cv.getContext('2d', { willReadFrequently: true });
+                c.drawImage(img, 0, 0);
+                const d = c.getImageData(0, 0, cv.width, cv.height), q = d.data;
+                for (let i = 0; i < q.length; i += 4) {
+                    const m = Math.max(q[i], q[i + 1], q[i + 2]);
+                    if (m < 2) { q[i + 3] = 0; continue; }
+                    q[i + 3] = q[i + 3] * m / 255;
+                    q[i] = q[i] * 255 / m; q[i + 1] = q[i + 1] * 255 / m; q[i + 2] = q[i + 2] * 255 / m;
+                }
+                c.putImageData(d, 0, 0);
+                out = cv;
+            } catch (err) { /* immagine non leggibile: com'è */ }
+            lits.set(img, out);
+        }
+        return lits.get(img);
+    };
+    let z = 1, area = 1, dark = 0;
     return {
-        begin(w, h, res) {
+        begin(w, h, res, fx, behind) {
+            area = w * h;
+            dark = behind || 0;
             const cw = Math.max(1, Math.round(w * res)), ch = Math.max(1, Math.round(h * res));
             if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
             z = res;
@@ -453,11 +547,20 @@ function flatLayer(canvas) {
             return true;
         },
         quad(img, a, b, c, d, e, f, sx, sy, sw, sh, r, g, bl, al, add) {
+            // immagine nera: può coprire il campo solo fino a DARK_MAX, contando anche quelle già disegnate
+            const dk = add ? 0 : r + g + bl < 0.15 ? 1 : img.dark || 0;
+            if (dk > 0.5) {
+                const big = Math.abs(a * d - b * c) * sw * sh > area * 0.2;
+                al = Math.min(al, big ? Math.max(0, 1 - (1 - DARK_MAX) / (1 - dark)) : DARK_MAX);
+                if (big) dark = 1 - (1 - dark) * (1 - al * dk);
+                if (al <= 0.004) return;
+            }
             ctx.globalCompositeOperation = add ? 'lighter' : 'source-over';
             ctx.globalAlpha = Math.min(1, al);
             ctx.setTransform(a * z, b * z, c * z, d * z, e * z, f * z);
-            ctx.drawImage(tint(img, r, g, bl), sx, sy, sw, sh, 0, 0, sw, sh);
+            ctx.drawImage(tint(add ? lit(img) : img, r, g, bl), sx, sy, sw, sh, 0, 0, sw, sh);
         },
+        settle() { },
         end() { },
         warm() { },
         trim() { },
@@ -723,6 +826,7 @@ function stage({ back, front, clock }) {
             else L.quad(img, a, b, c, d, x, y, bx, by, bw, bh, q.cr + (q.er - q.cr) * f, q.cg + (q.eg - q.cg) * f, q.cb + (q.eb - q.cb) * f, al, em.add);
         }
     };
+    let veil = 0;                              // quanto scuriscono il campo gli sfondi neri disegnati su questa tela
     const drawSam = (p, L, now) => {
         const anim = p.anim, pos = (now - p.t0) / 1000 * (p.fps || anim.fps || 30);
         const f = Math.floor(Math.max(0, pos));
@@ -745,6 +849,7 @@ function stage({ back, front, clock }) {
             const X = ox + m * (a * i.tx + c * i.ty + x) + A * bx + C * by, Y = oy + k * (b * i.tx + d * i.ty + y) + B * bx + D * by;
             const w1 = A * bw, w2 = C * bh, h1 = B * bw, h2 = D * bh;
             if (X + Math.max(0, w1, w2, w1 + w2) < 0 || X + Math.min(0, w1, w2, w1 + w2) > W || Y + Math.max(0, h1, h2, h1 + h2) < 0 || Y + Math.min(0, h1, h2, h1 + h2) > H) continue;
+            if (!anim.add && img.dark > 0.5 && Math.abs(A * D - B * C) * bw * bh > W * H * 0.5) veil = 1 - (1 - veil) * (1 - Math.min(1, al) * img.dark);
             L.quad(img, A, B, C, D, X, Y, bx, by, bw, bh, 1, 1, 1, Math.min(1, al), anim.add);
         }
         return true;
@@ -766,7 +871,7 @@ function stage({ back, front, clock }) {
         keep(ems, em => stepEmitter(em, dt));
         // la grafica del gioco è larga 640 pixel: disegnare più fitto non serve
         const res = Math.min(window.devicePixelRatio || 1, 2, Math.max(1, 720 / Math.max(1, W))) * (quality.v < 0.7 ? 0.75 : 1);
-        let still = !sams.length && !ems.length && !runs.length;
+        let still = !sams.length && !ems.length && !runs.length, behind = 0;
         NAMES.forEach(name => {
             const L = layers[name];
             if (!L) return;
@@ -776,7 +881,9 @@ function stage({ back, front, clock }) {
                 return;
             }
             if (!used[name]) { used[name] = true; cvs[name].style.visibility = ''; }
-            if (!L.begin(W, H, res)) { still = false; return; }
+            const fx = sams.some(p => !p.top && mine(p)) || ems.some(mine);
+            if (!L.begin(W, H, res, fx, behind)) { still = false; return; }
+            veil = 0;
             // nell'ordine in cui sono partiti (come nel gioco): l'ultimo sta sopra
             let k = 0;
             keep(sams, p => {
@@ -785,6 +892,12 @@ function stage({ back, front, clock }) {
                 return drawSam(p, L, now);
             });
             for (; k < ems.length; k++) if (mine(ems[k])) drawEmitter(ems[k], L);
+            if (fx) {
+                // quello che resta da scurire: la tela davanti tiene conto di quella dietro
+                const left = 1 - behind, m = Math.max(0.05, 1 - (1 - DARK_MAX) / left);
+                L.settle(Math.min(DARK_MAX, m), 0.75 / left);
+                if (name === 'back') behind = Math.min(DARK_MAX, veil);
+            }
             const others = top => keep(things, t => {
                 if (t.top !== top || !mine(t)) return true;
                 const r = t.draw(L, now, dt);

@@ -9,7 +9,7 @@
     <title>Brave Frontier - Sphere</title>
 </head>
 
-<body class="home-bg">
+<body class="fix-page">
     <header class="main-header">
         <div class="header-container">
             <a href="../index.html" class="logo-area">
@@ -34,10 +34,16 @@
         </div>
     </header>
 
-    <main class="sph-content" id="sphMain">
-        <h2 data-i18n="nav.sphere">Sfere</h2>
-        <!-- Filtri ed elenco li scrive Sphere/assets/sphere.js con i dati di data/spheres.json -->
-        <div class="sph-tools notranslate" id="sphTools"></div>
+    <h1 class="fix-title" data-i18n="nav.sphere">Sfere</h1>
+
+    <!-- Filtri: restano fermi in alto, come nella lista unità. Li scrive Sphere/assets/sphere.js -->
+    <section class="fix-band">
+        <div class="fix-in notranslate" id="sphTools"></div>
+    </section>
+
+    <!-- Elenco: è l'unica parte che scorre (dati di data/spheres.json) -->
+    <main class="fix-list sph-content" id="sphMain">
+        <div class="sph-count notranslate"><span id="sphCount" role="status"></span><button type="button" class="sph-reset" id="sphReset" hidden></button></div>
         <div class="sph-grid notranslate" id="sphGrid"></div>
         <div class="sph-end notranslate" id="sphEnd"></div>
     </main>
