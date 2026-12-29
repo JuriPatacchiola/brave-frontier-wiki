@@ -5788,3 +5788,28 @@ html.is-mission .scene-slots {
 .is-cutin .ms-head {
     filter: brightness(0.3);
 }
+
+/* ---------- evocatore (avatar del 3° capitolo) ---------- */
+.sq-tb.te-su {
+    flex: 1 1 auto;
+    min-width: 0;
+    border-color: #a98d35;
+    background: linear-gradient(180deg, #6b5518, #3a2d0a);
+    color: #ffe9ae;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.pitem.is-su {
+    color: #ffe08a;
+    font-weight: bold;
+}
+
+.pitem.is-su img {
+    border-color: #d4af37;
+    box-shadow: 0 0 10px rgba(212, 175, 55, 0.55);
+}
+
+.bl-skill p.is-lines {
+    white-space: pre-line;
+}

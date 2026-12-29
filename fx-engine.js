@@ -127,11 +127,27 @@ function load() {
             const parts = {};
             const add = list => Object.entries(list || {}).forEach(([name, v]) => { const o = {}; pa.keys.forEach((k, n) => { o[k] = v[n]; }); parts[name] = o; });
             if (pa && pa.keys) { add(pa.p); add(fx.p); }
-            data = { fx, parts };
+            data = { fx, parts, keys: pa && pa.keys };
             return data;
         });
     }
     return loading;
+}
+
+/* pacchetti in più con le stesse regole, ma con i loro elenchi (es. web/fx-summoner.json: le armi dell'evocatore).
+   Le loro mosse si chiamano su<arma>e<elemento> */
+const packs = new Map();
+let packUnits = {};
+function addPack(file) {
+    if (!packs.has(file)) {
+        packs.set(file, Promise.all([load(), fetch(DIR + 'web/' + file).then(r => (r.ok ? r.json() : null)).catch(() => null)]).then(([d, fx]) => {
+            if (!d || !fx) { packs.delete(file); return null; }
+            if (d.keys) Object.entries(fx.p || {}).forEach(([name, v]) => { if (d.parts[name]) return; const o = {}; d.keys.forEach((k, n) => { o[k] = v[n]; }); d.parts[name] = o; });
+            Object.keys(fx.u).forEach(id => { packUnits[id] = fx; });
+            return fx;
+        }));
+    }
+    return packs.get(file);
 }
 
 /* ---------- animazioni .sam ---------- */
@@ -230,8 +246,8 @@ function particleImg(h) {
 
 /* ---------- le mosse delle unità ---------- */
 // { ev: [{ f, n, sam, sc, at, ax, ay, dx, dy, flip, layer, side }], hits: [[fotogrammi], ...] }
-function build(parts, hits) {
-    const fx = data.fx, ev = [];
+function build(parts, hits, pack) {
+    const fx = pack || data.fx, ev = [];
     (parts || []).forEach(p => {
         for (let k = 1; k + 2 < p.length; k += 3) {
             (fx.g[p[k + 1]] || []).forEach(r => {
@@ -247,16 +263,17 @@ const moves = new Map();
 // kind = atk | bb | sbb | ubb. Le unità che nei file del gioco non ci sono usano gli effetti normali del loro elemento
 function move(id, kind, el, monster) {
     if (!data || !id) return null;
+    if (/^su\d/.test(id) && !packUnits[id]) return null;      // pacchetto non ancora arrivato
     const key = id + ':' + kind;
     if (!moves.has(key)) {
-        const fx = data.fx, k = KEYS[kind];
+        const pack = packUnits[id], fx = pack || data.fx, k = KEYS[kind];
         let d = fx.u[id];
         if (typeof d === 'string') d = fx.u[d];
-        if (!d || (!d[k] && !d['h' + k] && kind === 'atk')) {
+        if (!pack && (!d || (!d[k] && !d['h' + k] && kind === 'atk'))) {
             const x = fx.x[el] || fx.x.fire;
             d = kind === 'atk' ? x : (monster ? null : fx.u[x.id]);
         }
-        const m = d && (d[k] || d['h' + k]) ? build(d[k], d['h' + k]) : null;
+        const m = d && (d[k] || d['h' + k]) ? build(d[k], d['h' + k], pack) : null;
         moves.set(key, m && (m.ev.length || m.hits.length) ? m : null);
     }
     return moves.get(key);
@@ -788,5 +805,5 @@ function stage({ back, front, clock }) {
     return S;
 }
 
-return { load, get data() { return data; }, move, build, hitFrames, loadSam, samReady, stage, quality, TICKS };
+return { addPack, load, get data() { return data; }, move, build, hitFrames, loadSam, samReady, stage, quality, TICKS };
 })();

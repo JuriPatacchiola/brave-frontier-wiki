@@ -35,6 +35,7 @@
         // Menu
         'nav.units': ['Unità', 'Units', 'Unidades', 'Unités', '单位', 'ユニット'],
         'nav.team': ['Squadra', 'Team', 'Equipo', 'Équipe', '队伍', 'パーティ'],
+        'nav.summoner': ['Evocatore', 'Summoner', 'Invocador', 'Invocateur', '召唤师', '召喚師'],
         'nav.story': ['Storia', 'Story', 'Historia', 'Histoire', '故事', 'ストーリー'],
         'nav.events': ['Eventi', 'Events', 'Eventos', 'Événements', '活动', 'イベント'],
         'nav.items': ['Oggetti', 'Items', 'Objetos', 'Objets', '道具', 'アイテム'],

@@ -160,6 +160,15 @@ const FX = {
     curedeb: ['Cura le anomalie di stato e le riduzioni di ATT, DIF e REC', 'Cures status ailments and ATK, DEF, REC reductions', 'Cura los estados alterados y las reducciones de ATQ, DEF y REC', 'Soigne les altérations et les réductions d’ATQ, DÉF et REC', '解除异常状态与攻击、防御、回复降低', '状態異常と攻撃・防御・回復低下を解除'],
     evasion: ['Schiva gli attacchi ({n}%)', 'Dodges attacks ({n}%)', 'Esquiva los ataques ({n}%)', 'Esquive les attaques ({n}%)', '闪避攻击（{n}%）', '攻撃を回避（{n}%）'],
     purge: ['Può togliere {to} {w}{c}, solo contro altri giocatori', 'May remove {w} {to}{c}, PvP only', 'Puede quitar {to} {w}{c}, solo contra jugadores', 'Peut retirer {to} {w}{c}, contre des joueurs seulement', '可解除{to}的{w}{c}（仅限PvP）', '{to}の{w}を解除{c}（対人戦のみ）'],
+    bcnow: ['+{n} CB subito', '+{n} BC at once', '+{n} BC al instante', '+{n} BC tout de suite', '立即 +{n} BC', '即座に +{n} BC'],
+    dr2: ['Danni subiti ancora −{n}%', 'Damage taken a further −{n}%', 'Daño recibido −{n}% más', 'Dégâts subis encore −{n}%', '受到的伤害额外 −{n}%', '受けるダメージさらに −{n}%'],
+    velem: ['I nemici subiscono +{n}% di danni elementali{t}', 'Foes take +{n}% elemental damage{t}', 'Los enemigos reciben +{n}% de daño elemental{t}', 'Les ennemis subissent +{n}% de dégâts élémentaires{t}', '敌人受到的属性伤害 +{n}%{t}', '敵が受ける属性ダメージ +{n}%{t}'],
+    debuff: ['Riduce {s} dei nemici del {n}%{t}', 'Lowers foes’ {s} by {n}%{t}', 'Reduce {s} de los enemigos un {n}%{t}', 'Réduit {s} des ennemis de {n}%{t}', '敌人{s} −{n}%{t}', '敵の{s} −{n}%{t}'],
+    comboall: ['Colpisce tutti i nemici: {h}, potenza {n}%', 'Hits all foes: {h}, power {n}%', 'Golpea a todos los enemigos: {h}, potencia {n}%', 'Frappe tous les ennemis : {h}, puissance {n}%', '攻击全体敌人：{h}，威力{n}%', '敵全体に{h}攻撃（威力{n}%）'],
+    combosingle: ['Colpisce un nemico: {h}, potenza {n}%', 'Hits one foe: {h}, power {n}%', 'Golpea a un enemigo: {h}, potencia {n}%', 'Frappe un ennemi : {h}, puissance {n}%', '攻击单体敌人：{h}，威力{n}%', '敵単体に{h}攻撃（威力{n}%）'],
+    comborandom: ['Colpisce nemici a caso: {h}, potenza {n}%', 'Hits random foes: {h}, power {n}%', 'Golpea a enemigos al azar: {h}, potencia {n}%', 'Frappe des ennemis au hasard : {h}, puissance {n}%', '随机攻击敌人：{h}，威力{n}%', '敵ランダムに{h}攻撃（威力{n}%）'],
+    hits_: ['{n} colpi', '{n} hits', '{n} golpes', '{n} coups', '{n}段', '{n}連'], hit1_: ['1 colpo', '1 hit', '1 golpe', '1 coup', '1段', '1回'],
+    morehp_: [' (di più con molti PS)', ' (more with high HP)', ' (más con muchos PV)', ' (plus avec beaucoup de PV)', '（HP越多威力越高）', '（HPが多いほど威力アップ）'],
     onburst: ['Effetto in più di {b}: {w}', 'Extra effect of {b}: {w}', 'Efecto extra de {b}: {w}', 'Effet en plus de {b} : {w}', '{b}附加效果：{w}', '{b}に追加：{w}'],
     ls: ['Si aggiunge all’abilità leader: {w}', 'Added to the Leader Skill: {w}', 'Se añade a la Leader Skill: {w}', 'S’ajoute à la Leader Skill : {w}', '追加至队长技能：{w}', 'リーダースキルに追加：{w}'],
     raid: ['Nel Guild Raid', 'In Guild Raid', 'En Guild Raid', 'En Guild Raid', '公会Raid中', 'ギルドレイドで']
@@ -241,6 +250,8 @@ function core(f) {
         case 'stat': case 'selfdown': return T(f.k, { s });
         case 'sparkcrit': return T('sparkcrit', { d: num(f.d) });
         case 'sparkvuln': case 'vspark': return T(f.k, { t }) + c;
+        case 'velem': case 'debuff': return T(f.k, { t, s }) + c;
+        case 'combo': return T('combo' + f.mode, { n: range(f.p), h: f.h === 1 ? pick(FX.hit1_) : fill(pick(FX.hits_), { n: f.h }) }) + (Array.isArray(f.p) ? pick(FX.morehp_) : '');
         case 'sparkred': return f.v >= 100 ? T('sparknull') : T('sparkred');
         case 'bbatk': return T('bbatk', { b: f.b ? burstT(f.b) : pick(W.allbb) });
         case 'elem': return f.de ? T('elemOf', { e: elList(f.de) }) : T('elem');
@@ -279,7 +290,7 @@ function core(f) {
             f.w.forEach(x => { if (PURGE[x] && x !== 'neg' && x !== 'down' && x !== 'red') w.push(pick(PURGE[x])); });
             return T('purge', { to: pick(f.one ? W.foe : W.foes), w: w.join(SEP[li()]), c });
         }
-        case 'onburst': return T('onburst', { b: burstT(f.bursts), w: f.fx.map(x => { const z = fxText(x); return li() > 3 ? z : z.replace(/^(\p{Lu})(?=\p{Ll})/u, m => m.toLowerCase()); }).join(li() > 3 ? SEP[li()] : '; ') });
+        case 'onburst': return T('onburst', { b: burstT(f.bursts), w: f.fx.map(x => { const z = fxText(x); return li() > 3 ? z : z.replace(/^(\p{Lu})(?=\p{Ll}| (?!%))/u, m => m.toLowerCase()); }).join(li() > 3 ? SEP[li()] : '; ') });
         case 'note': return pick(f.s);
         default: return FX[f.k] ? T(f.k) + c : f.k;
     }

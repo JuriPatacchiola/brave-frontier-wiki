@@ -271,9 +271,17 @@ const GameSprite = (() => {
         return sp;
     }
 
+    // sprite che non stanno nella cartella sprite/ (evocatore): id -> funzione che lo prepara
+    const custom = new Map();
+    const forget = id => cache.delete(String(id));
+
     // carica lo sprite di un'unità (una volta sola); null se non c'è
     function load(id) {
         id = String(id || '');
+        if (custom.has(id)) {
+            if (!cache.has(id)) cache.set(id, custom.get(id)().catch(err => { console.warn('Sprite non caricato:', id, err); cache.delete(id); return null; }));
+            return cache.get(id);
+        }
         if (!/^\d+$/.test(id)) return Promise.resolve(null);
         if (!cache.has(id)) {
             cache.set(id, has(id).then(ok => {
@@ -558,7 +566,7 @@ const GameSprite = (() => {
         return monsterCache.get(id);
     }
 
-    return { ROOT, SCALE, TICKS, index, has, hasNow, load, loadMonster, createPlayer, still, measure, drawStep, stepAt };
+    return { ROOT, SCALE, TICKS, custom, forget, prepare, index, has, hasNow, load, loadMonster, createPlayer, still, measure, drawStep, stepAt };
 })();
 // l'elenco delle unità con lo sprite si scarica subito (è piccolo)
 GameSprite.index();
@@ -2458,6 +2466,7 @@ const bcTxt = v => (Array.isArray(v) ? `${v[0]}-${v[1]}` : String(Math.round(v *
 
 function fxLabel(f) {
     const v = f.v;
+    if (f.lab && ST) return ST.fxText(f.lab);         // sfere ed evocatore: testo già pronto
     switch (f.k) {
         case 'attack': {
             const els = (f.els || []).map(elName).join('/');
@@ -2590,6 +2599,8 @@ const fxCache = new Map();
 const realDesc = d => !!d && !/^(?:undefined|null|none|-+|n\/a)$/i.test(String(d).trim());
 function skillFx(u, kind) {
     const key = u.id + ':' + kind;
+    if (u.su && !SPH) return suFx(kind);          // sfere non ancora arrivate: non si tiene da parte
+    if (u.su && !fxCache.has(key)) fxCache.set(key, suFx(kind));
     if (!fxCache.has(key)) {
         const d = realDesc(skillDesc(u, kind).en) ? skillDesc(u, kind).en : '';
         let list = [];
@@ -2995,7 +3006,7 @@ function updateBadges() {
 setInterval(updateBadges, ICON_TIME);
 
 /* ---------- applicare gli effetti di una BB / SBB / UBB ---------- */
-const BUFF_KINDS = ['stat', 'stack', 'relstat', 'hprelstat', 'crit', 'critdmg', 'spark', 'sparkcrit', 'bbatk', 'elem', 'afflicted', 'dmgup', 'dmgvs', 'bcdrop', 'hcdrop', 'sparkbc', 'bceff', 'hceff', 'itemdrop', 'zel', 'karma', 'exp', 'bbfill', 'odfill', 'bbcost', 'bbturn', 'bbhit', 'bbspark', 'bbcrit', 'bbonhit', 'odturn', 'regen', 'hpturn', 'hitheal', 'drain', 'sparkheal', 'dr', 'dr2', 'drel', 'drchance', 'dr1', 'critred', 'sparkred', 'nocrit', 'noelem', 'guard', 'dotred', 'immune', 'nodebuff', 'nodefign', 'evasion', 'ko', 'counter', 'counterail', 'counterdebuff', 'defign', 'addel', 'hits', 'hitall', 'double', 'taunt', 'stealth', 'endatk', 'selfdown'];
+const BUFF_KINDS = ['stat', 'stack', 'relstat', 'hprelstat', 'crit', 'critdmg', 'spark', 'sparkcrit', 'bbatk', 'elem', 'afflicted', 'dmgup', 'dmgvs', 'bcdrop', 'hcdrop', 'sparkbc', 'bceff', 'hceff', 'itemdrop', 'zel', 'karma', 'exp', 'bbfill', 'odfill', 'bbcost', 'bbturn', 'bbhit', 'bbspark', 'bbcrit', 'bbonhit', 'odturn', 'regen', 'hpturn', 'hitheal', 'drain', 'sparkheal', 'dr', 'dr2', 'drel', 'drchance', 'dr1', 'critred', 'sparkred', 'nocrit', 'noelem', 'guard', 'dotred', 'immune', 'nodebuff', 'nodefign', 'evasion', 'ko', 'counter', 'counterail', 'counterdebuff', 'defign', 'addel', 'hits', 'morehits', 'hitall', 'bbrefund', 'sparkhc', 'hpkill', 'double', 'taunt', 'stealth', 'endatk', 'selfdown'];
 const ENEMY_KINDS = ['debuff', 'inflict', 'vspark', 'vcrit', 'velem', 'dot', 'enemybb'];
 const buffKey = f => JSON.stringify([f.k, f.stats, f.els, f.ails, f.onAtk ? 1 : 0, f.s || 0]);
 
@@ -3475,6 +3486,13 @@ function addedEls(act) {
     return out;
 }
 
+// potenza scritta nei file del gioco (evocatore): 1 = quella normale di BB, SBB e UBB; a volte cresce con i PS rimasti.
+// Come nel gioco gli aumenti dei danni della BB si sommano alla potenza
+const POWER_REF = { bb: 500, sbb: 800, ubb: 2000 };
+function powerOf(seg, kind, hpR, bbAtk) {
+    const [lo, hi] = seg.pow, p = lo + (hi - lo) * (seg.powLow ? 1 - hpR : hpR);
+    return Math.max(0.4, Math.min(3, (p + bbAtk) / (POWER_REF[kind] || 500)));
+}
 function hitEnemy(e, i, a, kind, seg, spark, plan) {
     if (e.dead) return;
     const act = activeFx(i);
@@ -3482,8 +3500,10 @@ function hitEnemy(e, i, a, kind, seg, spark, plan) {
     let def = e.def * enemyStat(e, 'def');
     if (seg.defIgnore || act.some(x => x.f.k === 'defign' && Math.random() * 100 < (x.f.chance == null ? 100 : x.f.chance))) def = 0;
     let dmg = Math.max(1, st.atk - def / 3);
-    if (kind !== 'atk') dmg *= (seg.mul || (DMG[kind] || 1) * (POWER_MULT[seg.power || ''] || 1)) * (1 + fxSum(act, 'bbatk') / 100);
     const hpR = a.maxHp ? a.hp / a.maxHp : 1;
+    const bbAtk = kind === 'atk' ? 0 : fxSum(act, 'bbatk', f => !f.b || f.b.includes(kind));
+    if (seg.pow) dmg *= (DMG[kind] || 1) * powerOf(seg, kind, hpR, bbAtk);
+    else if (kind !== 'atk') dmg *= (seg.mul || (DMG[kind] || 1) * (POWER_MULT[seg.power || ''] || 1)) * (1 + bbAtk / 100);
     if (seg.hpRel) dmg *= 0.75 + 0.5 * hpR;
     if (seg.hpLow) dmg *= 0.75 + 0.5 * (1 - hpR);
     // elemento: il migliore tra quello dell'unità, quelli dell'attacco e quelli aggiunti dalle BB
@@ -3588,7 +3608,7 @@ function attackPlan(i, a, kind, via) {
         const mod = list.find(f => f.k === 'attackmod') || {};
         list.forEach(f => {
             if (f.k !== 'attack') return;
-            plan.segs.push({ hits: f.hits || Math.max(1, num(bd.hits) || 1), mode: f.mode, els: f.els || [], power: f.power, hpRel: f.hpRel || mod.hpRel, hpLow: f.hpLow, selfCrit: f.selfCrit, defIgnore: f.defIgnore, dc });
+            plan.segs.push({ hits: f.hits || Math.max(1, num(bd.hits) || 1), mode: f.mode, els: f.els || [], power: f.power, pow: f.pow, powLow: f.powLow, hpRel: f.hpRel || mod.hpRel, hpLow: f.hpLow, selfCrit: f.selfCrit, defIgnore: f.defIgnore, dc });
         });
         // nessun attacco scritto (solo cure, aumenti, barriere...): la BB non colpisce i nemici e non fa danni
         plan.enemyFx = list.filter(f => ENEMY_KINDS.includes(f.k) && !f.onAtk);
@@ -3910,6 +3930,7 @@ function chipHtml(f, kind, owner) {
 }
 
 function skillBlock(u, kind, title, owner) {
+    if (u.su) return ST ? suBlock(kind, title, owner) : '';
     const clauses = skillFx(u, kind);
     if (!clauses.length) return '';
     const d = skillDesc(u, kind);
@@ -4244,7 +4265,7 @@ const CUTIN_RECT_TOP = 472;
 let cutRects = null;
 const cutRectsReady = fetch('../data/unit-cutin.json').then(r => (r.ok ? r.json() : null)).catch(() => null).then(d => { cutRects = d; });
 function cutRect(u, img) {
-    const r = cutRects && u && cutRects[u.id];
+    const r = u && u.su ? SU.data.cut[`${suCfg.g}${suCfg.w}`] : cutRects && u && cutRects[u.id];
     if (!r) return null;
     // se l'immagine del sito è un'altra (proporzioni diverse) si usa il viso
     if (img && img.naturalWidth && Math.abs((r[2] / r[3]) / (img.naturalWidth / img.naturalHeight) - 1) > 0.06) return null;
@@ -4276,7 +4297,8 @@ function fullartImage(u) {
     if (!fullartCache.has(u.id)) {
         const img = new Image();
         img.decoding = 'async';
-        img.src = fullartSrc(u);
+        if (u.su) SU.artUrl(suCfg).then(src => { if (src) img.src = src; });
+        else img.src = fullartSrc(u);
         fullartCache.set(u.id, img);
     }
     return fullartCache.get(u.id);
@@ -5191,12 +5213,13 @@ function battleStage() {
     return fxStage;
 }
 const fxBusy = () => !!(fxStage && fxStage.busy);
-const fxMove = (u, kind, el) => (FX && u ? FX.move(u.id, kind, el || elementKey(u), !!u.monster) : null);
+const fxMove = (u, kind, el) => (FX && u ? FX.move(u.fxId || u.id, kind, el || elementKey(u), !!u.monster) : null);
 const fxBuild = (parts, hits) => FX.build(parts, hits);
 const fxPreload = m => { const s = battleStage(); if (s) s.preload(m); };
 // prima gli attacchi normali di tutta la squadra, poi BB, SBB e UBB un po' alla volta
+// gli effetti delle armi dell'evocatore stanno in un file a parte
 function preloadUbbFx() {
-    loadUbbData().then(d => {
+    loadUbbData().then(d => (d && suSlot() >= 0 ? FX.addPack('fx-summoner.json').then(() => d) : d)).then(d => {
         if (!d) return;
         const us = team.slots.map(sl => sl && unitById.get(sl.id)).filter(Boolean);
         us.forEach(u => fxPreload(fxMove(u, 'atk')));
@@ -5975,6 +5998,7 @@ function loadSph() {
             delete d._g;
             SPH = d;
             sphAutoCache.clear();
+            [...fxCache.keys()].filter(k => k.startsWith(SU_ID + ':')).forEach(k => fxCache.delete(k));
             // arrivate dopo la squadra (rete lenta): si aggiungono adesso; prima della squadra non si ridisegna
             // niente, altrimenti si salverebbe una squadra vuota al posto di quella dell'utente
             if (sphStarted) { actors.forEach((a, j) => { if (a) refreshMaxHp(j); }); renderAll(); }
@@ -6036,7 +6060,7 @@ function sphAuto(u) {
     return sphAutoCache.get(u.id);
 }
 function sphOf(slot) {
-    if (!slot || !SPH) return ['', ''];
+    if (!slot || !SPH || slot.id === SU_ID) return ['', ''];
     return slot.sph || sphAuto(unitById.get(slot.id));
 }
 
@@ -6061,7 +6085,12 @@ function sphLabel(name) {
 /* ---------- effetti delle sfere -> effetti della battaglia ---------- */
 const ALL_ELS = ['fire', 'water', 'earth', 'thunder', 'light', 'dark'];
 const sphAvg = v => (Array.isArray(v) ? (v[0] + v[1]) / 2 : v);
+// ogni effetto ricorda la sua scritta nelle 6 lingue (senza i turni e la condizione, scritti a parte)
 function sphConvert(f) {
+    const lab = f.dur || f.c || f.who ? Object.assign({}, f, { dur: undefined, c: undefined, who: undefined }) : f;
+    return sphConvert0(f).map(x => { x.lab = lab; return x; });
+}
+function sphConvert0(f) {
     const c = f.c || {}, cond = {};
     if (c.hpAbove != null) cond.hpAbove = c.hpAbove;
     if (c.hpBelow != null) cond.hpBelow = c.hpBelow;
@@ -6080,7 +6109,8 @@ function sphConvert(f) {
     const v = sphAvg(f.v);
     switch (f.k) {
         case 'stat': case 'selfdown': return [mk({ k: f.k, stats: f.stats, v })];
-        case 'crit': case 'critdmg': case 'spark': case 'bbatk': case 'afflicted': case 'sparkbc': case 'sparkhc':
+        case 'bbatk': return [mk(f.b ? { k: 'bbatk', v, b: f.b } : { k: 'bbatk', v })];
+        case 'crit': case 'critdmg': case 'spark': case 'afflicted': case 'sparkbc': case 'sparkhc':
         case 'bcdrop': case 'hcdrop': case 'itemdrop': case 'zel': case 'karma': case 'hceff': case 'bbfill': case 'odfill': case 'od':
         case 'bbcost': case 'dr': case 'dr1': case 'drnormal': case 'critred': case 'sparkred': case 'dotred': case 'guard': case 'evasion':
         case 'target': case 'nocrit': case 'noelem': case 'nodefign': case 'stealth': return [mk({ k: f.k, v })];
@@ -6127,6 +6157,12 @@ function sphConvert(f) {
         case 'shield': return [mk({ k: 'shield', v, els: f.el ? [f.el] : [] })];
         case 'dur': return [mk({ k: 'moredur', w: f.w, n: f.v })];
         case 'onburst': return [mk({ k: 'onburst', bursts: f.bursts, fx: f.fx.reduce((l, x) => l.concat(sphConvert(x)), []) })];
+        // solo nelle BB dell'evocatore
+        case 'combo': return [mk({ k: 'attack', hits: f.h, mode: f.mode, els: [], power: '', pow: Array.isArray(f.p) ? f.p : [f.p, f.p], powLow: !!f.low })];
+        case 'bcnow': return [mk({ k: 'bc', v: f.v })];
+        case 'dr2': return [mk({ k: 'dr2', v })];
+        case 'velem': return [mk({ k: 'velem', v, chance, turns: f.turns || 1 })];
+        case 'debuff': return [mk({ k: 'debuff', stats: f.stats, v, chance, turns: f.turns || 1 })];
         default: return [];          // solo scritti: limite dell'ATT, Arena, effetti contro altri giocatori...
     }
 }
@@ -6209,7 +6245,7 @@ function sphMoreTurns(j, f) {
 const genderOk = (c, j) => {
     if (!c || !c.gender) return true;
     const a = actors[j];
-    return !!(a && sphGender) && sphGender.get(String(a.u.realId || a.u.id)) === (c.gender === 'other' ? 'genderless' : c.gender);
+    return !!(a && sphGender) && (a.u.su ? (suCfg.g === 1 ? 'male' : 'female') : sphGender.get(String(a.u.realId || a.u.id))) === (c.gender === 'other' ? 'genderless' : c.gender);
 };
 
 /* ---------- indirizzo della pagina: "sfera.sfera" per ogni posto (0 = vuoto; niente = scelta automatica) ---------- */
@@ -6223,7 +6259,7 @@ function sphFromUrl(slot, text) {
 /* ---------- bottone sotto l'unità: le due sfere ---------- */
 const sphPic = (id, cls) => (id && SPH[id] ? `<span class="${cls} is-full" style="background-image:url('${SPH_IMG}${SPH[id].i}.png')"></span>` : `<span class="${cls}"></span>`);
 function sphBtn(slot, u) {
-    if (!SPH || !u) return '';
+    if (!SPH || !u || u.su) return '';
     const eq = sphOf(slot);
     const off = unitSpheres(u).some(x => { const r = ST.condReq(x.name, SPH); return (r.ids.length || r.types.length) && !ST.reqMet(r, eq, SPH); });
     const label = `${ST.ui('title')}: ${eq.filter(Boolean).map(id => ST.nameOf(SPH[id].n)).join(', ') || ST.ui('tEmpty')}`;
@@ -6426,9 +6462,151 @@ function spBlock(j) {
     return `<div class="fx-skill"><div class="fx-skill-h"><b class="notranslate">${esc(tx(SP_T.title))}</b> <span class="notranslate">${spUsed(s, list)} / ${spLimit(s)} SP${s.op ? ' · Omni+' + s.op : ''}</span></div><ul class="fx-list">${rows}</ul></div>`;
 }
 
+/* ==========================================================================
+   EVOCATORE (avatar del 3° capitolo) in Squadra e nelle missioni della Storia
+   Il personaggio si crea nella pagina Evocatore (Summoner/) e si legge da summoner-core.js (window.BFSUM).
+   In squadra è un'unità con id "su": uno solo per squadra, senza tipo, sfere normali, abilità SP o legami.
+   - statistiche: evocatore + arma; parametri, abilità dell'arma e abilità EX valgono come la sua extra skill
+   - la sfera dell'evocatore è la sua Leader Skill; BB, SBB e UBB sono quelle dell'arma, con gli effetti del gioco
+   Nell'indirizzo: u=su-base; nei link condivisi anche su=<codice del personaggio>
+   ========================================================================== */
+const SU_ID = 'su';
+let SU = null;                  // window.BFSUM
+let suCfg = null;               // il personaggio in uso
+let suGuest = '';               // codice di un personaggio arrivato con un link (non quello salvato qui)
+let suLoad = null;
+const SU_T = {
+    edit: { it: 'Modifica', en: 'Edit', es: 'Editar', fr: 'Modifier', 'zh-CN': '编辑', ja: '編集' },
+    skills: { it: 'Arma, abilità EX e parametri', en: 'Weapon, EX Skills and parameters', es: 'Arma, habilidades EX y parámetros', fr: 'Arme, compétences EX et paramètres', 'zh-CN': '武器、EX技能与能力强化', ja: '武器・EXスキル・パラメータ' },
+    full: { it: 'La squadra è piena: tocca l’unità da sostituire con l’evocatore', en: 'The squad is full: tap the unit to replace with the summoner', es: 'El equipo está lleno: toca la unidad que quieres cambiar por el invocador', fr: 'L’équipe est complète : touchez l’unité à remplacer par l’invocateur', 'zh-CN': '队伍已满：点击要替换为召唤师的单位', ja: 'パーティがいっぱいです：召喚師と入れ替えるユニットをタップ' }
+};
+function loadSu() {
+    if (!suLoad) {
+        suLoad = new Promise(resolve => {
+            if (window.BFSUM) { resolve(); return; }
+            const s = document.createElement('script');
+            s.src = '../summoner-core.js';
+            s.onload = s.onerror = () => resolve();
+            document.head.appendChild(s);
+        }).then(() => (window.BFSUM ? window.BFSUM.load() : null)).then(d => { SU = d ? window.BFSUM : null; return SU; })
+            .catch(() => null).then(s => { if (!s) suLoad = null; return s; });
+    }
+    return suLoad;
+}
+const suNames = a => { const o = {}; SU.LANGS.forEach((l, i) => { o[l] = a[i]; }); return o; };
+
+// code = personaggio del link; senza codice (o se non è valido) quello salvato in questo browser
+function suInit(code) {
+    if (!SU) return;
+    const own = SU.get(), got = code ? SU.decode(code) : null;
+    suCfg = got || own;
+    suGuest = got && SU.encode(got) !== SU.encode(own) ? String(code) : '';
+    suBuild();
+}
+function suBuild() {
+    const c = suCfg, w = SU.data.w[c.w], el = SU.ELEMENTS[c.e], hit = SU.hits(c);
+    const u = {
+        id: SU_ID, realId: SU_ID, su: true, fxId: `su${c.w}e${c.e}`, move: w.mv,
+        name: c.n || SU.TITLE[1], names: c.n ? {} : suNames(SU.TITLE), element: 'Element ' + el[0].toUpperCase() + el.slice(1),
+        rarity: '', image: SU.src.thum(c), animations: {}, skills: {}
+    };
+    const add = (k, names) => Object.defineProperty(u.skills, k, { enumerable: true, get: () => { const n = names(), t = suText(k); return n && t ? { name: suNames(n), desc: { en: t, [lang()]: t } } : undefined; } });
+    add('ls', () => (c.s && ST && SPH && SPH[c.s] ? SU.LANGS.map(() => ST.nameOf(SPH[c.s].n)) : null));
+    add('extra', () => w.n);
+    const b = { cost: 0, atk: { hits: hit[0], dc: hit[1] }, stats: { base: SU.base(c) } };
+    ['bb', 'sbb', 'ubb'].forEach(k => {
+        const x = SU.burst(c, k);
+        if (!x || !x.have) return;
+        b[k] = { cost: x.c, dc: x.dc, hits: x.f.reduce((n, f) => n + (f.k === 'combo' ? f.h : 0), 0) };
+        add(k, () => x.n);
+    });
+    battle[SU_ID] = b;
+    unitById.set(SU_ID, u);
+    // tutto quello che era già pronto per il personaggio di prima
+    [...fxCache.keys()].filter(k => k.startsWith(SU_ID + ':')).forEach(k => fxCache.delete(k));
+    [...tableIdle.keys()].filter(k => k.startsWith(SU_ID + '#')).forEach(k => tableIdle.delete(k));
+    [fullartCache, faceCache].forEach(m => m.delete(SU_ID));
+    GameSprite.custom.set(SU_ID, () => SU.anim(c).then(a => (a ? GameSprite.prepare(a.data, a.sheet) : null)));
+    GameSprite.forget(SU_ID);
+}
+
+/* ---------- abilità: dagli effetti dei file del gioco a quelli della battaglia ---------- */
+function suRaw(kind) {
+    const c = suCfg;
+    if (!c) return [];
+    if (kind === 'ls') return c.s && SPH && SPH[c.s] ? [{ n: SPH[c.s].n, f: SPH[c.s].fx }] : [];
+    if (kind === 'extra') { const o = { weapon: 0, ex: 1, param: 2 }; return SU.passives(c).sort((a, b) => o[a.t] - o[b.t]); }
+    const b = SU.burst(c, kind);
+    return b && b.have ? [{ n: b.n, f: b.f }] : [];
+}
+// i nomi delle abilità ci sono nelle 6 lingue; quelli delle sfere li sceglie sphere-text.js
+const suName = n => (n.length === 6 ? SU.pick(n) : ST.nameOf(n));
+const suText = kind => (ST ? suRaw(kind).map(x => (kind === 'extra' ? suName(x.n) + ': ' : '') + ST.fxLine(x.f)).join(kind === 'extra' ? '\n' : ' · ') : '');
+function suFx(kind) {
+    const out = [];
+    suRaw(kind).forEach((x, n) => x.f.forEach((f, k) => {
+        const fx = sphConvert(f);
+        fx.forEach((y, i) => { y.sph = `su${kind}${n}.${k}.${i}`; });
+        out.push({ text: '', fx, raw: f, n: x.n });
+    }));
+    return out;
+}
+// nell'elenco "Effetti in battaglia": ogni abilità con il suo nome
+function suBlock(kind, title, j) {
+    const list = skillFx(unitById.get(SU_ID), kind);
+    if (!list.length) return '';
+    const burst = isBurstKind(kind), by = [];
+    list.forEach(c => { let g = by.find(x => x.n === c.n); if (!g) by.push(g = { n: c.n, l: [] }); g.l.push(c); });
+    const chip = c => {
+        const f = c.raw;
+        const state = !c.fx.length ? 'info' : burst || f.k === 'onburst' ? 'burst' : f.c || f.els ? (c.fx.some(x => fitsUnit(x, j) && condOk(x, j, undefined, false, j)) ? 'on' : 'wait') : 'on';
+        return `<span class="fx-chip is-${state}">${esc(ST.fxText(f))}</span>`;
+    };
+    const rows = by.map(g => `<li>${burst || kind === 'ls' ? '' : `<span class="fx-src"><b>${esc(suName(g.n))}</b></span>`}<span class="fx-chips">${g.l.map(chip).join('')}</span></li>`).join('');
+    return `<div class="fx-skill notranslate"><div class="fx-skill-h"><b>${esc(kind === 'extra' ? tx(SU_T.skills) : title)}</b>${kind === 'extra' ? '' : ` <span>${esc(suName(by[0].n))}</span>`}</div><ul class="fx-list">${rows}</ul></div>`;
+}
+// consigli: cosa fanno le BB dell'evocatore
+const SU_ROLES = {
+    heal: ['heal', 'hpturn'], bbfill: ['bcnow', 'bbturn', 'bbhit', 'bbspark', 'bbonhit', 'bcdrop', 'bbfill'], mitig: ['dr', 'dr2'], status: ['immune', 'cure'],
+    spark: ['spark', 'vspark', 'sparkcrit'], crit: ['crit', 'critdmg'], element: ['addel'], debuff: ['debuff', 'inflict']
+};
+const suRole = (role, k) => suRaw(k).some(x => x.f.some(f => (role === 'atk' ? f.k === 'stat' && f.stats.includes('atk') : (SU_ROLES[role] || []).includes(f.k))));
+
+/* ---------- entrata in squadra ---------- */
+const suSlot = () => team.slots.findIndex(s => s && s.id === SU_ID);
+// dalla pagina Evocatore ("Usa in Squadra"): primo posto libero; a squadra piena si tocca chi togliere
+function suJoin(code) {
+    if (!SU) return;
+    suInit(code);
+    const at = suSlot();
+    if (at >= 0) { team.slots[at].type = 'base'; return; }
+    const free = team.slots.findIndex((s, i) => !s && i !== (team.friendSpot >= 0 ? team.friendSpot : FRIEND_SLOT));
+    const i = free >= 0 ? free : team.slots.findIndex(s => !s);
+    if (i < 0) { squadMode = 'su'; return; }
+    team.slots[i] = { id: SU_ID, type: 'base' };
+    if (team.leader < 0 && i !== team.friend) team.leader = i;
+}
+function suAskPlace() {
+    if (squadMode !== 'su') return;
+    if (window.matchMedia('(max-width: 900px)').matches && $('teamBtn').offsetParent) openPageDialog('team');
+    else $('teamEditor').scrollIntoView({ block: 'center' });
+}
+// la prima carta della finestra "Scegli un'unità"
+function suCard(words, rar) {
+    const u = unitById.get(SU_ID);
+    if (!u || rar !== 'all' || (pickElement && elementKey(u) !== pickElement)) return '';
+    const hay = (unitName(u) + ' ' + SU.TITLE.join(' ')).toLowerCase();
+    if (!words.every(w => hay.includes(w))) return '';
+    return `<button type="button" class="pitem is-su" data-id="${SU_ID}" title="${esc(unitName(u))}">
+            <img src="${esc(u.image)}" alt="" draggable="false">
+            <span class="notranslate">${esc(unitName(u))}</span></button>`;
+}
+const suEditBtn = () => `<a class="sq-tb te-su notranslate" href="../Summoner/summoner.html">${esc(tx(SU_T.edit))}</a>`;
+
 /* ---------- squadra nell'indirizzo della pagina (link da condividere) ---------- */
 // esempio: team.html?u=10017-lord,30445-breaker,,,,&l=1&f=2&imp=1&bg=10100
-function teamToUrl() {
+// share = link da mandare ad altri: con il personaggio dentro
+function teamToUrl(share) {
     const parts = [];
     if (team.slots.some(Boolean)) parts.push('u=' + team.slots.map(s => (s ? `${encodeURIComponent(s.id)}-${s.type}` : '')).join(','));
     if (team.leader >= 0) parts.push('l=' + (team.leader + 1));
@@ -6436,6 +6614,7 @@ function teamToUrl() {
     if (team.slots.some(s => spToUrl(s))) parts.push('sp=' + team.slots.map(spToUrl).join(','));
     if (team.slots.some(s => sphToUrl(s))) parts.push('sph=' + team.slots.map(sphToUrl).join(','));
     if (team.slots.some(s => bdToUrl(s))) parts.push('bd=' + team.slots.map(bdToUrl).join(','));
+    if (suCfg && suSlot() >= 0 && (suGuest || share === true)) parts.push('su=' + (suGuest || SU.encode(suCfg)));
     if (team.imp) parts.push('imp=1');
     const bgId = dungeonIdFromBackground(team.bg);
     if (bgId) parts.push('bg=' + encodeURIComponent(bgId));
@@ -6465,7 +6644,9 @@ function teamFromUrl() {
         const saved = savedTeamQuery();
         if (saved) p = new URLSearchParams(saved);
     }
+    suInit(p.get('su'));
     const u = (p.get('u') || '').split(',');
+    if (u.filter(x => /^su-/.test(x)).length > 1) u.forEach((x, i) => { if (/^su-/.test(x) && u.findIndex(y => /^su-/.test(y)) !== i) u[i] = ''; });
     for (let i = 0; i < 6; i++) {
         const [id, type] = String(u[i] || '').split('-');
         const unit = unitById.get(id);
@@ -6706,6 +6887,7 @@ const BATTLE_IMG = id => `../img/Unit/Battle Img/unit_ills_battle_${id}.png`;
 let europeImg = { battle: {}, full: {} };   // da data/europe-img.json
 // immagine del riquadro (viso): per le unità europee quella di img Europe/Battle Img
 function battleImgSrc(u) {
+    if (u.su) return SU.src.battle(suCfg);
     const f = europeImg.battle[String(u.id)];
     return f ? `${EUROPE_IMG_DIR}Battle Img/${f}` : BATTLE_IMG(u.id);
 }
@@ -6717,6 +6899,7 @@ function fullartSrc(u) {
 
 function unitMoveType(u) {
     if (u && u.monster) return 3;
+    if (u && u.su) return u.move;
     const id = String(u && u.realId);
     const mv = UNIT_MOVE.get(id);
     if (mv) return mv.t === 's' ? 3 : (mv.t === 't' ? 2 : 1);
@@ -6987,7 +7170,7 @@ function createMedia(src, opts) {
         });
         return media;
     }
-    if (/^\d+$/.test(spriteId) && GameSprite.hasNow(spriteId) !== false) {
+    if (GameSprite.custom.has(spriteId) || (/^\d+$/.test(spriteId) && GameSprite.hasNow(spriteId) !== false)) {
         // un posto vuoto finché arriva lo sprite; se l'unità non ce l'ha, al suo posto il video di prima
         const ph = document.createElement('canvas');
         ph.width = ph.height = 1;
@@ -8400,7 +8583,7 @@ function squadBox(i, slot, u) {
             <span class="sq-r"><i>ATK</i><b data-k="atk">${n(st.atk)}</b><i>DEF</i><b data-k="def">${n(st.def)}</b><i>REC</i><b data-k="rec">${n(st.rec)}</b></span>
             <span class="sq-tools">
                 <button type="button" class="sq-tb notranslate" data-act="pick" title="${esc(tx(TT.change))}" aria-label="${esc(tx(TT.change))}">&#8644;</button>
-                <select class="sq-type notranslate" data-act="type" aria-label="${esc(tx(TT.type))}">${types}</select>
+                ${u.su ? suEditBtn() : `<select class="sq-type notranslate" data-act="type" aria-label="${esc(tx(TT.type))}">${types}</select>`}
                 ${spBtn(slot, u).replace('class="tbtn te-sp', 'class="sq-tb te-sp')}
                 ${sphBtn(slot, u)}
                 <button type="button" class="sq-tb is-x notranslate" data-act="remove" title="${esc(tx(TT.remove))}" aria-label="${esc(tx(TT.remove))}">&#10005;</button>
@@ -8415,7 +8598,7 @@ function squadSpot(sp) {
     const cls = ['sq-spot', u ? '' : 'is-empty', squadPick === i ? 'is-pick' : '',
         squadMode === 'swap' ? 'can-swap' : '',
         squadMode === 'leader' && u && i !== team.friend ? 'can-lead' : '',
-        squadMode === 'friend' && u && i !== team.leader ? 'can-lead' : ''].filter(Boolean).join(' ');
+        squadMode === 'friend' && u && i !== team.leader ? 'can-lead' : '', squadMode === 'su' ? 'can-swap' : ''].filter(Boolean).join(' ');
     const tag = !u ? '' : team.leader === i ? `<span class="sq-tag">${esc(tx(SQ_T.leaderTag))}</span>`
         : team.friend === i ? `<span class="sq-tag is-friend">${esc(tx(SQ_T.friendTag))}</span>` : '';
     return `<div class="${cls}" data-slot="${i}" style="--x:${sp.x};--y:${sp.y};--bx:${sp.bx};--px:${sp.px};--py:${sp.py};--pbx:${sp.pbx}" title="${esc(u ? unitName(u) : tx(TT.add))}">
@@ -8466,6 +8649,7 @@ function squadTap(i) {
         renderAll();
         return;
     }
+    if (squadMode === 'su') { squadMode = ''; pickSlot = i; choose(SU_ID); return; }
     if (squadMode === 'swap') {
         if (squadPick < 0) { if (u) squadPick = i; renderEditor(); return; }
         if (squadPick === i) { squadPick = -1; renderEditor(); return; }
@@ -8490,7 +8674,7 @@ function renderEditor() {
     const box = $('teamEditor');
     const cost = team.slots.reduce((t, s) => t + (s ? num((battle[s.id] || {}).cost) : 0), 0);
     const hint = squadMsg || (squadMode === 'leader' ? tx(SQ_T.hintLeader) : squadMode === 'friend' ? tx(SQ_T.hintFriend)
-        : squadMode === 'swap' ? tx(squadPick >= 0 ? SQ_T.hintSwap2 : SQ_T.hintSwap) : '');
+        : squadMode === 'su' ? tx(SU_T.full) : squadMode === 'swap' ? tx(squadPick >= 0 ? SQ_T.hintSwap2 : SQ_T.hintSwap) : '');
     // leader skill in basso (come nel gioco)
     const lead = team.leader >= 0 && team.slots[team.leader] ? unitById.get(team.slots[team.leader].id) : null;
     const lsName = lead ? skillName(lead, 'ls') : '';
@@ -8646,7 +8830,7 @@ function renderAdvice() {
 
     // ruoli dalle BB / SBB / UBB
     ROLES.forEach(role => {
-        const who = list.filter(({ u }) => ['bb', 'sbb', 'ubb'].some(k => role.rx.test(skillDesc(u, k).en)));
+        const who = list.filter(({ u }) => ['bb', 'sbb', 'ubb'].some(k => (u.su ? suRole(role.key, k) : role.rx.test(skillDesc(u, k).en))));
         const roleName = tx(ROLE_NAMES[role.key]);
         if (who.length) {
             add('ok', AT.roleOk, { role: roleName, names: who.map(({ u }) => unitName(u)).join(', ') });
@@ -8858,7 +9042,7 @@ function blSkill(icon, u, key) {
     const name = skillName(u, key);
     const d = skillDesc(u, key);
     if (!name && !d.text) return '';
-    return `<div class="bl-skill"><div class="bl-skill-h"><img src="${BATTLE_IMG_DIR}${icon}" alt="" draggable="false"><b class="notranslate">${esc(name || unitName(u))}</b></div>${d.text ? `<p class="${d.localized || lang() === 'en' ? 'notranslate' : ''}">${esc(d.text)}</p>` : ''}</div>`;
+    return `<div class="bl-skill"><div class="bl-skill-h"><img src="${BATTLE_IMG_DIR}${icon}" alt="" draggable="false"><b class="notranslate">${esc(name || unitName(u))}</b></div>${d.text ? `<p class="${d.localized || lang() === 'en' ? 'notranslate' : ''}${u.su ? ' is-lines' : ''}">${esc(d.text)}</p>` : ''}</div>`;
 }
 
 // tutti quelli che si possono guardare con le frecce: prima i nemici, poi le unità della squadra
@@ -9037,7 +9221,7 @@ function renderPicker(keepLimit) {
         return words.every(w => hay.includes(w));
     });
     const shown = found.slice(0, pickLimit);
-    $('pickList').innerHTML = shown.map(u => `<button type="button" class="pitem" data-id="${esc(u.id)}" title="${esc(unitName(u))}">
+    $('pickList').innerHTML = suCard(words, rar) + shown.map(u => `<button type="button" class="pitem" data-id="${esc(u.id)}" title="${esc(unitName(u))}">
             <img src="${esc(u.image || '')}" alt="" loading="lazy" draggable="false">
             <span class="notranslate">${esc(unitName(u))}</span></button>`).join('')
         + (found.length > shown.length
@@ -9049,6 +9233,9 @@ function choose(id) {
     const u = unitById.get(id);
     if (!u || pickSlot < 0) return;
     const prev = team.slots[pickSlot];
+    // l'evocatore è uno solo: se è già in un altro posto, le due unità si scambiano
+    const other = u.su ? suSlot() : -1;
+    if (other >= 0 && other !== pickSlot) team.slots[other] = prev;
     team.slots[pickSlot] = { id, type: prev && availableTypes(u).includes(prev.type) ? prev.type : defaultType(u) };
     const spot = team.friendSpot != null && team.friendSpot >= 0 ? team.friendSpot : FRIEND_SLOT;
     if (team.friend < 0 && pickSlot === spot && team.leader !== pickSlot) team.friend = pickSlot;
@@ -11007,6 +11194,9 @@ async function start() {
     if (MS.on) msLoad();
     const dbbReady = loadDbb().catch(() => null);
     const sphReady = loadSph().catch(() => null);
+    const suReady = loadSu();
+    const suHash = !MS.on && /^#evocatore(=|$)/.test(location.hash);
+    const suIn = suHash || /(?:[?&]u=|,)su-/.test(location.search) || (!/[?&][ue]=/.test(location.search) && /(?:^|[=,])su-/.test(savedTeamQuery()));
     const [raw, b, eu, sp] = await Promise.all([
         fetch(UNITS_URL).then(r => r.json()).catch(() => []),
         fetch(BATTLE_URL).then(r => (r.ok ? r.json() : {})).catch(() => ({})),
@@ -11036,7 +11226,11 @@ async function start() {
     }).filter(u => u.realId !== undefined && u.realId !== null && u.id !== '');
     units.forEach(u => unitById.set(u.id, u));
     await Promise.race([Promise.all([dbbReady, sphReady]), waitUi(4000)]);
+    // l'evocatore si aspetta solo se è in squadra
+    if (suIn) await Promise.race([suReady, waitUi(15000)]);
     teamFromUrl();
+    if (suHash) suJoin(location.hash.split('=')[1] || '');
+    if (!SU) suReady.then(() => { suInit(''); if (pickSlot >= 0) renderPicker(true); });
     sphStarted = true;
     $('impToggle').checked = team.imp;
     if (MS.on) {
@@ -11053,6 +11247,7 @@ async function start() {
     renderTexts();
     renderAll();
     sizeScreen();
+    suAskPlace();
 }
 
 function initEvents() {
@@ -11252,7 +11447,7 @@ function initEvents() {
         renderAll();
     });
     $('linkBtn').addEventListener('click', async () => {
-        const url = location.origin + teamToUrl();
+        const url = location.origin + teamToUrl(true);
         try { await navigator.clipboard.writeText(url); }
         catch (err) {
             const ta = document.createElement('textarea');
