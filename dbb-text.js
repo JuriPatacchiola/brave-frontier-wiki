@@ -52,12 +52,12 @@ const DBB_TEXTS = {
     gaugeUse: ['tocca per usare il Dual Brave Burst', 'tap to use the Dual Brave Burst', 'toca para usar el Dual Brave Burst', 'touche pour utiliser le Dual Brave Burst', '点击使用Dual Brave Burst', 'タップでデュアルブレイブバースト発動'],
     gaugeWait: ['non ancora pronto', 'not ready yet', 'todavía no está listo', 'pas encore prêt', '尚未就绪', 'まだ使えません'],
     battleHelp: [
-        'Le unità con la cornice azzurra sono legate a un compagno. Quando la barra dei Frammenti in basso si illumina, toccala e poi trascina in su l’unità con la mano: parte il DBB. In Overdrive un’unità legata può usare anche la BB del compagno (trascina a sinistra) e la sua SBB (in su a destra, dal livello di legame 4). Il compagno e il livello si scelgono col bottone DBB sopra le statistiche dell’unità, in “La tua squadra”. Qui i Frammenti partono pieni, così provi subito; nelle missioni della Storia si parte con 5 e gli altri si guadagnano combattendo.',
-        'Units with a light blue frame are bonded to a partner. When the Shard gauge at the bottom lights up, tap it and then drag up the unit with the hand to launch the DBB. In Overdrive a bonded unit can also use its partner’s BB (drag left) and SBB (up and right, from bond level 4). Choose the partner and level with the DBB button above the unit’s stats, in “Your team”. Here the Shards start full so you can try right away; in Story missions you start with 5 and earn the rest by fighting.',
-        'Las unidades con marco celeste están vinculadas a un compañero. Cuando la barra de Fragmentos de abajo se ilumine, tócala y luego arrastra hacia arriba la unidad con la mano para lanzar el DBB. En Overdrive, una unidad vinculada también puede usar la BB de su compañero (arrastra a la izquierda) y su SBB (arriba a la derecha, desde el nivel de vínculo 4). El compañero y el nivel se eligen con el botón DBB encima de las estadísticas de la unidad, en tu equipo. Aquí los Fragmentos empiezan llenos para probar enseguida; en las misiones de la Historia se empieza con 5 y los demás se ganan luchando.',
-        'Les unités au cadre bleu clair sont liées à un partenaire. Quand la jauge de Fragments en bas s’illumine, touche-la puis fais glisser vers le haut l’unité avec la main pour lancer le DBB. En Overdrive, une unité liée peut aussi utiliser la BB de son partenaire (glisse à gauche) et sa SBB (en haut à droite, dès le niveau de lien 4). Le partenaire et le niveau se choisissent avec le bouton DBB au-dessus des statistiques de l’unité, dans ton équipe. Ici les Fragments sont pleins au départ pour essayer tout de suite ; dans les missions de l’Histoire, on commence avec 5 et on gagne les autres en combattant.',
-        '蓝色边框的单位已与搭档建立羁绊。当下方的碎片槽亮起时，点击它，然后将带手势的单位向上拖动即可发动DBB。Overdrive状态下，羁绊单位还能使用搭档的BB（向左拖动）和SBB（向右上拖动，羁绊4级起）。搭档和等级可通过队伍中单位数值上方的“DBB”按钮选择。这里的碎片一开始就是满的，方便立即尝试；故事任务中从5个开始，其余在战斗中获得。',
-        '水色の枠のユニットはパートナーと絆を結んでいます。下のシャードゲージが光ったらタップし、手のマークのユニットを上にスライドするとDBBが発動します。オーバードライブ中は、パートナーのBB（左にスライド）とSBB（右上にスライド、絆レベル4から）も使えます。パートナーとレベルは、部隊のユニットのステータス上にある「DBB」ボタンで選べます。ここではすぐ試せるようにシャードは満タンで始まりますが、ストーリーのミッションでは5個から始まり、残りは戦って集めます。'
+        'Le unità con la cornice azzurra sono legate a un compagno. Quando la barra dei Frammenti in basso si illumina, toccala e poi trascina in su l’unità con la mano: parte il DBB. In Overdrive un’unità legata può usare anche la BB del compagno (trascina a sinistra) e la sua SBB (in su a destra, dal livello di legame 4). Il compagno e il livello si scelgono col bottone DBB sopra le statistiche dell’unità, in “La tua squadra”. Si parte da 0 Frammenti: se ne guadagna 1 ogni 5 turni, 1 quando si usa una UBB (una volta per turno, anche se la UBB si ripete) e 1 alla fine di ogni turno in cui un’unità legata è in Overdrive (massimo 4).',
+        'Units with a light blue frame are bonded to a partner. When the Shard gauge at the bottom lights up, tap it and then drag up the unit with the hand to launch the DBB. In Overdrive a bonded unit can also use its partner’s BB (drag left) and SBB (up and right, from bond level 4). Choose the partner and level with the DBB button above the unit’s stats, in “Your team”. You start with 0 Shards: you gain 1 every 5 turns, 1 when a UBB is used (once per turn, even if the UBB repeats) and 1 at the end of each turn a bonded unit is in Overdrive (up to 4).',
+        'Las unidades con marco celeste están vinculadas a un compañero. Cuando la barra de Fragmentos de abajo se ilumine, tócala y luego arrastra hacia arriba la unidad con la mano para lanzar el DBB. En Overdrive, una unidad vinculada también puede usar la BB de su compañero (arrastra a la izquierda) y su SBB (arriba a la derecha, desde el nivel de vínculo 4). El compañero y el nivel se eligen con el botón DBB encima de las estadísticas de la unidad, en tu equipo. Se empieza con 0 Fragmentos: se gana 1 cada 5 turnos, 1 al usar una UBB (una vez por turno, aunque la UBB se repita) y 1 al final de cada turno en que una unidad vinculada está en Overdrive (máximo 4).',
+        'Les unités au cadre bleu clair sont liées à un partenaire. Quand la jauge de Fragments en bas s’illumine, touche-la puis fais glisser vers le haut l’unité avec la main pour lancer le DBB. En Overdrive, une unité liée peut aussi utiliser la BB de son partenaire (glisse à gauche) et sa SBB (en haut à droite, dès le niveau de lien 4). Le partenaire et le niveau se choisissent avec le bouton DBB au-dessus des statistiques de l’unité, dans ton équipe. On commence avec 0 Fragment : on en gagne 1 tous les 5 tours, 1 quand une UBB est utilisée (une fois par tour, même si l’UBB se répète) et 1 à la fin de chaque tour où une unité liée est en Overdrive (4 au maximum).',
+        '蓝色边框的单位已与搭档建立羁绊。当下方的碎片槽亮起时，点击它，然后将带手势的单位向上拖动即可发动DBB。Overdrive状态下，羁绊单位还能使用搭档的BB（向左拖动）和SBB（向右上拖动，羁绊4级起）。搭档和等级可通过队伍中单位数值上方的“DBB”按钮选择。碎片从0个开始：每5回合获得1个，使用UBB时获得1个（每回合一次，即使UBB重复发动），羁绊单位处于Overdrive时每回合结束获得1个（最多4个）。',
+        '水色の枠のユニットはパートナーと絆を結んでいます。下のシャードゲージが光ったらタップし、手のマークのユニットを上にスライドするとDBBが発動します。オーバードライブ中は、パートナーのBB（左にスライド）とSBB（右上にスライド、絆レベル4から）も使えます。パートナーとレベルは、部隊のユニットのステータス上にある「DBB」ボタンで選べます。シャードは0個から始まります。5ターンごとに1個、UBB使用時に1個（UBBが連続発動しても1ターンに1回）、絆ユニットがオーバードライブ中は毎ターン終了時に1個（最大4個）もらえます。'
     ],
     bondTitle: ['Legame (Dual Brave Burst)', 'Bond (Dual Brave Burst)', 'Vínculo (Dual Brave Burst)', 'Lien (Dual Brave Burst)', '羁绊（Dual Brave Burst）', '絆（デュアルブレイブバースト）'],
     bondHint: ['Il compagno non deve per forza stare in squadra: ne basta uno dei due.', 'The partner does not have to be in the squad: one of the two is enough.', 'El compañero no tiene que estar en el equipo: basta con uno de los dos.', 'Le partenaire n’a pas besoin d’être dans l’équipe : une des deux suffit.', '伙伴不必在队伍中，两者有其一即可。', '相手はパーティにいなくても大丈夫です。どちらか1体で使えます。'],
@@ -69,48 +69,48 @@ const DBB_TEXTS = {
 const DBB_HELP = [
     [
         'Serve una coppia di unità legate tra loro. In squadra ne basta una delle due.',
-        'Si lancia spendendo i Frammenti di sinergia. Se ne possono tenere al massimo 10 e restano da una battaglia all’altra della stessa missione.',
-        'Si guadagna 1 Frammento ogni 5 turni con un’unità legata in squadra, alla fine di ogni turno in cui un’unità legata è in Overdrive (massimo 4) e quando si usa una UBB (una volta per turno).',
+        'Si lancia spendendo i Frammenti di sinergia. Si parte da 0, se ne possono tenere al massimo 10 e restano da una battaglia all’altra della stessa missione.',
+        'Si guadagna 1 Frammento ogni 5 turni con un’unità legata in squadra, alla fine di ogni turno in cui un’unità legata è in Overdrive (massimo 4) e quando si usa una UBB (una volta per turno, anche se la UBB si ripete).',
         'Il danno cresce con i PS rimasti: 2000% quando sono quasi finiti, 4000% quando sono pieni.',
         'Gli effetti di DBB e UBB non si sommano: conta l’ultimo usato.',
         'In Overdrive un’unità legata può usare anche la BB del compagno, e dal livello 4 anche la sua SBB, senza spendere CB.'
     ],
     [
         'You need a pair of bonded units. Only one of the two has to be in the squad.',
-        'It is cast by spending Synergy Shards. You can hold up to 10 and they carry over between the battles of a quest.',
-        'You gain 1 Shard every 5 turns with a bonded unit in the squad, at the end of each turn a bonded unit is in Overdrive (up to 4) and when a UBB is used (once per turn).',
+        'It is cast by spending Synergy Shards. You start with 0, can hold up to 10 and they carry over between the battles of a quest.',
+        'You gain 1 Shard every 5 turns with a bonded unit in the squad, at the end of each turn a bonded unit is in Overdrive (up to 4) and when a UBB is used (once per turn, even if the UBB repeats).',
         'Damage grows with remaining HP: 2000% when almost empty, 4000% at full HP.',
         'DBB and UBB effects do not stack: the last one used counts.',
         'In Overdrive a bonded unit can also use its partner’s BB, and from level 4 its SBB too, without spending BC.'
     ],
     [
         'Hace falta una pareja de unidades vinculadas. En el equipo basta con una de las dos.',
-        'Se lanza gastando Fragmentos de sinergia. Se pueden guardar hasta 10 y se conservan entre las batallas de una misma misión.',
-        'Se gana 1 Fragmento cada 5 turnos con una unidad vinculada en el equipo, al final de cada turno en que una unidad vinculada está en Overdrive (máximo 4) y al usar una UBB (una vez por turno).',
+        'Se lanza gastando Fragmentos de sinergia. Se empieza con 0, se pueden guardar hasta 10 y se conservan entre las batallas de una misma misión.',
+        'Se gana 1 Fragmento cada 5 turnos con una unidad vinculada en el equipo, al final de cada turno en que una unidad vinculada está en Overdrive (máximo 4) y al usar una UBB (una vez por turno, aunque la UBB se repita).',
         'El daño crece con los PV restantes: 2000% cuando casi no quedan, 4000% con los PV llenos.',
         'Los efectos de DBB y UBB no se acumulan: cuenta el último usado.',
         'En Overdrive una unidad vinculada también puede usar la BB de su compañero, y desde el nivel 4 su SBB, sin gastar BC.'
     ],
     [
         'Il faut une paire d’unités liées. Une seule des deux suffit dans l’équipe.',
-        'Il se lance en dépensant des Fragments de synergie. On peut en garder 10 au maximum et ils restent d’un combat à l’autre d’une même quête.',
-        'On gagne 1 Fragment tous les 5 tours avec une unité liée dans l’équipe, à la fin de chaque tour où une unité liée est en Overdrive (4 au maximum) et quand une UBB est utilisée (une fois par tour).',
+        'Il se lance en dépensant des Fragments de synergie. On commence avec 0, on peut en garder 10 au maximum et ils restent d’un combat à l’autre d’une même quête.',
+        'On gagne 1 Fragment tous les 5 tours avec une unité liée dans l’équipe, à la fin de chaque tour où une unité liée est en Overdrive (4 au maximum) et quand une UBB est utilisée (une fois par tour, même si l’UBB se répète).',
         'Les dégâts augmentent avec les PV restants : 2000% presque à zéro, 4000% avec tous les PV.',
         'Les effets du DBB et de l’UBB ne se cumulent pas : le dernier utilisé compte.',
         'En Overdrive, une unité liée peut aussi utiliser la BB de sa partenaire, et dès le niveau 4 sa SBB, sans dépenser de BC.'
     ],
     [
         '需要一对已结成羁绊的单位，队伍中只需有其中一个。',
-        '发动时消耗协力碎片。最多可持有10个，在同一任务的各场战斗之间保留。',
-        '队伍中有羁绊单位时每5回合获得1个碎片；羁绊单位处于Overdrive时每回合结束获得1个（最多4个）；使用UBB时也会获得1个（每回合一次）。',
+        '发动时消耗协力碎片。从0个开始，最多可持有10个，在同一任务的各场战斗之间保留。',
+        '队伍中有羁绊单位时每5回合获得1个碎片；羁绊单位处于Overdrive时每回合结束获得1个（最多4个）；使用UBB时也会获得1个（每回合一次，即使UBB重复发动）。',
         '剩余HP越多伤害越高：HP将尽时为2000%，满HP时为4000%。',
         'DBB与UBB的效果不会叠加，以最后使用的为准。',
         '羁绊单位在Overdrive中还可以使用伙伴的BB，4级起也可使用其SBB，且不消耗BC。'
     ],
     [
         '絆を結んだ2体のユニットが必要です。パーティにはどちらか1体がいれば使えます。',
-        'シナジーシャードを消費して発動します。最大10個まで持て、同じクエスト内のバトル間で引き継がれます。',
-        '絆のあるユニットがいると5ターンごとに1個、オーバードライブ中は毎ターン終了時に1個（最大4個）、UBB使用時にも1個（1ターンに1回）もらえます。',
+        'シナジーシャードを消費して発動します。0個から始まり、最大10個まで持て、同じクエスト内のバトル間で引き継がれます。',
+        '絆のあるユニットがいると5ターンごとに1個、オーバードライブ中は毎ターン終了時に1個（最大4個）、UBB使用時にも1個（UBBが連続発動しても1ターンに1回）もらえます。',
         '残りHPが多いほど威力が上がります。HPがわずかなら2000%、満タンなら4000%です。',
         'DBBとUBBの効果は重複しません。最後に使った方が有効です。',
         'オーバードライブ中は相手のBBも使えます。レベル4からはSBBも使え、BCは消費しません。'

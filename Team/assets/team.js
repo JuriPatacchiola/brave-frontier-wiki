@@ -2569,7 +2569,7 @@ function condLabel(c, f) {
     if (c.dmgDealt) out.push(L2(`dopo ${fmt(c.dmgDealt)} danni fatti in un turno`, `after ${fmt(c.dmgDealt)} damage dealt in a turn`));
     if (c.bcOver) out.push(L2(`dopo ${c.bcOver} CB presi`, `after ${c.bcOver} BC collected`));
     if (c.hcOver) out.push(L2(`dopo ${c.hcOver} cristalli di cura`, `after ${c.hcOver} HC collected`));
-    if (c.sphere) out.push(L2(`con la sfera "${c.sphere}"`, `with "${c.sphere}" equipped`));
+    if (c.sphere) out.push(L2(`con la sfera "${sphLabel(c.sphere)}"`, `with "${sphLabel(c.sphere)}" equipped`));
     if (c.unitIn) out.push(L2(`con ${c.unitIn} in squadra`, `with ${c.unitIn} in the team`));
     if (c.mono) out.push(L2('squadra tutta dello stesso elemento', 'all units of the same element'));
     if (c.elsIn) out.push(L2(`con ${c.elsIn.map(elName).join(', ')} in squadra`, `with ${c.elsIn.map(elName).join(', ')} in the team`));
@@ -2577,7 +2577,7 @@ function condLabel(c, f) {
     if (c.guard) out.push(L2('quando si para', 'when guarding'));
     if (c.afterBurst) out.push(L2('dopo la BB', 'after BB'));
     if (c.allyKo) out.push(L2('quando un alleato è KO', 'when an ally is KO'));
-    if (c.gender) out.push(L2(`unità ${c.gender}`, `${c.gender} units`));
+    if (c.gender) out.push(L2({ male: 'unità maschili', female: 'unità femminili' }[c.gender] || 'unità senza sesso', `${c.gender} units`));
     if (c.ailed) out.push(L2('con uno stato alterato', 'when afflicted'));
     return out.join(', ');
 }
@@ -2616,6 +2616,8 @@ function fxInit(a) {
     a.bcGot = 0;       // CB presi in tutta la battaglia
     a.hcGot = 0;
     a.lastBurst = '';
+    a.sphT = {};       // sfere: "una volta per turno"
+    a.sphKo = {};      // sfere: KO già resistiti
 }
 
 function slotBase(i) {
@@ -2640,7 +2642,7 @@ function fitsUnit(f, j) {
 // owner = posto dell'unità che ha l'abilità (per le sfere: se non si sa, la sfera c'è)
 function staticCondOk(c, owner) {
     if (!c) return true;
-    if (c.gender) return false;     // nei dati non c'è il sesso delle unità
+    if (c.gender && !sphGender) return false;     // il sesso delle unità sta nei dati delle sfere
     const list = teamUnits();
     const unitOk = () => {
         const want = c.unitIn.toLowerCase().replace(/[^a-z0-9 ]/g, '');
@@ -2656,8 +2658,8 @@ function staticCondOk(c, owner) {
 }
 
 // effetti che si accendono dopo un fatto (Spark, danni presi, CB...) e durano qualche turno
-const trigKey = f => JSON.stringify([f.k, f.stats, f.v, f.cond]);
-function isTrigger(c) { return !!c && !!(c.sparks || c.dmgTaken || c.dmgDealt || c.bcOver || c.hcOver || c.afterBurst); }
+const trigKey = f => f.sph || JSON.stringify([f.k, f.stats, f.v, f.cond]);
+function isTrigger(c) { return !!c && !!(c.sparks || c.dmgTaken || c.dmgDealt || c.bcOver || c.hcOver || c.afterBurst || c.afterOd || c.onCrit || c.onGuard); }
 
 function condOk(f, j, src, skipTrig, from) {
     const c = f.cond;
@@ -2665,6 +2667,8 @@ function condOk(f, j, src, skipTrig, from) {
     if (!staticCondOk(c, from != null ? from : j)) return false;
     const a = actors[j];
     if (!a) return false;
+    if (!genderOk(c, j)) return false;
+    if (c.utype && !(team.slots[j] && team.slots[j].type === c.utype)) return false;
     if (c.firstTurns && turn > c.firstTurns) return false;
     const hpP = a.maxHp ? a.hp / a.maxHp * 100 : 100;
     if (c.hpAbove != null && hpP < c.hpAbove) return false;
@@ -2672,6 +2676,7 @@ function condOk(f, j, src, skipTrig, from) {
     const gm = gaugeMax(a);
     if (c.bbFull && (!gm || a.gauge < gm)) return false;
     if (c.bbOver && (!gm || a.gauge / gm * 100 < c.bbOver)) return false;
+    if (c.bbBelow != null && gm && a.gauge / gm * 100 >= c.bbBelow) return false;
     if (c.allyKo && !actors.some(x => x && x.dead)) return false;
     if (c.ailed && !Object.keys(a.ails || {}).length) return false;
     if (c.guard && !a.guarding) return false;
@@ -2702,6 +2707,12 @@ function passiveSources(j) {
             if (f.k === 'onburst') return;
             if (f.spLs) { if (k === team.leader || k === team.friend) out.push({ f, src: 'sp', from: k }); return; }
             if (k === j || f.who === 'all') out.push({ f, src: 'sp', from: k });
+        });
+        // sfere equipaggiate: valgono per chi le porta
+        sphFx(k).forEach(f => {
+            if (f.k === 'onburst') return;
+            if (f.spLs) { if (k === team.leader || k === team.friend) out.push({ f, src: 'sph', from: k }); return; }
+            if (k === j || f.who === 'all') out.push({ f, src: 'sph', from: k });
         });
     });
     return out.filter(x => fitsUnit(x.f, j));
@@ -2998,12 +3009,16 @@ function burstFx(u, kind, j) {
     if (j != null) spFx(j).forEach(f => {
         if (f.k === 'onburst' && f.bursts.includes(kind) && staticCondOk(f.cond, j)) f.fx.forEach(x => list.push(x));
     });
+    // sfere: effetti aggiunti alla BB / SBB / UBB
+    if (j != null) sphFx(j).forEach(f => {
+        if (f.k === 'onburst' && f.bursts.includes(kind)) f.fx.forEach(x => list.push(x));
+    });
     return list;
 }
 
 function burstTargets(i, f) {
     if (f.who === 'self') return [i];
-    return actors.map((x, j) => (x && !x.dead && fitsUnit(f, j) ? j : -1)).filter(j => j >= 0);
+    return actors.map((x, j) => (x && !x.dead && fitsUnit(f, j) && genderOk(f.cond, j) ? j : -1)).filter(j => j >= 0);
 }
 
 // scudo (vita viola, "barrier" in inglese) senza turni scritti: dura 1 turno (il turno dei nemici che segue)
@@ -3013,7 +3028,7 @@ function giveBuff(j, f, src, from) {
     const a = actors[j];
     if (!a || a.dead) return;
     const hpOnly = f.k === 'stat' && f.stats.every(s => s === 'hp');
-    const turns = f.dur || (hpOnly ? 999 : BURST_TURNS);
+    const turns = (f.dur || (hpOnly ? 999 : BURST_TURNS)) + (hpOnly ? 0 : sphMoreTurns(j, f));
     const key = buffKey(f);
     a.buffs = a.buffs.filter(b => b.key !== key);       // lo stesso tipo di effetto delle BB non si somma: si rinnova
     a.buffs.push({ key, f, turns, src, from });
@@ -3053,7 +3068,7 @@ function applyBurstEffects(i, a, kind, given) {
         if (f.k === 'heal') {
             targets.forEach(j => {
                 const x = actors[j];
-                const amount = f.full ? x.maxHp : f.pctv ? x.maxHp * f.pctv / 100 : rec * f.v * (0.95 + Math.random() * 0.1);
+                const amount = f.flat ? sphRand(f.flat) + rec * f.rec / 100 : f.full ? x.maxHp : f.pctv ? x.maxHp * f.pctv / 100 : rec * f.v * (0.95 + Math.random() * 0.1);
                 healUnit(j, amount);
             });
         } else if (f.k === 'bc') targets.forEach(j => { fillGauge(j, f.v); note(j, 'BB+'); });
@@ -3314,7 +3329,12 @@ function fireTriggers(j, test) {
         if (!c || !isTrigger(c) || !staticCondOk(c, from) || !test(c, a)) return;
         const key = trigKey(f);
         if (a.trig[key] > 0) return;
-        a.trig[key] = (f.dur || 1) + 1;
+        if (f.k === 'shield') {            // scudo che si crea da solo
+            if (a.shield && a.shield.hp > 0) return;
+            a.shield = { hp: f.v, max: f.v, els: f.els || [], turns: f.dur ? f.dur + 1 : 999 };
+            updateCardHp(j);
+        }
+        a.trig[key] = f.k === 'ko' && !f.dur ? 999 : (f.dur || 1) + 1;
         any = true;
     });
     if (any) {
@@ -3334,6 +3354,13 @@ function koSave(j, act) {
             return true;
         }
         const times = x.f.times || 1;
+        if (x.f.sph) {                     // sfera: conta per conto suo e può ridare i PS
+            a.sphKo = a.sphKo || {};
+            if ((a.sphKo[x.f.sph] || 0) >= times || Math.random() * 100 >= x.f.v) continue;
+            a.sphKo[x.f.sph] = (a.sphKo[x.f.sph] || 0) + 1;
+            if (x.f.healPct) later(() => { if (actors[j] === a && !a.dead) healUnit(j, a.maxHp * x.f.healPct / 100); }, 300);
+            return true;
+        }
         if (a.koUsed >= times) continue;
         if (Math.random() * 100 < (x.f.v == null ? 100 : x.f.v)) { a.koUsed += 1; return true; }
     }
@@ -3376,6 +3403,7 @@ function hurtUnit(i, dmg, opts) {
         if (actors.every(x => !x || x.dead)) later(MS.on ? msDefeat : reviveTeam, MS.on ? 900 : TEAM_REVIVE);
     } else {
         fireTriggers(i, (c, x) => c.dmgTaken && x.turnDmg >= c.dmgTaken);
+        sphOnce(i, 'bbtaken', a.turnDmg);
     }
     renderEffectsSoon();
 }
@@ -3404,7 +3432,7 @@ function dropCrystals(e, i, a, dc, spark) {
     const per = (1 + fxSum(act, 'bceff') / 100) * (1 + fxSum(act, 'bbfill') / 100);
     // le abilità che aumentano la caduta di CB o di CC cambiano quanti sono di un tipo o dell'altro (il totale resta = DC)
     const wBc = (1 - HC_SHARE) * (1 + (fxSum(act, 'bcdrop') + (spark ? fxSum(act, 'sparkbc') : 0)) / 100);
-    const wHc = HC_SHARE * (1 + fxSum(act, 'hcdrop') / 100);
+    const wHc = HC_SHARE * (1 + (fxSum(act, 'hcdrop') + (spark ? fxSum(act, 'sparkhc') : 0)) / 100);
     const pHc = wHc / Math.max(0.0001, wHc + wBc);
     for (let k = 0; k < dc; k++) {
         if (Math.random() >= pHc) {
@@ -3425,6 +3453,9 @@ function dropCrystals(e, i, a, dc, spark) {
             x.hcGot += 1;
             healUnit(j, unitFinal(j, actJ).final.rec * HC_HEAL * (1 + fxSum(actJ, 'hceff') / 100));
             fireTriggers(j, (c, y) => c.hcOver && y.hcGot >= c.hcOver && y.hcGot % c.hcOver === 0);
+            x.hcTurn = x.hcTurnAt === turn ? (x.hcTurn || 0) + 1 : 1;
+            x.hcTurnAt = turn;
+            sphOnce(j, 'bbhc', x.hcTurn);
         });
     }
 }
@@ -3474,6 +3505,7 @@ function hitEnemy(e, i, a, kind, seg, spark, plan) {
     if (enemyHasAil(e)) dmg *= 1 + fxSum(act, 'afflicted') / 100;
     dmg *= 1 + fxSum(act, 'dmgup') / 100;
     dmg *= 1 + fxSum(act, 'dmgvs', f => (f.els || []).includes(e.el)) / 100;
+    if (seg.more) dmg *= seg.more;       // sfere con colpi in più: ogni colpo fa il suo danno
     dmg /= Math.max(1, seg.hits);
     dmg *= 1 + (Math.random() * 2 - 1) * DMG.variance;
     dmg = Math.max(1, Math.round(dmg));
@@ -3489,13 +3521,17 @@ function hitEnemy(e, i, a, kind, seg, spark, plan) {
     // dopo il colpo: HP assorbiti, barra BB, barra OD, cristalli
     act.forEach(({ f }) => {
         if (f.k === 'drain' && Math.random() * 100 < (f.chance == null ? 100 : f.chance)) healUnit(i, dmg * f.v / 100);
-        if (f.k === 'sparkheal' && spark) healUnit(i, f.flat ? f.flat[0] + Math.random() * (f.flat[1] - f.flat[0]) : dmg * f.v / 100);
-        if (f.k === 'bbcrit' && crit) fillGauge(i, f.v);
-        if (f.k === 'bbspark' && spark) fillGauge(i, f.v);
+        if (f.k === 'sparkheal' && spark && Math.random() * 100 < (f.chance == null ? 100 : f.chance)) healUnit(i, f.flat ? f.flat[0] + Math.random() * (f.flat[1] - f.flat[0]) : dmg * f.v / 100);
+        if (f.k === 'bbcrit' && crit && Math.random() * 100 < (f.chance == null ? 100 : f.chance)) fillGauge(i, f.v);
+        if (f.k === 'bbspark' && spark && Math.random() * 100 < (f.chance == null ? 100 : f.chance)) fillGauge(i, f.v);
+        if (f.k === 'sparkvuln' && spark && !(e.vuln.spark && e.vuln.spark.v >= f.v && e.vuln.spark.turns >= f.turns)) applyToEnemy(e, { k: 'vspark', v: f.v, chance: f.chance, turns: f.turns });
+        if (f.k === 'critail' && crit && !e.ails[f.ails[0]]) applyToEnemy(e, { k: 'inflict', ails: f.ails, chance: f.chance });
     });
+    if (crit) fireTriggers(i, c => c.onCrit && Math.random() * 100 < c.onCrit);
+    sphOnce(i, 'bbdealt', a.turnDealt);
     if (!plan.bbOnHit) {
         plan.bbOnHit = true;
-        act.forEach(({ f }) => { if (f.k === 'bbonhit') fillGauge(i, f.v); });
+        act.forEach(({ f }) => { if (f.k === 'bbonhit' && (!f.sph || (kind === 'atk' && Math.random() * 100 < f.chance))) fillGauge(i, f.v); });
     }
     addOd(OD_PER_HIT * (1 + fxSum(act, 'odfill') / 100));
     updateOd();
@@ -3510,7 +3546,7 @@ function hitEnemy(e, i, a, kind, seg, spark, plan) {
     }
     // la striscia col drago NON cambia nemico: si aggiorna solo se il colpito è quello mostrato
     if (enemies.indexOf(e) === infoIdx) soon('target', updateTargetInfo);
-    if (e.hp <= 0) defeatEnemy(e);
+    if (e.hp <= 0) { if (!e.ko) sphKill(i, act); defeatEnemy(e); }
 }
 
 function landHit(i, a, kind, seg, plan) {
@@ -3541,7 +3577,10 @@ function attackPlan(i, a, kind, via) {
         const b = (battle[u.id] || {}).atk || {};
         const hits = Math.max(1, Math.round(Math.max(1, num(b.hits) || 1) * (1 + fxSum(act, 'hits') / 100)));
         const all = act.some(x => x.f.k === 'hitall' && Math.random() * 100 < (x.f.chance == null ? 100 : x.f.chance));
-        plan.segs.push({ hits, mode: all ? 'all' : 'single', els: [], dc: Math.max(1, num(b.dc) || 1) });
+        // sfere: "+N colpi per ogni colpo"; i colpi in più fanno danno (di più o di meno, secondo la sfera)
+        let extra = 0, power = 0;
+        act.forEach(({ f }) => { if (f.k === 'morehits') { extra += f.n; power += f.n * (1 + f.d / 100); } });
+        plan.segs.push({ hits: hits * (1 + extra), more: 1 + power, mode: all ? 'all' : 'single', els: [], dc: Math.max(1, num(b.dc) || 1) });
     } else {
         const list = burstFx(u, kind, i);
         const bd = (battle[u.id] || {})[kind] || {};
@@ -3571,7 +3610,7 @@ function pickUnit() {
     if (taunt.length) return taunt[Math.floor(Math.random() * taunt.length)];
     const seen = alive.filter(j => !fxAny(activeFx(j), 'stealth'));
     const list = seen.length ? seen : alive;
-    return list[Math.floor(Math.random() * list.length)];
+    return sphTarget(list);
 }
 
 function enemyBaseStats(e) {
@@ -3594,7 +3633,7 @@ function enemyHit(e, j, hits) {
     let dmg;
     if (e.md) {
         const pas = e.md.pas || {};
-        const ign = (sk && sk.ign) || (!sk && pas.ign && Math.random() * 100 < pas.ign);
+        const ign = ((sk && sk.ign) || (!sk && pas.ign && Math.random() * 100 < pas.ign)) && !fxAny(act, 'nodefign');
         dmg = Math.max(1, e.md.atk * msAtkMult(e) * (sk ? (sk.m || 1) : 1) * enemyStat(e, 'atk') - (ign ? 0 : fin.def / 3));
     } else {
         const st = enemyBaseStats(e);
@@ -3614,6 +3653,7 @@ function enemyHit(e, j, hits) {
     else if (sk && sk.ko === 2) dmg = Math.max(0, a.hp - 1);
     else if (sk && sk.ko) dmg = a.maxHp * 3;
     let dr = fxSum(act, 'dr') + fxSum(act, 'dr2') + fxSum(act, 'drel', f => (f.weakOnly ? el.tag === 'weak' : (f.els || []).includes(e.el)));
+    if (!sk) dr += fxSum(act, 'drnormal');
     if (a.guarding) { dr += GUARD_CUT + fxSum(act, 'guard'); tags.push('GUARD'); }
     act.forEach(({ f }) => { if (f.k === 'drchance' && Math.random() * 100 < (f.chance == null ? FX_BASE.chance : f.chance)) dr += f.v; });
     dmg *= Math.max(0, 1 - Math.min(CAP.dr, dr) / 100);
@@ -3638,7 +3678,7 @@ function enemyHit(e, j, hits) {
     // dopo il colpo: barra BB, cure, contrattacchi
     act.forEach(({ f }) => {
         const ok = Math.random() * 100 < (f.chance == null ? 100 : f.chance);
-        if (f.k === 'bbhit') fillGauge(j, Array.isArray(f.v) ? f.v.map(x => x / Math.max(1, hits)) : f.v / Math.max(1, hits));
+        if (f.k === 'bbhit') ok && fillGauge(j, Array.isArray(f.v) ? f.v.map(x => x / Math.max(1, hits)) : f.v / Math.max(1, hits));
         else if (f.k === 'hitheal' && ok) healUnit(j, dmg * f.v / 100);
         else if (f.k === 'counter' && ok && dmg > 0 && !e.dead && !e.ko) {
             const back = Math.max(1, Math.round(dmg * f.v / 100));
@@ -3658,7 +3698,7 @@ function enemyStatusAttack(e, j) {
     const act = activeFx(j);
     if (Math.random() < ENEMY_AIL_CHANCE) {
         const ail = FX_AILMENTS[Math.floor(Math.random() * FX_AILMENTS.length)];
-        const immune = act.some(({ f }) => f.k === 'immune' && (!f.ails || f.ails.includes(ail)));
+        const immune = ailBlocked(act, ail);
         if (immune) floatOnUnit(j, L2('IMMUNE', 'IMMUNE'), 'is-buff', ailName(ail) + ' ✕');
         else {
             a.ails[ail] = (ail === 'paralysis' ? 1 : AIL_TURNS) + 1;
@@ -3784,6 +3824,7 @@ async function endOfPlayerTurn() {
         const rec = unitFinal(j, act).final.rec;
         act.forEach(({ f }) => {
             if (f.k === 'regen') { healUnit(j, f.full ? a.maxHp : f.pctv ? a.maxHp * f.pctv / 100 : rec * f.v * (0.95 + Math.random() * 0.1)); healed = true; }
+            else if (f.k === 'hpturn' && (f.full || f.flat)) { healUnit(j, f.full ? a.maxHp : sphRand(f.flat) + rec * f.rec / 100); healed = true; }
             else if (f.k === 'hpturn') { healUnit(j, f.pctv ? a.maxHp * f.pctv / 100 : rec * f.v * (0.95 + Math.random() * 0.1)); healed = true; }
         });
     });
@@ -3816,6 +3857,7 @@ function newTurn() {
         a.guarding = false;
         a.turnDmg = 0;
         a.turnDealt = 0;
+        a.sphT = {};
         if (a.dead) return;
         refreshMaxHp(j);
         const act = activeFx(j);
@@ -3854,7 +3896,7 @@ function chipHtml(f, kind, owner) {
         const cl = condLabel(f.cond, f);
         if (!staticCondOk(f.cond, owner)) {
             state = 'off';
-            why = cl + (f.cond.sphere && !sphereOn(f.cond, owner) ? L2(' — sfera non equipaggiata', ' — sphere not equipped') : f.cond.gender ? L2(' — nei dati non c\'è il sesso delle unità', ' — unit gender is not in the data') : '');
+            why = cl + (f.cond.sphere && !sphereOn(f.cond, owner) ? L2(' — sfera non equipaggiata', ' — sphere not equipped') : '');
         } else {
             why = cl;
             if (!isBurstKind(kind) && state === 'on') {
@@ -3932,7 +3974,7 @@ function renderEffects() {
         }).join('');
         html += `<details class="fx-unit" data-key="${key}"${fxOpen.has(key) ? ' open' : ''}><summary><img class="fx-thumb" src="${esc(u.image || '')}" alt="" loading="lazy"><span class="fx-name notranslate">${esc(unitName(u))}</span><span class="fx-live ${fxIt() ? 'notranslate' : ''}">${liveChips(j)}</span></summary>
             <table class="fx-stats notranslate"><thead><tr><th></th><th>${esc(L2('base', 'base'))}</th><th>${esc(L2('adesso', 'now'))}</th><th></th></tr></thead><tbody>${rows}</tbody></table>
-            ${skillBlock(u, 'extra', 'Extra skill', j)}${spBlock(j)}${skillBlock(u, 'bb', 'BB', j)}${skillBlock(u, 'sbb', 'SBB', j)}${skillBlock(u, 'ubb', 'UBB', j)}</details>`;
+            ${skillBlock(u, 'extra', 'Extra skill', j)}${sphBlock(j)}${spBlock(j)}${skillBlock(u, 'bb', 'BB', j)}${skillBlock(u, 'sbb', 'SBB', j)}${skillBlock(u, 'ubb', 'UBB', j)}</details>`;
     });
     box.innerHTML = html;
 }
@@ -4160,6 +4202,7 @@ function guardUnit(i) {
     // la scritta GUARD resta dentro lo schermo anche per le unità vicino al bordo
     fieldText(['Guard/Guard', 'Guard/GuardAdd'], Math.max(95 * g, Math.min(545 * g, b.x)), b.y, 1);
     // effetti "quando si difende" (abilità leader, extra skill e BB attive): barra BB e cure
+    fireTriggers(i, c => c.onGuard && Math.random() * 100 < c.onGuard);
     activeFx(i).forEach(({ f }) => {
         if (!f.cond || !f.cond.guard) return;
         if (f.k === 'bc' || f.k === 'bbturn') fillGauge(i, f.v);
@@ -4774,6 +4817,7 @@ async function overDrive(i) {
         a.odShards = 0;
         a.ubbMode = true;     // da adesso la barra BB è quella rossa della UBB, vuota: va ricaricata
         a.gauge = 0;
+        fireTriggers(i, c => c.afterOd);
     }
     a.odStarting = false;
     a.busy = false;
@@ -5318,12 +5362,12 @@ const TT = {
     autoLabel: { it: 'AUTO', en: 'AUTO', es: 'AUTO', fr: 'AUTO', 'zh-CN': '自动', ja: 'オート' },
     changeUnits: { it: 'Cambio unità', en: 'Change units', es: 'Cambiar unidades', fr: 'Changer les unités', 'zh-CN': '更换单位', ja: 'ユニット変更' },
     changeUnitsHint: {
-        it: 'Tocca un\'unità (o ⇄) per cambiarla subito, un piedistallo vuoto per aggiungerne una. Sotto ogni unità scegli il tipo, le abilità SP e ✕ per toglierla. Con "Cambia leader" e "Cambia posizione" fai come nel gioco (anche l\'amico si può spostare): le unità si spostano anche nel campo.',
-        en: 'Tap a unit (or ⇄) to change it right away, an empty pedestal to add one. Under each unit pick the type, SP enhancements and ✕ to remove it. Use "Change Leader" and "Change Position" like in the game (the friend can be moved too): units also move on the battlefield.',
-        es: 'Toca una unidad (o ⇄) para cambiarla al momento, un pedestal vacío para añadir una. Debajo de cada unidad eliges el tipo, las mejoras SP y ✕ para quitarla. Con "Cambiar líder" y "Cambiar posición" haces como en el juego (también puedes mover al amigo): las unidades también se mueven en el campo.',
-        fr: 'Touchez une unité (ou ⇄) pour la changer tout de suite, un piédestal vide pour en ajouter une. Sous chaque unité, choisissez le type, les améliorations SP et ✕ pour la retirer. Avec "Changer de chef" et "Changer de place", faites comme dans le jeu (l\'ami aussi peut bouger) : les unités bougent aussi sur le terrain.',
-        'zh-CN': '点击单位（或⇄）立即更换，点击空台座添加单位。每个单位下方可选择类型、SP强化，按✕移除。用“更换队长”和“更换位置”像游戏里一样操作（好友也能移动）：单位在战场上也会移动。',
-        ja: 'ユニット（または⇄）をタップですぐ変更、空の台座で追加。各ユニットの下でタイプ・SP強化を選び、✕で外します。「リーダー変更」と「配置変更」はゲームと同じで（フレンドも移動可能）、戦場のユニットも移動します。'
+        it: 'Tocca un\'unità (o ⇄) per cambiarla subito, un piedistallo vuoto per aggiungerne una. Sotto ogni unità scegli il tipo, le abilità SP, le due sfere e ✕ per toglierla. Con "Cambia leader" e "Cambia posizione" fai come nel gioco (anche l\'amico si può spostare): le unità si spostano anche nel campo.',
+        en: 'Tap a unit (or ⇄) to change it right away, an empty pedestal to add one. Under each unit pick the type, SP enhancements, its two spheres and ✕ to remove it. Use "Change Leader" and "Change Position" like in the game (the friend can be moved too): units also move on the battlefield.',
+        es: 'Toca una unidad (o ⇄) para cambiarla al momento, un pedestal vacío para añadir una. Debajo de cada unidad eliges el tipo, las mejoras SP, sus dos esferas y ✕ para quitarla. Con "Cambiar líder" y "Cambiar posición" haces como en el juego (también puedes mover al amigo): las unidades también se mueven en el campo.',
+        fr: 'Touchez une unité (ou ⇄) pour la changer tout de suite, un piédestal vide pour en ajouter une. Sous chaque unité, choisissez le type, les améliorations SP, ses deux sphères et ✕ pour la retirer. Avec "Changer de chef" et "Changer de place", faites comme dans le jeu (l\'ami aussi peut bouger) : les unités bougent aussi sur le terrain.',
+        'zh-CN': '点击单位（或⇄）立即更换，点击空台座添加单位。每个单位下方可选择类型、SP强化和两个球体，按✕移除。用“更换队长”和“更换位置”像游戏里一样操作（好友也能移动）：单位在战场上也会移动。',
+        ja: 'ユニット（または⇄）をタップですぐ変更、空の台座で追加。各ユニットの下でタイプ・SP強化・スフィア2つを選び、✕で外します。「リーダー変更」と「配置変更」はゲームと同じで（フレンドも移動可能）、戦場のユニットも移動します。'
     },
     back: { it: 'Indietro', en: 'Back', es: 'Atrás', fr: 'Retour', 'zh-CN': '返回', ja: '戻る' },
     prev: { it: 'Precedente', en: 'Previous', es: 'Anterior', fr: 'Précédent', 'zh-CN': '上一个', ja: '前へ' },
@@ -5901,50 +5945,57 @@ function renderSpDialog() {
     body.scrollTop = top;
 }
 
-/* ---------- SFERE: le abilità che valgono solo con una sfera ("when X is equipped") ----------
-   Extra skill (unità 7★, Omni e Dream), abilità leader, abilità SP e BB possono chiedere una sfera.
-   All'inizio le sfere ci sono sempre: quelle abilità valgono. Con il bottone "Sfere" sotto l'unità
-   (finestra qui sotto) si sceglie quali sfere ha davvero equipaggiate; quelle tolte stanno in slot.sphOff
-   (e nell'indirizzo della pagina, "sph"). */
-const SPH_T = {
-    title: { it: 'Sfere', en: 'Spheres', es: 'Esferas', fr: 'Sphères', 'zh-CN': '球体', ja: 'スフィア' },
-    button: { it: 'Sfere equipaggiate (per le abilità che le chiedono)', en: 'Equipped spheres (for skills that need them)', es: 'Esferas equipadas (para las habilidades que las piden)', fr: 'Sphères équipées (pour les compétences qui les demandent)', 'zh-CN': '已装备的球体（需要球体的技能）', ja: '装備スフィア（スフィアが必要なスキル用）' },
-    hint: {
-        it: 'Queste abilità valgono solo con la sfera giusta. Tocca una sfera per equipaggiarla o toglierla: all\'inizio sono tutte equipaggiate. Nel gioco ogni unità ha 2 posti per le sfere.',
-        en: 'These skills only work with the right sphere. Tap a sphere to equip or remove it: at the start they are all equipped. In the game each unit has 2 sphere slots.',
-        es: 'Estas habilidades solo funcionan con la esfera adecuada. Toca una esfera para equiparla o quitarla: al principio están todas equipadas. En el juego cada unidad tiene 2 huecos para esferas.',
-        fr: 'Ces compétences ne fonctionnent qu\'avec la bonne sphère. Touchez une sphère pour l\'équiper ou l\'enlever : au début elles sont toutes équipées. Dans le jeu chaque unité a 2 emplacements de sphère.',
-        'zh-CN': '这些技能只有装备对应球体时才生效。点击球体即可装备或取下：一开始全部已装备。游戏中每个单位有2个球体栏位。',
-        ja: 'これらのスキルは対応するスフィアを装備したときだけ有効です。スフィアをタップして装備・解除します：最初はすべて装備されています。ゲームでは各ユニットにスフィア枠が2つあります。'
-    },
-    on: { it: 'Equipaggiata', en: 'Equipped', es: 'Equipada', fr: 'Équipée', 'zh-CN': '已装备', ja: '装備中' },
-    off: { it: 'Non equipaggiata', en: 'Not equipped', es: 'No equipada', fr: 'Non équipée', 'zh-CN': '未装备', ja: '未装備' },
-    usedBy: { it: 'Serve a', en: 'Used by', es: 'Sirve para', fr: 'Sert à', 'zh-CN': '用于', ja: '対象' },
-    all: { it: 'Equipaggia tutte', en: 'Equip all', es: 'Equipar todas', fr: 'Tout équiper', 'zh-CN': '全部装备', ja: 'すべて装備' }
-};
+/* ---------- SFERE EQUIPAGGIATE ----------
+   Ogni unità ha due posti per le sfere, di due tipi diversi (come nel gioco). Gli effetti delle sfere valgono
+   per l'unità che le porta: statistiche, danni, barra BB, cure, riduzioni, effetti "quando ..." e quelli aggiunti alle BB.
+   slot.sph = [sfera, sfera] scelte a mano ('' = posto vuoto); se manca, il sito mette da solo le sfere
+   che servono alle abilità dell'unità ("when X is equipped").
+   Dati: data/spheres.json. Testi ed effetti scritti: sphere-text.js. */
+let SPH = null;                 // dati delle sfere (null = non ancora caricati)
+let ST = null;                  // window.BFSPH (sphere-text.js)
+let sphLoad = null;
+let sphStarted = false;         // la squadra è già stata letta
+let sphGender = null;           // sesso delle unità: id -> 'male' | 'female' | 'genderless'
+const SPH_IMG = '../img/Sphere/';
+
+function loadSph() {
+    if (!sphLoad) {
+        const text = new Promise(resolve => {
+            if (window.BFSPH) { resolve(); return; }
+            const s = document.createElement('script');
+            s.src = '../sphere-text.js';
+            s.onload = s.onerror = () => resolve();
+            document.head.appendChild(s);
+        });
+        sphLoad = Promise.all([text, fetch('../data/spheres.json').then(r => (r.ok ? r.json() : null)).catch(() => null)]).then(([, d]) => {
+            ST = window.BFSPH || null;
+            if (!ST || !d) { sphLoad = null; return null; }
+            sphGender = new Map();
+            Object.keys(d._g || {}).forEach(k => String(d._g[k]).split(' ').forEach(id => sphGender.set(id, k)));
+            delete d._g;
+            SPH = d;
+            sphAutoCache.clear();
+            // arrivate dopo la squadra (rete lenta): si aggiungono adesso; prima della squadra non si ridisegna
+            // niente, altrimenti si salverebbe una squadra vuota al posto di quella dell'utente
+            if (sphStarted) { actors.forEach((a, j) => { if (a) refreshMaxHp(j); }); renderAll(); }
+            return d;
+        });
+    }
+    return sphLoad;
+}
+
+// le sfere che chiedono le abilità di un'unità: [{ name, from: ['es', 'ls', ...] }]
 const SPH_FROM = {
     es: { it: 'Extra skill', en: 'Extra skill', es: 'Habilidad extra', fr: 'Compétence extra', 'zh-CN': '额外技能', ja: 'エクストラスキル' },
     ls: { it: 'Abilità leader', en: 'Leader skill', es: 'Habilidad de líder', fr: 'Compétence de chef', 'zh-CN': '队长技能', ja: 'リーダースキル' },
     sp: { it: 'Abilità SP', en: 'SP enhancement', es: 'Mejora SP', fr: 'Amélioration SP', 'zh-CN': 'SP强化', ja: 'SP強化' },
     bb: { it: 'BB / SBB / UBB', en: 'BB / SBB / UBB', es: 'BB / SBB / UBB', fr: 'BB / SBB / UBB', 'zh-CN': 'BB / SBB / UBB', ja: 'BB / SBB / UBB' }
 };
-let sphOpen = -1;               // posto della squadra con la finestra "Sfere" aperta
-
-// nome della sfera -> codice corto (per l'indirizzo della pagina: non cambia se cambia l'ordine)
-function sphKey(name) {
-    const t = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-    let h = 2166136261;
-    for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
-    return h.toString(36).slice(0, 5);
-}
-
-// le sfere che chiedono le abilità di un'unità: [{ key, name, from: ['es', 'ls', ...] }]
-function unitSpheres(u, slot) {
+function unitSpheres(u) {
     const found = new Map();
     const add = (name, from) => {
-        const key = sphKey(name);
-        if (!found.has(key)) found.set(key, { key, name, from: [] });
-        const x = found.get(key);
+        if (!found.has(name)) found.set(name, { name, from: [] });
+        const x = found.get(name);
         if (!x.from.includes(from)) x.from.push(from);
     };
     const walk = (list, from) => list.forEach(f => {
@@ -5952,36 +6003,238 @@ function unitSpheres(u, slot) {
         if (f.fx) walk(f.fx, from);
     });
     if (!u) return [];
-    walk(flatFx(skillFx(u, 'extra')), 'es');
-    walk(flatFx(skillFx(u, 'ls')), 'ls');
-    ['bb', 'sbb', 'ubb'].forEach(k => walk(flatFx(skillFx(u, k)), 'bb'));
+    // si legge la frase intera: così contano anche gli effetti che la battaglia non riconosce
+    [['extra', 'es'], ['ls', 'ls'], ['bb', 'bb'], ['sbb', 'bb'], ['ubb', 'bb']].forEach(([k, from]) => {
+        const d = String(skillDesc(u, k).en || '');
+        for (const m of d.matchAll(/(?:when|if) ((?:(?!when |if ).)+?) (?:is |are )?equipped/ig)) add(m[1].replace(/^an? /i, '').trim(), from);
+    });
     const list = spList(u);
     if (list) list.forEach((r, n) => walk(spItemFx(list, n), 'sp'));
     return [...found.values()];
 }
 
-// una condizione "con la sfera": vale se quella sfera è equipaggiata nell'unità del posto "owner"
+// si può dare a un'unità? (non quelle dell'Avatar, né quelle mai uscite)
+const sphUsable = id => !!(SPH && SPH[id] && SPH[id].t !== 99 && !SPH[id].u);
+const sphFits = (id, other) => sphUsable(id) && (!other || SPH[id].t !== SPH[other].t);
+
+// scelta automatica: le sfere che accendono le abilità dell'unità (al massimo due, di tipi diversi)
+const sphAutoCache = new Map();
+function sphAuto(u) {
+    if (!SPH || !u) return ['', ''];
+    if (!sphAutoCache.has(u.id)) {
+        const got = [];
+        const best = ids => ids.filter(id => sphFits(id, got[0])).sort((a, b) => SPH[b].r - SPH[a].r || a - b)[0];
+        unitSpheres(u).forEach(({ name }) => {
+            if (got.length > 1) return;
+            const req = ST.condReq(name, SPH);
+            if (ST.reqMet(req, got, SPH)) return;
+            const id = best(req.ids) || (req.types.length ? best(Object.keys(SPH).filter(x => req.types.includes(SPH[x].t) && SPH[x].e && SPH[x].fx.length && SPH[x].fx.every(f => !f.c))) : '');
+            if (id) got.push(id);
+        });
+        sphAutoCache.set(u.id, [got[0] || '', got[1] || '']);
+    }
+    return sphAutoCache.get(u.id);
+}
+function sphOf(slot) {
+    if (!slot || !SPH) return ['', ''];
+    return slot.sph || sphAuto(unitById.get(slot.id));
+}
+
+// una condizione "con la sfera": vale se l'unità del posto "owner" ha la sfera giusta (o una del tipo giusto)
 function sphereOn(c, owner) {
     if (!c || !c.sphere) return true;
     const s = owner != null && owner >= 0 ? team.slots[owner] : null;
-    if (!s || !s.sphOff || !s.sphOff.length) return true;
-    return !s.sphOff.includes(sphKey(c.sphere));
+    if (!s || !SPH) return true;
+    const eq = sphOf(s);
+    if (c.sphere === 'sphere') return eq.some(Boolean);
+    const req = ST.condReq(c.sphere, SPH);
+    return !req.ids.length && !req.types.length ? true : ST.reqMet(req, eq, SPH);
 }
 
-// indirizzo: le sfere tolte di ogni posto, codici separati da "."
-const sphToUrl = slot => (slot && slot.sphOff && slot.sphOff.length ? slot.sphOff.join('.') : '');
+// nome della sfera chiesta da un'abilità, nella lingua del sito
+function sphLabel(name) {
+    if (!SPH) return name;
+    const r = ST.condReq(name, SPH);
+    return r.ids.length === 1 && !r.types.length ? ST.nameOf(SPH[r.ids[0]].n) : name;
+}
+
+/* ---------- effetti delle sfere -> effetti della battaglia ---------- */
+const ALL_ELS = ['fire', 'water', 'earth', 'thunder', 'light', 'dark'];
+const sphAvg = v => (Array.isArray(v) ? (v[0] + v[1]) / 2 : v);
+function sphConvert(f) {
+    const c = f.c || {}, cond = {};
+    if (c.hpAbove != null) cond.hpAbove = c.hpAbove;
+    if (c.hpBelow != null) cond.hpBelow = c.hpBelow;
+    if (c.bbOver != null) { if (c.bbOver >= 100) cond.bbFull = true; else cond.bbOver = c.bbOver; }
+    if (c.guard != null) cond.onGuard = c.guard;
+    if (c.crit != null) cond.onCrit = c.crit;
+    ['bbBelow', 'firstTurns', 'elsCount', 'gender', 'utype', 'dmgTaken', 'dmgDealt', 'bcOver', 'hcOver', 'sparks', 'afterOd'].forEach(k => { if (c[k] != null) cond[k] = c[k]; });
+    const base = {};
+    if (Object.keys(cond).length) base.cond = cond;
+    if (f.who) base.who = f.who;
+    if (f.dur) base.dur = f.dur;
+    if (f.els && f.k !== 'addel') base.els = f.els;
+    if (f.ls) base.spLs = true;
+    const mk = o => Object.assign({}, base, o);
+    const chance = f.chance == null ? 100 : f.chance;
+    const v = sphAvg(f.v);
+    switch (f.k) {
+        case 'stat': case 'selfdown': return [mk({ k: f.k, stats: f.stats, v })];
+        case 'crit': case 'critdmg': case 'spark': case 'bbatk': case 'afflicted': case 'sparkbc': case 'sparkhc':
+        case 'bcdrop': case 'hcdrop': case 'itemdrop': case 'zel': case 'karma': case 'hceff': case 'bbfill': case 'odfill': case 'od':
+        case 'bbcost': case 'dr': case 'dr1': case 'drnormal': case 'critred': case 'sparkred': case 'dotred': case 'guard': case 'evasion':
+        case 'target': case 'nocrit': case 'noelem': case 'nodefign': case 'stealth': return [mk({ k: f.k, v })];
+        case 'bbcostup': return [mk({ k: 'bbcost', v: -v })];
+        case 'dmgtaken': return [mk({ k: 'dr', v: -v })];
+        case 'sparkcrit': return [mk({ k: 'sparkcrit', v, mult: 1 + f.d / 100 })];
+        case 'elem': return [mk(f.de ? { k: 'elem', v, els: f.de } : { k: 'elem', v })];
+        case 'hprelstat': return (f.v[0] ? [mk({ k: 'stat', stats: f.stats, v: f.v[0] })] : []).concat(mk({ k: 'hprelstat', stats: f.stats, v: f.v[1] - f.v[0], low: !!f.low }));
+        case 'relstat': return [mk({ k: 'relstat', stats: f.stats, v, from: f.from })];
+        case 'stack': return f.dec ? [mk({ k: 'stat', stats: f.stats, v, cond: Object.assign({ firstTurns: f.n }, cond) })] : [mk({ k: 'stack', stats: f.stats, v: v / f.n, cond: Object.assign({ upTo: f.n }, cond) })];
+        case 'bbturn': return [mk({ k: 'bbturn', v: f.v })];
+        case 'bbhit': case 'bbonhit': case 'bbspark': case 'bbcrit': case 'bbkill': return [mk({ k: f.k, v: f.v, chance })];
+        case 'bbrefund': return [mk({ k: 'bbrefund', v, chance })];
+        case 'bbguard': return [mk({ k: 'bc', v, cond: { guard: true } })];
+        case 'bbguardhit': return [mk({ k: 'bbhit', v, cond: { guard: true }, chance: 100 })];
+        case 'bbwin': case 'hpwin': case 'hpkill': return [mk({ k: f.k, v: f.v })];
+        case 'bbtaken': case 'bbdealt': case 'bbhc': return [mk({ k: f.k, v: f.k === 'bbdealt' && !f.v ? 999 : v, n: f.n })];
+        case 'hpturn': return [mk(f.full ? { k: 'hpturn', full: true } : { k: 'hpturn', v: 0, flat: f.v, rec: f.rec || 0 })];
+        case 'heal': return [mk({ k: 'heal', flat: f.v, rec: f.rec || 0 })];
+        case 'sparkheal': return [mk({ k: 'sparkheal', flat: Array.isArray(f.v) ? f.v : [f.v, f.v], chance })];
+        case 'hitheal': case 'drain': case 'counter': return [mk({ k: f.k, v, chance })];
+        case 'drchance': return [mk({ k: 'drchance', v, chance })];
+        case 'drel': return [mk({ k: 'drel', v, els: f.de || ALL_ELS })];
+        case 'elred': return [mk({ k: 'drel', v, els: ALL_ELS, weakOnly: true })];
+        case 'immune': return [mk(f.ails ? { k: 'immune', ails: f.ails } : { k: 'immune' })];
+        case 'ailres': return [mk({ k: 'ailres', v, ails: f.ails })];
+        case 'nodebuff': return [mk({ k: 'nodebuff', stats: f.stats })];
+        case 'ko': return [mk({ k: 'ko', v, times: f.n || 1, healPct: f.hp || 0 })];
+        case 'counterail': return f.ails.map(x => mk({ k: 'counterail', ails: [x], chance }));
+        case 'counterdebuff': return [mk({ k: 'counterdebuff', stats: f.stats, v, chance, turns: f.turns || 1 })];
+        case 'atkdebuff': return [mk({ k: 'debuff', stats: f.stats, v, chance, turns: f.turns || 1, onAtk: true })];
+        case 'defign': return [mk({ k: 'defign', chance })];
+        case 'addel': return [mk({ k: 'addel', els: f.els })];
+        case 'hits': return [mk({ k: 'morehits', n: f.n, d: f.d || 0 })];
+        case 'hitall': return [mk({ k: 'hitall', chance })];
+        case 'inflict':
+            if (f.on === 'crit') return f.ails.map(x => mk({ k: 'critail', ails: [x], chance }));
+            return f.ails.map(x => mk({ k: 'inflict', ails: [x], chance, onAtk: f.on === 'atk' }));
+        case 'sparkvuln': return [mk({ k: 'sparkvuln', v, chance, turns: f.turns || 1 })];
+        case 'vspark': return [mk({ k: 'vspark', v, chance, turns: f.turns || 1 })];
+        case 'dot': return [mk({ k: 'dot', turns: f.turns || 3 })];
+        case 'attack': return [mk({ k: 'attack', hits: 5, mode: f.mode === 'all' ? 'all' : 'single', els: [], power: 'powerful' })];
+        case 'cure': return [mk(f.debuffs ? { k: 'cure', debuffs: true } : { k: 'cure' })];
+        case 'shield': return [mk({ k: 'shield', v, els: f.el ? [f.el] : [] })];
+        case 'dur': return [mk({ k: 'moredur', w: f.w, n: f.v })];
+        case 'onburst': return [mk({ k: 'onburst', bursts: f.bursts, fx: f.fx.reduce((l, x) => l.concat(sphConvert(x)), []) })];
+        default: return [];          // solo scritti: limite dell'ATT, Arena, effetti contro altri giocatori...
+    }
+}
+const sphFxCache = new Map();
+function sphereFx(id) {
+    if (!SPH || !SPH[id]) return [];
+    if (!sphFxCache.has(id)) {
+        const list = SPH[id].fx.reduce((l, f) => l.concat(sphConvert(f)), []);
+        list.forEach((f, n) => { f.sph = id + ':' + n; });
+        sphFxCache.set(id, list);
+    }
+    return sphFxCache.get(id);
+}
+// tutti gli effetti delle sfere dell'unità del posto k
+function sphFx(k) {
+    const s = team.slots[k];
+    if (!s || !SPH) return [];
+    const [a, b] = sphOf(s);
+    if (!a && !b) return [];
+    return a && b ? sphereFx(a).concat(sphereFx(b)) : sphereFx(a || b);
+}
+
+/* ---------- momenti della battaglia ---------- */
+// una volta per turno: "+CB dopo N danni" e simili
+function sphOnce(i, kind, got) {
+    const a = actors[i];
+    if (!a || a.dead) return;
+    passiveSources(i).forEach(({ f, from }) => {
+        if (f.k !== kind || got < f.n) return;
+        const key = f.sph || trigKey(f);
+        a.sphT = a.sphT || {};
+        if (a.sphT[key] || !condOk(f, i, undefined, false, from)) return;
+        a.sphT[key] = true;
+        fillGauge(i, f.v);
+    });
+}
+// nemico sconfitto da un'unità
+function sphKill(i, act) {
+    act.forEach(({ f }) => {
+        if (f.k === 'bbkill' && Math.random() * 100 < f.chance) fillGauge(i, f.v);
+        if (f.k === 'hpkill') healUnit(i, actors[i].maxHp * sphRand(f.v) / 100);
+    });
+}
+const sphRand = v => (Array.isArray(v) ? v[0] + Math.random() * (v[1] - v[0]) : v);
+// battaglia vinta
+function sphWin() {
+    actors.forEach((a, i) => {
+        if (!a || a.dead) return;
+        activeFx(i).forEach(({ f }) => {
+            if (f.k === 'bbwin') fillGauge(i, f.v);
+            if (f.k === 'hpwin') healUnit(i, a.maxHp * sphRand(f.v) / 100);
+        });
+    });
+}
+// parte della barra che torna dopo aver usato la BB
+function sphRefund(i, a, cost) {
+    activeFx(i).forEach(({ f }) => { if (f.k === 'bbrefund' && Math.random() * 100 < f.chance) a.gauge = Math.min(gaugeMax(a), a.gauge + cost * f.v / 100); });
+}
+// i nemici scelgono: alcune sfere rendono l'unità un bersaglio più (o meno) probabile
+function sphTarget(list) {
+    const w = list.map(j => Math.max(0, 1 + fxSum(activeFx(j), 'target') / 100));
+    const tot = w.reduce((s, x) => s + x, 0);
+    if (!tot) return list[Math.floor(Math.random() * list.length)];
+    let r = Math.random() * tot;
+    for (let n = 0; n < list.length; n++) { r -= w[n]; if (r < 0) return list[n]; }
+    return list[list.length - 1];
+}
+// resistenza a uno stato alterato (oltre all'immunità)
+function ailBlocked(act, ail) {
+    if (act.some(({ f }) => f.k === 'immune' && (!f.ails || f.ails.includes(ail)))) return true;
+    return Math.random() * 100 < fxSum(act, 'ailres', f => !f.ails || f.ails.includes(ail));
+}
+// turni in più per gli effetti ricevuti
+const SPH_DUR = { stat: ['stat', 'crit', 'relstat', 'hprelstat'], dr: ['dr', 'drel', 'dr2'], sparkcrit: ['spark', 'critdmg', 'elem', 'sparkcrit'] };
+function sphMoreTurns(j, f) {
+    let n = 0;
+    passiveSources(j).forEach(x => { if (x.f.k === 'moredur' && (SPH_DUR[x.f.w] || []).includes(f.k)) n += x.f.n; });
+    return n;
+}
+const genderOk = (c, j) => {
+    if (!c || !c.gender) return true;
+    const a = actors[j];
+    return !!(a && sphGender) && sphGender.get(String(a.u.realId || a.u.id)) === (c.gender === 'other' ? 'genderless' : c.gender);
+};
+
+/* ---------- indirizzo della pagina: "sfera.sfera" per ogni posto (0 = vuoto; niente = scelta automatica) ---------- */
+const sphToUrl = slot => (slot && slot.sph ? `${slot.sph[0] || 0}.${slot.sph[1] || 0}` : '');
 function sphFromUrl(slot, text) {
     if (!slot) return;
-    slot.sphOff = String(text || '').split('.').filter(k => /^[0-9a-z]{1,5}$/.test(k));
+    const m = /^(\d+)\.(\d+)$/.exec(text || '');
+    if (m) slot.sph = [m[1] === '0' ? '' : m[1], m[2] === '0' ? '' : m[2]];
 }
 
-// bottone "Sfere" sotto l'unità (solo se qualche sua abilità chiede una sfera)
+/* ---------- bottone sotto l'unità: le due sfere ---------- */
+const sphPic = (id, cls) => (id && SPH[id] ? `<span class="${cls} is-full" style="background-image:url('${SPH_IMG}${SPH[id].i}.png')"></span>` : `<span class="${cls}"></span>`);
 function sphBtn(slot, u) {
-    const list = unitSpheres(u, slot);
-    if (!list.length) return '';
-    const on = list.filter(x => !(slot.sphOff || []).includes(x.key)).length;
-    return `<button type="button" class="sq-tb te-sph notranslate${on < list.length ? ' is-off' : ''}" data-act="sph" title="${esc(tx(SPH_T.button))}" aria-label="${esc(tx(SPH_T.button))}"><span class="te-sph-ico" aria-hidden="true"></span><small>${on}/${list.length}</small></button>`;
+    if (!SPH || !u) return '';
+    const eq = sphOf(slot);
+    const off = unitSpheres(u).some(x => { const r = ST.condReq(x.name, SPH); return (r.ids.length || r.types.length) && !ST.reqMet(r, eq, SPH); });
+    const label = `${ST.ui('title')}: ${eq.filter(Boolean).map(id => ST.nameOf(SPH[id].n)).join(', ') || ST.ui('tEmpty')}`;
+    return `<button type="button" class="sq-tb te-sph notranslate${off ? ' is-off' : ''}" data-act="sph" title="${esc(label)}" aria-label="${esc(label)}">${sphPic(eq[0], 'te-sph-i')}${sphPic(eq[1], 'te-sph-i')}</button>`;
 }
+
+/* ---------- finestra "Sfere" ---------- */
+let sphOpen = -1;               // posto della squadra con la finestra aperta
+let sphAt = 0;                  // quale dei due posti si sta riempiendo
+let sphFind = { q: '', type: 0, n: 0 };
+const SPH_STEP = 40;
 
 function ensureSphDialog() {
     let box = $('sphDialog');
@@ -5995,37 +6248,64 @@ function ensureSphDialog() {
                 <h3 id="sphTitle" class="notranslate"></h3>
                 <button type="button" class="picker-close" data-sph="close">&times;</button>
             </div>
-            <div id="sphTop" class="sp-top"></div>
-            <div id="sphBody" class="team-dialog-body sp-body"></div>
+            <div id="sphBody" class="team-dialog-body sp-body sph-body notranslate">
+                <div id="sphTop"></div>
+                <div class="sph-find"><input type="search" id="sphQ" autocomplete="off" spellcheck="false" enterkeyhint="search"><select id="sphType"></select></div>
+                <div id="sphList" class="sph-list"></div>
+            </div>
             <div class="team-dialog-foot sp-foot">
-                <button type="button" class="team-btn notranslate" data-sph="all"></button>
+                <button type="button" class="team-btn notranslate" data-sph="auto"></button>
+                <button type="button" class="team-btn notranslate" data-sph="none"></button>
                 <button type="button" class="team-btn is-gold notranslate" data-sph="close"></button>
             </div>
         </div>`;
     document.body.appendChild(box);
+    let wait = 0;
+    box.addEventListener('input', e => {
+        if (e.target.id !== 'sphQ') return;
+        clearTimeout(wait);
+        wait = setTimeout(() => { sphFind.q = e.target.value; sphFind.n = 0; renderSphList(); }, 140);
+    });
+    box.addEventListener('change', e => { if (e.target.id === 'sphType') { sphFind.type = +e.target.value; sphFind.n = 0; renderSphList(); } });
     box.addEventListener('click', e => {
         if (e.target === box) { closeSphDialog(); return; }
-        const btn = e.target.closest('[data-sph], [data-sph-k]');
+        const btn = e.target.closest('[data-sph], [data-sph-id], [data-sph-at], [data-sph-x], [data-sph-more]');
         if (!btn || btn.disabled) return;
         const s = team.slots[sphOpen];
-        if (btn.dataset.sphK != null) {
-            if (!s) return;
-            const off = new Set(s.sphOff || []);
-            if (off.has(btn.dataset.sphK)) off.delete(btn.dataset.sphK); else off.add(btn.dataset.sphK);
-            s.sphOff = [...off];
-            sphChanged();
-        } else if (btn.dataset.sph === 'close') closeSphDialog();
-        else if (btn.dataset.sph === 'all' && s) { s.sphOff = []; sphChanged(); }
+        if (btn.dataset.sph === 'close' || !s) { closeSphDialog(); return; }
+        if (btn.dataset.sphMore != null) { sphFind.n += SPH_STEP; renderSphList(); return; }
+        const eq = sphOf(s).slice();
+        if (btn.dataset.sphX != null) { eq[+btn.dataset.sphX] = ''; sphAt = +btn.dataset.sphX; s.sph = eq; }
+        else if (btn.dataset.sphAt != null) { sphAt = +btn.dataset.sphAt; renderSphDialog(); return; }
+        else if (btn.dataset.sphId != null) {
+            const id = btn.dataset.sphId;
+            if (eq.includes(id)) eq[eq.indexOf(id)] = '';
+            else {
+                // una sfera dello stesso tipo di quella già presente prende il suo posto
+                const same = eq.findIndex(x => x && SPH[x].t === SPH[id].t);
+                const at = same >= 0 ? same : sphAt;
+                eq[at] = id;
+                if (!eq[1 - at]) sphAt = 1 - at;
+            }
+            s.sph = eq;
+        } else if (btn.dataset.sph === 'auto') { delete s.sph; sphAt = 0; }
+        else if (btn.dataset.sph === 'none') { s.sph = ['', '']; sphAt = 0; }
+        sphChanged();
     });
     return box;
 }
 
 function openSphDialog(i) {
     const s = team.slots[i];
-    if (!s || !unitSpheres(unitById.get(s.id), s).length) return;
+    if (!s || !SPH) return;
     const box = ensureSphDialog();
     sphOpen = i;
+    const eq = sphOf(s);
+    sphAt = eq[0] && !eq[1] ? 1 : 0;
+    sphFind = { q: '', type: 0, n: 0 };
+    $('sphQ').value = '';
     renderSphDialog();
+    $('sphBody').scrollTop = 0;
     box.classList.add('is-open');
     box.setAttribute('aria-hidden', 'false');
     document.body.classList.add('dialog-open');
@@ -6040,7 +6320,7 @@ function closeSphDialog() {
     if (!openDialog && spOpen < 0) document.body.classList.remove('dialog-open');
 }
 
-// sfere cambiate: statistiche (HP massimi), effetti, elenco della squadra, indirizzo
+// sfere cambiate: statistiche (PS massimi), effetti, elenco della squadra, indirizzo
 function sphChanged() {
     actors.forEach((a, j) => { if (a) refreshMaxHp(j); });
     renderAll();
@@ -6048,32 +6328,83 @@ function sphChanged() {
 }
 
 function renderSphDialog() {
-    const i = sphOpen;
-    const s = team.slots[i];
+    const s = team.slots[sphOpen];
     const u = s && unitById.get(s.id);
-    const list = unitSpheres(u, s);
-    if (!list.length) { closeSphDialog(); return; }
-    const off = s.sphOff || [];
-    const box = $('sphDialog');
-    $('sphTitle').textContent = tx(SPH_T.title);
-    box.querySelector('.picker-close').setAttribute('aria-label', tx(SP_T.close));
-    box.querySelector('[data-sph="all"]').textContent = tx(SPH_T.all);
-    box.querySelector('[data-sph="all"]').disabled = !off.length;
+    if (!u || !SPH) { closeSphDialog(); return; }
+    const box = $('sphDialog'), eq = sphOf(s), ui = ST.ui;
+    $('sphTitle').textContent = ui('title');
+    box.querySelector('.picker-close').setAttribute('aria-label', ui('close'));
+    box.querySelector('[data-sph="auto"]').textContent = ui('tAuto');
+    box.querySelector('[data-sph="auto"]').disabled = !s.sph;
+    box.querySelector('[data-sph="none"]').textContent = ui('tNone');
+    box.querySelector('[data-sph="none"]').disabled = !eq[0] && !eq[1];
     box.querySelector('.sp-foot [data-sph="close"]').textContent = tx(SP_T.done);
-    $('sphTop').innerHTML = `<div class="sp-unit">
-            <img class="te-thumb" src="${esc(u.image || '')}" alt="" loading="lazy" draggable="false">
-            <span class="sp-unit-main"><b class="sp-unit-name notranslate">${esc(unitName(u))}</b></span>
-        </div>
-        <p class="sp-hint ${txClass(SPH_T.hint)}">${esc(tx(SPH_T.hint))}</p>`;
-    const rows = list.map(x => {
-        const on = !off.includes(x.key);
-        const from = x.from.map(k => tx(SPH_FROM[k])).join(', ');
-        return `<button type="button" class="sp-item${on ? ' is-on' : ''}" data-sph-k="${esc(x.key)}" aria-pressed="${on}">
-                <span class="sp-check" aria-hidden="true"></span>
-                <span class="sp-desc"><b class="notranslate">${esc(x.name)}</b><small class="sph-state notranslate">${esc(tx(on ? SPH_T.on : SPH_T.off))}</small><small class="sp-req notranslate">${esc(tx(SPH_T.usedBy))}: ${esc(from)}</small></span>
-            </button>`;
+    const slots = eq.map((id, n) => {
+        const o = SPH[id];
+        return `<div class="sph-slot${sphAt === n ? ' is-at' : ''}"><button type="button" class="sph-slot-b" data-sph-at="${n}" aria-pressed="${sphAt === n}">${sphPic(id, 'sph-pic')}` +
+            `<span class="sph-slot-t">${o ? `<b>${esc(ST.nameOf(o.n))}</b><small>${esc(ST.typeName(o.t))}</small><span>${esc(ST.fxLine(o.fx))}</span>` : `<b>${esc(ui('tEmpty'))}</b><small>${esc(ui('tPick'))}</small>`}</span></button>` +
+            (o ? `<button type="button" class="sph-slot-x" data-sph-x="${n}" title="${esc(ui('tRemove'))}" aria-label="${esc(ui('tRemove'))}: ${esc(ST.nameOf(o.n))}">&times;</button>` : '') + '</div>';
     }).join('');
-    $('sphBody').innerHTML = `<div class="sp-group"><div class="sp-list">${rows}</div></div>`;
+    const needs = unitSpheres(u).map(x => {
+        const r = ST.condReq(x.name, SPH), ok = ST.reqMet(r, eq, SPH);
+        const from = x.from.map(k => tx(SPH_FROM[k])).join(', ');
+        if (!r.ids.length && !r.types.length) return '';
+        const btns = r.ids.filter(sphUsable).slice(0, 4).map(id => `<button type="button" class="sph-need-b${eq.includes(id) ? ' is-on' : ''}" data-sph-id="${id}" aria-pressed="${eq.includes(id)}">${sphPic(id, 'sph-pic')}${esc(ST.nameOf(SPH[id].n))}</button>`).join('') +
+            r.types.map(t => `<span class="sph-need-t">${esc(ui('tOfType', { x: ST.typeName(t) }))}</span>`).join('');
+        return `<li class="${ok ? 'is-ok' : 'is-no'}"><span>${esc(from)}</span><div>${btns}</div></li>`;
+    }).join('');
+    $('sphTop').innerHTML = `<div class="sp-unit"><img class="te-thumb" src="${esc(u.image || '')}" alt="" draggable="false"><span class="sp-unit-main"><b class="sp-unit-name">${esc(unitName(u))}</b></span></div>` +
+        `<p class="sp-hint">${esc(ui('two'))}${s.sph ? '' : ' ' + esc(ui('tAutoNote'))}</p><div class="sph-slots">${slots}</div>` +
+        (needs ? `<div class="sph-needs"><h4>${esc(ui('tNeeds'))}</h4><ul>${needs}</ul></div>` : '');
+    const q = $('sphQ'), sel = $('sphType');
+    q.placeholder = ui('tSearch');
+    q.setAttribute('aria-label', ui('tSearch'));
+    sel.setAttribute('aria-label', ui('type'));
+    const types = [...new Set(Object.keys(SPH).filter(sphUsable).map(id => SPH[id].t))].sort((a, b) => a - b);
+    sel.innerHTML = `<option value="0">${esc(ui('type'))}: ${esc(ui('all'))}</option>` + types.map(t => `<option value="${t}"${sphFind.type === t ? ' selected' : ''}>${esc(ST.typeName(t))}</option>`).join('');
+    renderSphList();
+}
+
+const sphFold = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, "'");
+let sphHay = { lang: '', m: new Map() };
+function sphHaystack(id) {
+    if (sphHay.lang !== lang()) sphHay = { lang: lang(), m: new Map() };
+    if (!sphHay.m.has(id)) { const o = SPH[id]; sphHay.m.set(id, sphFold([o.n.filter(Boolean).join(' '), ST.typeName(o.t), ST.fxLine(o.fx)].join(' '))); }
+    return sphHay.m.get(id);
+}
+function renderSphList() {
+    const s = team.slots[sphOpen];
+    if (!s) return;
+    const eq = sphOf(s), other = eq[1 - sphAt];
+    const words = sphFold(sphFind.q).split(/\s+/).filter(Boolean);
+    const list = Object.keys(SPH).filter(id => sphUsable(id) && (!sphFind.type || SPH[id].t === sphFind.type) && (!words.length || words.every(w => sphHaystack(id).includes(w))));
+    const q = words.join(' '), rank = id => (!q ? 0 : [ST.nameOf(SPH[id].n), SPH[id].n[1]].some(n => sphFold(n).includes(q)) ? 0 : 1);
+    list.sort((a, b) => rank(a) - rank(b) || SPH[b].r - SPH[a].r || b - a);
+    const show = list.slice(0, sphFind.n + SPH_STEP);
+    $('sphList').innerHTML = (show.map(id => {
+        const o = SPH[id], on = eq.includes(id), same = !on && other && SPH[other].t === o.t;
+        return `<button type="button" class="sph-item${on ? ' is-on' : ''}" data-sph-id="${id}" aria-pressed="${on}">${sphPic(id, 'sph-pic')}<span class="sph-item-t"><b>${esc(ST.nameOf(o.n))}</b>` +
+            `<small>${esc(ST.typeName(o.t))} <i>${'★'.repeat(o.r)}</i>${on ? ` <em>${esc(ui1('tOn'))}</em>` : same ? ` <em class="is-same">${esc(ui1('tSame', { x: ST.nameOf(SPH[other].n) }))}</em>` : ''}</small><span>${esc(ST.fxLine(o.fx))}</span></span></button>`;
+    }).join('') || `<p class="sp-hint">${esc(ST.ui('none'))}</p>`) + (list.length > show.length ? `<button type="button" class="team-btn sph-more" data-sph-more>${esc(ST.ui('more'))}</button>` : '');
+}
+const ui1 = (k, o) => ST.ui(k, o);
+
+// nell'elenco "Effetti in battaglia": le sfere dell'unità
+function sphBlock(j) {
+    const s = team.slots[j];
+    if (!s || !SPH) return '';
+    const ids = sphOf(s).filter(Boolean);
+    if (!ids.length) return '';
+    const lead = j === team.leader || j === team.friend;
+    const rows = ids.map(id => {
+        const chips = SPH[id].fx.map(f => {
+            const conv = sphConvert(f);
+            const state = !conv.length ? 'info' : f.k === 'onburst' ? 'burst' : f.ls && !lead ? 'off' : f.c || f.els ? (conv.some(x => fitsUnit(x, j) && condOk(x, j, undefined, false, j)) ? 'on' : 'wait') : 'on';
+            return `<span class="fx-chip is-${state}">${esc(ST.fxText(f))}</span>`;
+        }).join('');
+        return `<li><span class="fx-src"><b>${esc(ST.nameOf(SPH[id].n))}</b> (${esc(ST.typeName(SPH[id].t))})</span><span class="fx-chips">${chips}</span></li>`;
+    }).join('');
+    return `<div class="fx-skill notranslate"><div class="fx-skill-h"><b>${esc(ST.ui('title'))}</b></div><ul class="fx-list">${rows}</ul></div>`;
 }
 
 // nell'elenco "Effetti in battaglia": le abilità SP scelte dell'unità
@@ -7377,6 +7708,7 @@ async function resolveDeaths() {
         }
         return false;
     }
+    sphWin();
     if (MS.on) return msAfterWave();
     const n = Math.max(1, enemies.length);
     setEnemies(Array.from({ length: n }, () => randomEnemyId()));
@@ -7649,7 +7981,9 @@ async function attack(i, burst, again, via) {
     if (kind !== 'atk') {
         if (!again && !via) {
             // BB, SBB e UBB consumano TUTTA la barra (come nel gioco)
+            const spent = burstCostsCut(a)[kind] || 0;
             a.gauge = 0;
+            if (kind !== 'ubb') sphRefund(i, a, spent);
             if (kind === 'ubb') dbbUbbUsed();
             if (kind === 'ubb') a.ubbMode = false;     // dopo la UBB l'unità torna normale (BB / SBB)
             updateOd();
@@ -8739,8 +9073,8 @@ function choose(id) {
 const DBB_IMG = '../img/DBB/';
 const DBB_SAM = DBB_IMG + 'sam/';
 const DBB_MAX = 10;                 // Frammenti al massimo
-const DBB_START = { team: 10, mission: 5 };   // Frammenti all'inizio: in Squadra si prova subito, in missione bastano per un DBB al livello 6
-                                    // (nel gioco si parte da 0: per fare come nel gioco basta scrivere mission: 0)
+const DBB_START = 0;                // Frammenti all'inizio: 0 come nel gioco, in Squadra e nelle missioni
+const DBB_TURNS = 5;                // 1 Frammento ogni 5 turni (turni 5, 10, 15... contati su tutta la missione) con un'unità legata in squadra
 const DBB_FOOT = 84;                // altezza della barra in basso (pixel del gioco)
 const DBB_POWER = 6 / 3000;         // potenza: 3000% nel gioco = la UBB di questa battaglia (DMG.ubb)
 const DBB_OD_SHARDS = 4;            // Frammenti al massimo per ogni Over Drive
@@ -8762,7 +9096,7 @@ function loadDbb() {
             return DT ? DT.load() : null;
         }).then(d => {
             dbbSt.data = d;
-            dbbSt.shards = MS.on ? DBB_START.mission : DBB_START.team;
+            dbbSt.shards = DBB_START;
             return d;
         });
     }
@@ -8984,12 +9318,16 @@ function addShards(n) {
     dbbDrawSoon();
 }
 
-/* ---------- Frammenti: fine del turno della squadra e UBB ---------- */
+/* ---------- Frammenti, come nel gioco ----------
+   - fine dei turni 5, 10, 15...: +1 se c'è un'unità legata
+   - fine di ogni turno in cui un'unità legata è in Over Drive: +1 (al massimo 4 per ogni Over Drive)
+   - UBB di qualsiasi unità: +1, una volta sola per turno, anche se la UBB si ripete
+   - al massimo 10; restano da una battaglia all'altra della missione, non da una missione all'altra */
 function dbbTurnEnd() {
     if (!dbbSt.data) return;
     dbbSt.turns += 1;
     const bonded = actors.map((a, i) => (a && !a.dead && bondOf(i) ? a : null)).filter(Boolean);
-    if (bonded.length && dbbSt.turns % 5 === 0) addShards(1);
+    if (bonded.length && dbbSt.turns % DBB_TURNS === 0) addShards(1);
     const od2 = bonded.filter(a => a.ubbMode && (a.odShards || 0) < DBB_OD_SHARDS);
     if (od2.length) {
         od2.forEach(a => { a.odShards = (a.odShards || 0) + 1; });
@@ -9823,7 +10161,7 @@ function msPickUnit(e, cond) {
             const w = list.filter(j => actors[j].hp >= actors[j].maxHp / 2);
             return w.length ? rand(w) : rand(list);
         }
-        default: return rand(list);
+        default: return sphTarget(list);
     }
 }
 
@@ -9872,7 +10210,7 @@ function msInflict(j, ail, chance) {
     if (ail === 'random') ail = FX_AILMENTS[Math.floor(Math.random() * FX_AILMENTS.length)];
     if (!FX_AILMENTS.includes(ail)) return;
     const act = activeFx(j);
-    if (act.some(({ f }) => f.k === 'immune' && (!f.ails || f.ails.includes(ail)))) {
+    if (ailBlocked(act, ail)) {
         floatOnUnit(j, tx(MT.immune), 'is-buff', ailName(ail) + ' ✕');
         return;
     }
@@ -10668,6 +11006,7 @@ async function start() {
     $('teamCards').innerHTML = `<p class="loading notranslate">${esc(tx(MS.on ? MT.loading : TT.loading))}</p>`;
     if (MS.on) msLoad();
     const dbbReady = loadDbb().catch(() => null);
+    const sphReady = loadSph().catch(() => null);
     const [raw, b, eu, sp] = await Promise.all([
         fetch(UNITS_URL).then(r => r.json()).catch(() => []),
         fetch(BATTLE_URL).then(r => (r.ok ? r.json() : {})).catch(() => ({})),
@@ -10696,8 +11035,9 @@ async function start() {
         return u;
     }).filter(u => u.realId !== undefined && u.realId !== null && u.id !== '');
     units.forEach(u => unitById.set(u.id, u));
-    await Promise.race([dbbReady, waitUi(4000)]);
+    await Promise.race([Promise.all([dbbReady, sphReady]), waitUi(4000)]);
     teamFromUrl();
+    sphStarted = true;
     $('impToggle').checked = team.imp;
     if (MS.on) {
         team.enemies = [];

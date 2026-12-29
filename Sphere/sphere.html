@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../index.css">
+    <link rel="stylesheet" href="../Sphere/assets/sphere.css">
+    <title>Brave Frontier - Sphere</title>
+</head>
+
+<body class="home-bg">
+    <header class="main-header">
+        <div class="header-container">
+            <a href="../index.html" class="logo-area">
+                <img class="logo" src="../img/logo.png" alt="">
+            </a>
+
+            <button class="hamburger" id="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <nav class="main-nav" id="mainNav">
+                <a href="../Units/library-unit.html" class="nav-link" data-i18n="nav.units">Unità</a>
+                <a href="../Team/team.html" class="nav-link" data-i18n="nav.team">Squadra</a>
+                <a href="../Story/story.html" class="nav-link" data-i18n="nav.story">Story</a>
+                <a href="#" class="nav-link" data-i18n="nav.events">Events</a>
+                <a href="#" class="nav-link" data-i18n="nav.items">Items</a>
+                <a href="../Sphere/sphere.html" class="nav-link active" data-i18n="nav.sphere">Sphere</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="sph-content" id="sphMain">
+        <h2 data-i18n="nav.sphere">Sfere</h2>
+        <!-- Filtri ed elenco li scrive Sphere/assets/sphere.js con i dati di data/spheres.json -->
+        <div class="sph-tools notranslate" id="sphTools"></div>
+        <div class="sph-grid notranslate" id="sphGrid"></div>
+        <div class="sph-end notranslate" id="sphEnd"></div>
+    </main>
+
+    <!-- Scheda di una sfera o di un materiale -->
+    <div class="sph-modal notranslate" id="sphModal" hidden>
+        <div class="sph-box" role="dialog" aria-modal="true" aria-labelledby="sphName" tabindex="-1"></div>
+    </div>
+
+    <script src="../script.js"></script>
+    <script src="../sphere-text.js"></script>
+    <script src="../Sphere/assets/sphere.js"></script>
+</body>
+
+</html>
