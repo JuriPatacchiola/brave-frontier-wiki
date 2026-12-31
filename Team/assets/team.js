@@ -9,6 +9,11 @@
 (function () {
     'use strict';
 
+/* musiche e suoni (sound.js), solo nelle missioni della Storia e degli Eventi: snd('nome') fa partire un effetto,
+   sound(s => ...) chiede una musica anche se il motore non è ancora pronto. Nella pagina della Squadra non suona niente */
+const snd = (key, o) => { const s = window.BFSound; if (s) s.se(key, o); };
+const sound = fn => { (window.BFSoundQ = window.BFSoundQ || []).push(fn); };
+
 /* ==========================================================================
    SPRITE DEL GIOCO (al posto dei video)
    Le unità che hanno i file in sprite/ (creati da tools/crea-sprite.bat dalla cartella
@@ -3101,7 +3106,9 @@ function fillGauge(j, bc) {
     if (a.ails && a.ails.curse) return;   // Maledizione: la barra BB non si riempie
     let v = Array.isArray(bc) ? bc[0] + Math.random() * (bc[1] - bc[0]) : bc;
     if (a.slow && v < 900) v *= Math.max(0, 1 - a.slow.v / 100);           // un boss ha rallentato la barra BB
+    const was = readyKind(a);
     a.gauge = Math.max(a.gauge, Math.min(gaugeMax(a), a.gauge + v));
+    if (readyKind(a) !== was) snd('full');
     updateCardGauge(j);
 }
 
@@ -3169,6 +3176,13 @@ function applyBurstEffects(i, a, kind, given) {
             targets.forEach(j => { giveBuff(j, f, kind, i); note(j, fxShort(f)); });
         }
     });
+    // di solito cure, aumenti e scudi hanno già il loro suono dentro alla mossa (fx-engine.js): qui solo se manca
+    const has = new Set(FX && FX.sounds && !Array.isArray(given) ? FX.sounds(fxMove(given || a.u, kind)).map(q => q[1]) : []);
+    const any = t => list.some(f => (!f.cond || staticCondOk(f.cond, i)) && t(f));
+    if (any(f => f.k === 'revive')) snd('revive');
+    if (!has.has('bf224_se_cure') && any(f => f.k === 'heal')) snd('cure');
+    if (!has.has('bf308_se_barrier_move') && any(f => f.k === 'shield')) snd('shield');
+    if (!has.has('bf225_se_buff') && any(f => BUFF_KINDS.includes(f.k) && !f.onAtk)) snd('buff');
     renderEffectsSoon();
 }
 
@@ -3200,6 +3214,7 @@ function applyToEnemy(e, f) {
             e.debuffs.push({ stat: s, v: f.v, turns });
         });
         floatOnEnemy(e, f.stats.map(s => s.toUpperCase() + '↓').join(' '), 'is-debuff');
+        snd('debuff');
     } else if (f.k === 'inflict') {
         let ails = f.ails.slice();
         if (ails.includes('random')) ails = [FX_AILMENTS[Math.floor(Math.random() * FX_AILMENTS.length)]];
@@ -3210,10 +3225,12 @@ function applyToEnemy(e, f) {
             if (!ails.length) return;
         }
         ails.forEach(x => { e.ails[x] = Math.max(e.ails[x] || 0, f.turns || AIL_TURNS); });
+        snd(ails[0]);
         floatOnEnemy(e, ails.map(ailName).join(' '), 'is-ail');
     } else if (f.k === 'vspark' || f.k === 'vcrit' || f.k === 'velem') {
         const k = f.k.slice(1);
         e.vuln[k] = { v: f.v, turns: Math.max(turns, f.dur || 0) };
+        snd('debuff');
         floatOnEnemy(e, (k === 'spark' ? 'SPARK' : k === 'crit' ? 'CRT' : 'ELEM') + ' VULN', 'is-debuff');
     } else if (f.k === 'dot') {
         e.dot = { turns: f.turns || 2 };
@@ -3455,6 +3472,7 @@ function hurtUnit(i, dmg, opts) {
     // danno preso: cifre bianche del gioco, come i danni ai nemici (niente 0: se "resiste" con 1 PS non c'è numero)
     if (!opts.noNum && dmg > 0) floatOnUnit(i, String(dmg), 'is-num is-taken' + (opts.crit ? ' is-crit' : '') + (opts.poison ? ' is-poison' : ''), opts.small);
     hitFlash(a);
+    if (opts.poison) snd('poison');
     const card = cardOf(i);
     // colpo preso tutto dallo scudo: il riquadro lampeggia viola invece che rosso
     const hurtCls = opts.noNum && opts.barrier ? 'is-shield-hit' : 'is-hurt';
@@ -3462,6 +3480,7 @@ function hurtUnit(i, dmg, opts) {
     updateCardHp(i);
     if (a.hp <= 0) {
         a.dead = true;
+        snd('ko');
         MS.now.died += 1;
         a.gauge = 0;
         a.ubbMode = false;
@@ -3756,6 +3775,7 @@ function enemyHit(e, j, hits) {
         took = Math.min(a.shield.hp, dmg);
         a.shield.hp -= took;
         dmg -= took;
+        snd(a.shield.hp <= 0 ? 'shieldbreak' : 'shieldhit');
         if (a.shield.hp <= 0) a.shield = null;
         floatOnUnit(j, String(took), 'is-num is-barrier' + (crit ? ' is-crit' : ''), dmg > 0 ? '' : tags.join(' '));
     }
@@ -3792,6 +3812,7 @@ function enemyStatusAttack(e, j) {
         else {
             a.ails[ail] = (ail === 'paralysis' ? 1 : AIL_TURNS) + 1;
             floatOnUnit(j, ailName(ail), 'is-ail');
+            snd(ail);
             refreshMaxHp(j);
             updateCardGauge(j);
         }
@@ -3804,6 +3825,7 @@ function enemyStatusAttack(e, j) {
             a.debuffs = a.debuffs.filter(d => d.stat !== s);
             a.debuffs.push({ stat: s, v: ENEMY_DEBUFF, turns: 3 });
             floatOnUnit(j, s.toUpperCase() + '↓', 'is-debuff');
+            snd('debuff');
         }
     }
     renderEffectsSoon();
@@ -3869,6 +3891,7 @@ async function enemyTurn() {
         // appena salvato dalla resistenza al KO: i danni a ogni turno non lo finiscono prima che agisca
         e.hp = Math.max(e.ms && e.ms.savedAt === MS.bturn ? 1 : 0, e.hp - d);
         showDamage(e, d, 'poison', false);
+        snd('poison');
         if (e.hp <= 0) defeatEnemy(e);
     });
     updateTargetInfo();
@@ -4290,6 +4313,7 @@ function guardUnit(i) {
     if (!a || a.busy || a.dead || acted.has(i) || phase !== 'player') return;
     acted.add(i);
     a.guarding = true;
+    snd('guard');
     setCardState(i);
     const b = unitBody(i);
     const g = parseFloat(getComputedStyle($('bfScreen')).getPropertyValue('--g')) || 1;
@@ -4417,6 +4441,7 @@ async function cutinNow(i, kind, via) {
     name.style.opacity = '0';
     name.hidden = false;
     const t0 = uiNow();
+    snd('cutin');
     playSam([path, path + 'Add'], 320 * g, (cardsTop - CUTIN_WEDGE_UP) * g, { scale: CUTIN_STAGE, fps: CUTIN_BLADE_FPS, start: t0, ui: true });
     return new Promise(resolve => {
         cutin.run = { t0, img: img.naturalWidth ? img : null, art: img.naturalWidth ? cutinArtBox(img, face, cutRect(u, img)) : null, cardsTop, kind, resolve, noRays: kind === 'ubb' && !!fxMove(u, 'ubb') };
@@ -4991,6 +5016,8 @@ function playOverDrive(i) {
         if (banner) banner.style.zIndex = '597';
         const others = [...units.children].filter(el => el !== a.wrap).map(el => ({ el, op: el.style.opacity }));
         const C = OD_COLORS[elementKey(a.u)] || OD_COLORS.fire;
+        snd('od1');
+        snd('od2', { late: 100 });
         const body = unitBody(i);
         const up = body.up;
         const feet = { x: body.x, y: body.y + up * 0.5 };
@@ -5159,6 +5186,7 @@ function playHitText(kind, owner, x, y) {
     hitTexts += 1;
     later(() => { hitTexts -= 1; }, 700);
     fieldText(hitTextPaths(kind), x, y, HIT_TEXT_SCALE);
+    if (kind === 'crit') snd('crit'); else if (kind !== 'spark') snd('xspark');
 }
 let hitTexts = 0;                       // scritte sullo schermo adesso
 // una scritta del gioco (SPARK, CRITICAL, GUARD) sul campo, sopra alle unità e agli effetti
@@ -7674,13 +7702,14 @@ function sizeMedia(media, k0, mirror) {
     el.style.visibility = '';
 }
 
-const bossFill = a => (a.mirror && a.idle && a.idle.sprite && a.idle.sprite.data.fill) || null;
+// più boss giganti nella stessa battaglia (md.nf): stanno nei posti normali, un po' più piccoli
+const bossFill = a => (a.mirror && !(a.md && a.md.nf) && a.idle && a.idle.sprite && a.idle.sprite.data.fill) || null;
 const BOSS_FRONT = 0.6;                   // fin dove arrivano, in larghezza, i boss che riempiono il loro lato
 function actorScale(a) {
     const H = $('teamScene').clientHeight;
     const f = bossFill(a);
     if (f) return BOSS_LOW * H * 1.01 / (f[3] - f[1]) / (GameSprite.SCALE * (a.idle.scale || 1));       // dal bordo in alto alla striscia col drago
-    return TEAM_UNIT_SCALE * (H / DUNGEON_STAGE_H) * (a.mirror ? ENEMY_SCALE : 1);
+    return TEAM_UNIT_SCALE * (H / DUNGEON_STAGE_H) * (a.mirror ? ENEMY_SCALE : 1) * (a.md && a.md.nf ? 0.72 : 1);
 }
 
 const BOSS_LOW = 0.95;                    // dove finiscono i boss tagliati in basso (frazione dell'altezza del campo)
@@ -7689,7 +7718,7 @@ function placeActor(a, spot) {
     const W = scene.clientWidth, H = scene.clientHeight;
     // boss enormi: nel gioco il loro disegno è tagliato dietro, quel lato sta contro il bordo sinistro dello schermo
     // (e quelli tagliati anche sotto finiscono dietro la striscia col drago)
-    const fill = bossFill(a), cut = fill || (a.mirror && a.idle.sprite && a.idle.sprite.data.cut);
+    const fill = bossFill(a), cut = fill || (a.mirror && !(a.md && a.md.nf) && a.idle.sprite && a.idle.sprite.data.cut);
     if (fill && spot === a.spot && W) {
         // il dietro contro il bordo sinistro; se il disegno è troppo largo la parte dietro esce un po' dallo schermo
         const px = GameSprite.SCALE * actorScale(a) * a.idle.scale, wide = (fill[2] - fill[0]) * px;
@@ -7976,6 +8005,7 @@ async function resolveDeaths() {
     const grown = MS.on ? await msPhases() : false;                      // boss con più forme: è arrivata la forma dopo
     const ko = enemies.filter(e => e.ko && !e.dead);
     if (!ko.length) return grown;
+    snd(ko.some(e => e.md && e.md.boss) ? 'kobig' : 'ko');
     ko.forEach(e => {
         e.dead = true;
         e.wrap.classList.add('is-dead');
@@ -8111,6 +8141,7 @@ function spawnCrystal(kind, e, toSlot, onArrive, at) {      // at = { from, land
     const c = { toSlot, onArrive, fly: null };
     if (!at) groundCrystals.push(c);
     if (!stage) return c;
+    snd('crystal');
     const W = stage.W, H = stage.H;
     const hc = kind === 'hc', sp = CRYSTAL_SPRITES[hc ? 'hc' : 'bc'], img = CRYSTAL_PICS[hc ? 'hc' : 'bc'];
     const g = H / 440, w = sp.w * sp.scale * g, h = sp.h * sp.scale * g;      // g = 1 pixel del gioco
@@ -8263,6 +8294,7 @@ async function attack(i, burst, again, via) {
     const hits = plan.hits;
     a.busy = true;
     acted.add(i);
+    if (!again) snd('tap');
     a.wrap.classList.add('is-busy');
     setCardState(i);
     const atkLoad = ensureAtk(a);
@@ -9401,7 +9433,7 @@ function dbbMoveOf(row) {
     const key = row.u.slice().sort().join('_');
     const d = dbbSt.tl && dbbSt.tl[key];
     if (!d) return null;
-    if (!dbbMoves.has(key)) dbbMoves.set(key, fxBuild(d.e, d.h));
+    if (!dbbMoves.has(key)) dbbMoves.set(key, Object.assign(fxBuild(d.e, d.h), { dbb: key }));      // dbb: per i suoni
     return dbbMoves.get(key);
 }
 
@@ -9630,6 +9662,7 @@ function addShards(n) {
     const from = dbbSt.shards;
     dbbSt.shards = Math.max(0, Math.min(DBB_MAX, from + n));
     for (let k = from; k < dbbSt.shards; k++) dbbSt.gained[k] = performance.now() + (k - from) * 90;
+    if (dbbSt.shards > from) snd('dbbfull');
     dbbDrawSoon();
 }
 
@@ -9841,6 +9874,7 @@ async function dbbSceneNow(u1, u2, name) {
     const k = cv.width / 640;
     const y0 = (cv.height / k - 1136) / 2;                 // la scena del gioco è alta 1136: si centra
     freezeBattle(true);
+    snd('dbb');
     const t0 = uiNow();
     const out3 = q => 1 - Math.pow(1 - q, 3);
     const cl = q => Math.max(0, Math.min(1, q));
@@ -10249,9 +10283,15 @@ function renderBondDialog() {
      nemici di ogni battaglia, vita, ATK, DEF, comportamento, abilità, passive, resistenze, cose lasciate;
      per le altre missioni i nemici della regione con statistiche stimate e i boss dei nostri dati)
    - nomi nella lingua del sito: data/story/land-<id>.json ("tr")
+   Le battaglie degli Eventi (Events/events.html) usano la stessa modalità:
+     Team/team.html?event=<evento>&run=<battaglia>&t=<titolo>
+   - nemici: data/events/battle/<evento>.json (stesso formato), nomi e premi: data/events/<evento>.json
    ========================================================================== */
 const MISSION_REF = (() => {
-    const m = String(new URLSearchParams(location.search).get('mission') || '').match(/^(\d+)-(\d+)$/);
+    const q = new URLSearchParams(location.search);
+    const ev = String(q.get('event') || ''), run = String(q.get('run') || '');
+    if (/^[a-z0-9-]+$/i.test(ev) && /^[a-z]\d+$/.test(run)) return { event: ev, id: run, title: String(q.get('t') || '').slice(0, 120) };
+    const m = String(q.get('mission') || '').match(/^(\d+)-(\d+)$/);
     return m ? { land: m[1], id: m[2] } : null;
 })();
 const MS = {
@@ -10271,8 +10311,19 @@ const MS = {
     chests: [], chestsOpened: 0
 };
 const MS_IMG = '../img/Battle img/';
-const MS_STORY_IMG = { item: '../img/Item/', money: '../img/Money/', unit: id => `../img/Unit/Squere Img/unit_ills_thum_${id}.png`, bg: '../img/Arena Battle/' };
-const MS_CLEARED_KEY = 'bf_story_cleared';
+const MS_EVENT = !!(MISSION_REF && MISSION_REF.event);
+const MS_STORY_IMG = { item: MS_EVENT ? '../img/Sphere/' : '../img/Item/', money: '../img/Money/', unit: id => `../img/Unit/Squere Img/unit_ills_thum_${id}.png`, bg: '../img/Arena Battle/' };
+const MS_CLEARED_KEY = MS_EVENT ? 'bf_event_cleared' : 'bf_story_cleared';
+/* musiche della missione: data/sound.json, le stesse del gioco (battaglia, boss, quando un boss cambia forma) */
+let msSongList = null, msSongNow = null;
+const msArena = () => MS_EVENT && /^arena/.test(MISSION_REF.event);
+function msSongs() {
+    if (!msSongList) msSongList = new Promise(ok => sound(s => s.battle(String(MS.mid || (MS_EVENT ? '' : MS.m.id)), MS_EVENT ? MISSION_REF.event : '').then(ok)));
+    return msSongList;
+}
+function msMusic(name, o) { msSongNow = name; sound(s => s.music('battle', name, o)); }
+if (MISSION_REF) sound(s => { s.preloadBattle(); s.jingle('battle', msArena() ? 'arenastart' : 'start', null); });
+const msClearedId = () => (MS_EVENT ? MISSION_REF.event + ':' : '') + MS.m.id;
 const MT = {
     loading: { it: 'Preparo la missione…', en: 'Getting the quest ready…', es: 'Preparando la misión…', fr: 'Préparation de la quête…', 'zh-CN': '正在准备任务…', ja: 'クエストを準備中…' },
     notFound: { it: 'Missione non trovata.', en: 'Quest not found.', es: 'Misión no encontrada.', fr: 'Quête introuvable.', 'zh-CN': '找不到任务。', ja: 'クエストが見つかりません。' },
@@ -10281,6 +10332,7 @@ const MT = {
     openTeam: { it: 'Apri Crea il team', en: 'Open the Team page', es: 'Abrir Crear equipo', fr: 'Ouvrir la page Équipe', 'zh-CN': '打开组建队伍', ja: 'パーティ編成を開く' },
     trial: { it: 'Usa una squadra di prova', en: 'Use a trial squad', es: 'Usar un equipo de prueba', fr: 'Utiliser une équipe d’essai', 'zh-CN': '使用试用队伍', ja: 'お試しパーティで遊ぶ' },
     back: { it: 'Torna alla Storia', en: 'Back to the Story', es: 'Volver a la Historia', fr: 'Retour à l’Histoire', 'zh-CN': '返回剧情', ja: 'ストーリーに戻る' },
+    backEvent: { it: 'Torna all’evento', en: 'Back to the event', es: 'Volver al evento', fr: 'Retour à l’événement', 'zh-CN': '返回活动', ja: 'イベントに戻る' },
     clear: { it: 'MISSIONE COMPIUTA!', en: 'QUEST CLEAR!', es: '¡MISIÓN COMPLETADA!', fr: 'QUÊTE ACCOMPLIE !', 'zh-CN': '任务完成！', ja: 'クエストクリア！' },
     defeat: { it: 'SQUADRA SCONFITTA', en: 'PARTY DEFEATED', es: 'EQUIPO DERROTADO', fr: 'ÉQUIPE VAINCUE', 'zh-CN': '队伍全灭', ja: 'パーティ全滅' },
     defeatText: { it: 'Tutte le unità sono state sconfitte.', en: 'All your units have fallen.', es: 'Todas tus unidades han caído.', fr: 'Toutes tes unités sont tombées.', 'zh-CN': '所有单位都倒下了。', ja: 'すべてのユニットが倒れました。' },
@@ -10303,6 +10355,8 @@ const MT = {
     battleN: { it: 'BATTAGLIA {n}/{t}', en: 'BATTLE {n}/{t}', es: 'BATALLA {n}/{t}', fr: 'COMBAT {n}/{t}', 'zh-CN': '战斗 {n}/{t}', ja: 'バトル {n}/{t}' },
     immune: { it: 'IMMUNE', en: 'IMMUNE', es: 'INMUNE', fr: 'IMMUNISÉ', 'zh-CN': '免疫', ja: '無効' },
     estimated: { it: 'Nemici della regione (dati stimati)', en: 'Regional foes (estimated data)', es: 'Enemigos de la región (datos estimados)', fr: 'Ennemis de la région (données estimées)', 'zh-CN': '地区敌人（估算数据）', ja: '地域の敵（推定データ）' },
+    evReal: { it: 'Nemici e abilità di questo evento (la vita non scritta è stimata)', en: 'Foes and skills of this event (unknown HP is estimated)', es: 'Enemigos y habilidades de este evento (la vida desconocida es estimada)', fr: 'Ennemis et compétences de cet événement (PV inconnus estimés)', 'zh-CN': '本活动的敌人与技能（未知生命值为估算）', ja: 'このイベントの敵とスキル（不明なHPは推定）' },
+    evEst: { it: 'Battaglia ricostruita: i nemici originali non sono noti', en: 'Rebuilt battle: the original foes are unknown', es: 'Batalla reconstruida: no se conocen los enemigos originales', fr: 'Combat reconstitué : les ennemis d’origine sont inconnus', 'zh-CN': '重建的战斗：原版敌人未知', ja: '再構成したバトル：元の敵は不明です' },
     real: { it: 'Nemici e comportamento del gioco originale', en: 'Foes and behaviour from the original game', es: 'Enemigos y comportamiento del juego original', fr: 'Ennemis et comportement du jeu original', 'zh-CN': '原版游戏的敌人与行为', ja: '原作ゲームの敵と行動' }
 };
 
@@ -10315,7 +10369,8 @@ const msTrName = s => {
     const t = msTr(), x = MS.lines && MS.lines[s], k = ['it', 'es', 'fr', 'zh-CN', 'ja'].indexOf(lang());
     return (t.n && t.n[s]) || (x && k >= 0 && x[k]) || s;
 };
-const msMissionName = () => { const t = msTr(); return (t.m && t.m[MS.m.id]) || MS.m.name; };
+const msMissionName = () => { const t = msTr(); return MS_EVENT ? MISSION_REF.title || MS.m.name : (t.m && t.m[MS.m.id]) || MS.m.name; };
+const msBack = () => tx(MS_EVENT ? MT.backEvent : MT.back);
 const msDungeonName = () => { const t = msTr(); return (t.d && t.d[MS.d.id]) || MS.d.name; };
 
 /* ---------- nemici della missione ---------- */
@@ -10514,6 +10569,8 @@ async function msTransform(e) {
     news.forEach(x => { x.wrap.style.opacity = '0'; x.ms.t0 = MS.bturn; x.ms.wait = MS.bturn; x.ms.bbs = { a: MS.bbs, b: MS.bbs, c: MS.bbs }; x.ms.ubb0 = MS.ubbs; });
     if (targetIdx === k) targetIdx = -1;
     placeTargetMark();
+    snd('form');
+    msSongs().then(l => { if (l.forms[0]) msMusic(l.forms[0], { fade: 0.9 }); });
     msFormLight(e, e.el, false);
     msFade(e, [{ opacity: 1, filter: 'brightness(1) saturate(1)' }, { opacity: 1, filter: 'brightness(2.1) saturate(0.6)', offset: 0.5 }, { opacity: 0, filter: 'brightness(3) saturate(0.2)' }], MS_FORM_OUT);
     await wait(MS_FORM_OUT - 40);
@@ -10551,6 +10608,7 @@ async function msSummon(e, list) {
         return x;
     }).filter(Boolean);
     layoutScene();
+    snd('summon');
     news.forEach((x, k) => enemyEnter(x, k));
     updateTargetInfo();
     await wait(ENTER_GAP * news.length + Math.max(ENTER_DASH, ENTER_TELEPORT) + 200);
@@ -10787,6 +10845,7 @@ function msDmgToEnemy(e, dmg, el, i) {
         const took = Math.min(m.bar, dmg);
         m.bar -= took;
         dmg -= took;
+        snd(m.bar > 0 ? 'shieldhit' : 'shieldbreak');
     }
     dmg = Math.max(1, Math.round(dmg));
     if (m.soft) dmg = Math.min(dmg, 1 + Math.floor(Math.random() * m.soft));      // corpo molle: ogni colpo fa pochissimo, serve il veleno
@@ -10827,7 +10886,7 @@ function msStrip(j) {
     a.trig = {};
     refreshMaxHp(j);
     updateCardHp(j);
-    if (had) floatOnUnit(j, tx(MF.nobuff), 'is-debuff');
+    if (had) { floatOnUnit(j, tx(MF.nobuff), 'is-debuff'); snd('debuff'); }
 }
 // inizio di un nuovo turno: quello che i boss hanno lasciato sulla squadra
 function msTeamTurn() {
@@ -10865,6 +10924,7 @@ function msInflict(j, ail, chance) {
     }
     a.ails[ail] = (ail === 'paralysis' ? 1 : AIL_TURNS) + 1;
     floatOnUnit(j, ailName(ail), 'is-ail');
+    snd(ail);
     refreshMaxHp(j);
     updateCardGauge(j);
 }
@@ -10922,7 +10982,7 @@ async function msStrike(e, sk, tcond) {
     e.wrap.classList.add('is-busy');
     layoutScene();
     if (sk) {
-        if (sk.n) msBanner(msSkillName(sk));
+        if (sk.n) { msBanner(msSkillName(sk)); snd('cast'); }
         e.wrap.classList.add('is-casting');
         await wait(350);
     }
@@ -10975,7 +11035,7 @@ async function msSkill(e, sk, ch) {
     const deals = sk.h || sk.fix || sk.hpd || sk.kill || sk.hp1;
     const name = msSkillName(sk);
     if (!deals) {
-        if (name) msBanner(name, !!sk.idle && !sk.noidle);
+        if (name) { msBanner(name, !!sk.idle && !sk.noidle); if (!sk.sum) snd('cast'); }
         if (name || sk.sum) e.wrap.classList.add('is-casting');
         await wait(!name && !sk.sum ? 60 : sk.idle ? 900 : 700);
         e.wrap.classList.remove('is-casting');
@@ -10986,6 +11046,9 @@ async function msSkill(e, sk, ch) {
     const team = sk.all || e.md.ai ? allies : [e];
     const range = v => (Array.isArray(v) ? v[0] + Math.random() * Math.max(0, v[1] - v[0]) : v);
     const healBy = (x, v) => { const n = synHeal(x, Math.round(v)); x.hp = Math.min(x.maxHp, x.hp + n); floatOnEnemy(x, '+' + fmt(n), 'is-heal'); };
+    if (sk.heal || sk.healp || sk.regen || sk.cure) snd('cure');
+    if (sk.buf || sk.xh || sk.ignb || sk.mit || sk.refl || sk.idol || sk.els || sk.soft) snd('buff');
+    if (sk.bar || sk.tier) snd('shield');
     if (sk.swipe) { m.bufs = []; m.mits = []; m.regen = null; m.refl = null; m.bar = 0; m.els = []; m.ign = 0; floatOnEnemy(e, tx(MF.nobuff), 'is-debuff'); }
     if (sk.noidol) m.idol = 0;
     if (sk.mhp) { e.maxHp = sk.mhp; healBy(e, sk.mhp); }
@@ -11065,6 +11128,7 @@ function msBarrierTest(e) {
     if (n !== e.ms.tier) return;
     e.ms.mits = e.ms.mits.filter(y => y.key !== 'tier');
     floatOnEnemy(e, tx(MF.nobar), 'is-debuff');
+    snd('shieldbreak');
 }
 
 // effetti che un'abilità lascia su un'unità (una volta sola per abilità)
@@ -11079,6 +11143,7 @@ function msTouch(e, j, sk) {
         b.debuffs = b.debuffs.filter(d => d.stat !== stat);
         b.debuffs.push({ stat, v: Math.min(90, v), turns: turns + 1 });
         floatOnUnit(j, stat.toUpperCase() + '↓', 'is-debuff');
+        snd('debuff');
     });
     if ((sk.bbd || sk.bcd) && b.gauge && !synGuard(j, 'drain') && !(sk.bbp && Math.random() * 100 >= sk.bbp)) {
         b.gauge = Math.max(0, sk.bcd ? b.gauge - sk.bcd : b.gauge * (1 - sk.bbd / 100));
@@ -11120,6 +11185,7 @@ function msReviveOne(j, pct) {
         updateCardGauge(j);
         setCardState(j);
         floatOnUnit(j, tx(MF.revived), 'is-heal');
+        snd('revive');
 }
 
 // nome dell'abilità del nemico (striscia rossa in alto, come le BB delle unità)
@@ -11243,8 +11309,9 @@ const MS_WHITE = [1, 1, 1];
 const msItemOf = idx => (MS.data && MS.data.it[idx]) || ['?', ''];
 // nome dell'oggetto nella lingua del sito (data/story/battle/items.json: italiano, spagnolo, francese, cinese, giapponese)
 const msItemName = idx => {
-    const n = msItemOf(idx)[0], t = MS.itemTr && MS.itemTr[n], k = ['it', 'es', 'fr', 'zh-CN', 'ja'].indexOf(lang());
-    return (t && k >= 0 && t[k]) || msTrName(n);
+    const it = msItemOf(idx), n = it[0], t = MS.itemTr && MS.itemTr[n], k = ['it', 'es', 'fr', 'zh-CN', 'ja'].indexOf(lang());
+    const ev = it[2] && msTr().i;                    // eventi: nome dell'oggetto dal suo numero
+    return (ev && ev[it[2]]) || (t && k >= 0 && t[k]) || msTrName(n);
 };
 
 // scritta che sale dal campo (nome di un oggetto)
@@ -11312,6 +11379,7 @@ function msPiece(kind, v, from, land, o) {
         msHud();
     };
     const stage = battleStage();
+    snd(kind === 'i' ? 'item' : kind === 'k' ? 'karma' : 'zel', { late: (o.late || 0) / speed });
     c.give = give;
     c.flyNow = done => { give(); done(); };
     if (!stage) return c;
@@ -11532,10 +11600,11 @@ function msCapture(e, late, textY) {
         }
     });
 
+    snd('get' + tier, { late: Math.max(1, (late + MS_SWIRL - 60) / speed) });
     // la luce vola al cavaliere in alto: solo adesso il contatore sale
     const ot = tt + 28 * 1000 / 24;
     let seen = false;
-    const arrive = () => { if (seen) return; seen = true; MS.capsSeen += 1; msHud(); };
+    const arrive = () => { if (seen) return; seen = true; MS.capsSeen += 1; snd('catch'); msHud(); };
     const to = msCounterSpot('is-cap'), from = { x: b.x, y: cy };
     stage.add({
         l: 'front', draw(L, now) {
@@ -11655,6 +11724,7 @@ function msOpenChest(c) {
     if (c.opened) return c.done;
     c.opened = true;
     c.openAt = gameNow();
+    snd('chest');
     c.el.classList.remove('is-tap');
     MS.chestsOpened += 1;
     const stage = battleStage(), { t, v } = c.content;
@@ -11913,7 +11983,15 @@ async function msStartBattle(i, first) {
         await Promise.race([Promise.all(actors.map(a => (a && a.idle ? a.idle.ready : null))), waitUi(3000)]);
         await waitUi(600);
     } else await msTransition(i);
-    if (defs.some(d => d.boss)) await msWarning();
+    const songs = await Promise.race([msSongs(), waitUi(1500).then(() => null)]) || {};
+    if (defs.some(d => d.boss)) {
+        // boss: la musica tace durante WARNING, poi parte quella del boss
+        if (songs.boss && songs.boss !== msSongNow) msMusic(null, { fade: 0.7 }); else sound(s => s.duck(1.8));
+        snd('warn');
+        await msWarning();
+        if (songs.boss) msMusic(songs.boss);
+    } else if (songs.battle) msMusic(songs.battle, { after: true });
+    if (i + 1 < MS.n && songs.boss) setTimeout(() => sound(s => s.ahead(songs.boss)), 4000);
     msSetEnemies(defs);
     msPreloadForms(defs);
     await wait(ENTER_GAP * defs.length + Math.max(ENTER_DASH, ENTER_TELEPORT));
@@ -11985,6 +12063,7 @@ function msOverlay(html, cls) {
     d.id = 'msOverlay';
     d.className = 'ms-overlay ' + (cls || '');
     d.innerHTML = `<div class="ms-panel">${html}</div>`;
+    d.addEventListener('click', ev => { const b = ev.target.closest('.ms-btn'); if (b) snd(/^(back|giveup|no)$/.test(b.dataset.a) ? 'no' : 'ok'); }, true);
     document.body.appendChild(d);
     return d;
 }
@@ -12000,7 +12079,7 @@ function msExit() {
             return;
         }
     } catch (err) { /* finestra principale non raggiungibile */ }
-    location.href = '../Story/story.html';
+    location.href = MS_EVENT ? '../Events/events.html#' + MISSION_REF.event : '../Story/story.html';
 }
 function msRetry() {
     location.reload();
@@ -12019,7 +12098,7 @@ function msRewardsHtml(sofar) {
         return `<span class="ms-reward-icon is-unit"><img src="${MS_STORY_IMG.unit(id)}" alt="" onerror="this.remove()"><span class="notranslate">${esc(u ? unitName(u) : id)}</span><b>×${MS.caps[id]}</b></span>`;
     }).join('');
     return `<div class="ms-rewards">
-        ${sofar ? '' : `<div class="ms-reward-row"><span>EXP</span><b>${fmt(m.xp || 0)}</b></div>`}
+        ${sofar || (MS_EVENT && !m.xp) ? '' : `<div class="ms-reward-row"><span>EXP</span><b>${fmt(m.xp || 0)}</b></div>`}
         <div class="ms-reward-row"><span><img src="${MS_STORY_IMG.money}Zell.png" alt=""> Zel</span><b>${fmt(zel)}</b></div>
         <div class="ms-reward-row"><span><img src="${MS_STORY_IMG.money}Karma.png" alt=""> Karma</span><b>${fmt(karma)}</b></div>
         <div class="ms-reward-row"><span class="notranslate">${esc(tx(MT.turns))}</span><b>${fmt(MS.turns)}</b></div>
@@ -12034,15 +12113,17 @@ function msVictory() {
     setAuto(false);
     try {
         const list = JSON.parse(localStorage.getItem(MS_CLEARED_KEY) || '[]');
-        if (!list.includes(String(MS.m.id))) list.push(String(MS.m.id));
+        if (!list.includes(msClearedId())) list.push(msClearedId());
         localStorage.setItem(MS_CLEARED_KEY, JSON.stringify(list));
     } catch (err) { /* memoria del browser non disponibile */ }
     later(() => {
+        msSongNow = null;
+        sound(s => (msArena() ? s.jingle('battle', 'arenawin', 'bf003_arina') : s.jingle('battle', 'clear', 'bf121_zin_quest_clear_loop')));
         const o = msOverlay(`<h2 class="ms-title is-clear notranslate">${esc(tx(MT.clear))}</h2>
             <p class="ms-sub notranslate">${esc(msMissionName())}</p>
             ${msRewardsHtml()}
             <div class="ms-buttons">
-                <button type="button" class="ms-btn is-gold notranslate" data-a="back">${esc(tx(MT.back))}</button>
+                <button type="button" class="ms-btn is-gold notranslate" data-a="back">${esc(msBack())}</button>
                 <button type="button" class="ms-btn notranslate" data-a="retry">${esc(tx(MT.again))}</button>
             </div>`, 'is-clear');
         o.querySelector('[data-a="back"]').addEventListener('click', msExit);
@@ -12054,17 +12135,21 @@ function msDefeat() {
     if (MS.over) return;
     MS.over = true;
     setAuto(false);
+    const was = msSongNow;
+    sound(s => s.jingle('battle', msArena() ? 'arenalose' : 'lose', null));
     const o = msOverlay(`<img class="ms-dead" src="${MS_IMG}battle_dead.png" alt="">
         <h2 class="ms-title is-lose notranslate">${esc(tx(MT.defeat))}</h2>
         <p class="ms-sub notranslate">${esc(tx(MT.defeatText))}</p>
         <div class="ms-buttons is-col">
             <button type="button" class="ms-btn is-gold notranslate" data-a="cont">${esc(tx(MT.cont))}</button>
             <button type="button" class="ms-btn notranslate" data-a="retry">${esc(tx(MT.retry))}</button>
-            <button type="button" class="ms-btn notranslate" data-a="back">${esc(tx(MT.back))}</button>
+            <button type="button" class="ms-btn notranslate" data-a="back">${esc(msBack())}</button>
         </div>`, 'is-lose');
     o.querySelector('[data-a="cont"]').addEventListener('click', () => {
         msCloseOverlay();
         MS.over = false;
+        snd('revive');
+        msMusic(was);
         reviveTeam();
         actors.forEach((a, i) => { if (a) { fillGauge(i, 9999); updateCardGauge(i); setCardState(i); } });
         checkTurnEnd();
@@ -12079,12 +12164,15 @@ function msOpenMenu() {
     if (autoOn) setAuto(false);
     const o = msOverlay(`<h2 class="ms-title notranslate">MENU</h2>
         <p class="ms-sub notranslate">${esc(msMissionName())}</p>
-        <p class="ms-note notranslate">${esc(tx(MS.data.m[MS.m.id].real ? MT.real : MT.estimated))}</p>
+        <p class="ms-note notranslate">${esc(tx(MS_EVENT ? (MS.data.m[MS.m.id].est ? MT.evEst : MT.evReal) : MS.data.m[MS.m.id].real ? MT.real : MT.estimated))}</p>
+        <div class="ms-sound"></div>
         <div class="ms-buttons is-col">
             <button type="button" class="ms-btn is-gold notranslate" data-a="resume">${esc(tx(MT.resume))}</button>
             <button type="button" class="ms-btn notranslate" data-a="retry">${esc(tx(MT.retry))}</button>
             <button type="button" class="ms-btn notranslate" data-a="giveup">${esc(tx(MT.giveup))}</button>
         </div>`, 'is-menu');
+    snd('ok');
+    sound(s => s.controls(o.querySelector('.ms-sound')));         // musica ed effetti: acceso / spento e volumi
     const resume = () => { msCloseOverlay(); if (MS.autoWas) setAuto(true); };
     o.addEventListener('click', ev => { if (ev.target === o) resume(); });
     o.querySelector('[data-a="resume"]').addEventListener('click', resume);
@@ -12122,7 +12210,7 @@ function msNoTeam() {
             <div class="ms-buttons is-col">
                 <button type="button" class="ms-btn is-gold notranslate" data-a="team">${esc(tx(MT.openTeam))}</button>
                 <button type="button" class="ms-btn notranslate" data-a="trial">${esc(tx(MT.trial))}</button>
-                <button type="button" class="ms-btn notranslate" data-a="back">${esc(tx(MT.back))}</button>
+                <button type="button" class="ms-btn notranslate" data-a="back">${esc(msBack())}</button>
             </div>`, 'is-menu');
         o.querySelector('[data-a="team"]').addEventListener('click', () => {
             try { (window.top || window).location.href = new URL('../Team/team.html', location.href).href; } catch (err) { location.href = '../Team/team.html'; }
@@ -12135,11 +12223,25 @@ function msNoTeam() {
 /* ---------- inizio ---------- */
 // i dati della regione si caricano insieme a quelli delle unità: lo sfondo e le barre compaiono subito
 let msLoading = null;
+// la missione numero k dentro i dati di un evento (dungeon o sezioni)
+function msFindMission(ev, k) {
+    let out = null;
+    const look = l => (l || []).forEach(m => { if (m.k === k) out = m; });
+    ((ev && ev.dun) || []).forEach(d => look(d.missions));
+    ((ev && ev.sec) || []).forEach(s => (s.b || []).forEach(b => look(b.m)));
+    return out;
+}
 function msLoad() {
     if (msLoading) return msLoading;
-    const L = MISSION_REF.land;
+    const L = MISSION_REF.land, E = MISSION_REF.event;
     const json = url => fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null);
-    const story = json(`../data/story/land-${L}.json`).then(st => {
+    const story = E ? json(`../data/events/${E}.json`).then(ev => {
+        // eventi: i nomi e i premi della missione k<numero>; le ondate e le altre battaglie hanno solo il titolo
+        const found = /^k/.test(MISSION_REF.id) ? msFindMission(ev, +MISSION_REF.id.slice(1)) : null;
+        MS.story = ev || {};
+        MS.mid = (found && found.id) || '';            // numero della missione nel gioco (per la musica)
+        MS.m = Object.assign({}, found || {}, { id: MISSION_REF.id, name: MISSION_REF.title || (found && found.name) || '' });
+    }) : json(`../data/story/land-${L}.json`).then(st => {
         MS.story = st;
         ((st && st.areas) || []).forEach(a => (a.dungeons || []).forEach(d => (d.missions || []).forEach(m => {
             if (String(m.id) === MISSION_REF.id) { MS.m = m; MS.d = d; }
@@ -12147,7 +12249,14 @@ function msLoad() {
         if (MS.m) MS.n = Math.max(1, +MS.m.battles || 1);
         if (MS.d && MS.d.bg) msField(MS_STORY_IMG.bg + MS.d.bg);
     });
-    const data = json(`../data/story/battle/land-${L}.json`).then(d => { MS.data = d; });
+    const data = json(E ? `../data/events/battle/${E}.json` : `../data/story/battle/land-${L}.json`).then(d => {
+        MS.data = d;
+        const p = E && d && d.m[MISSION_REF.id];
+        if (!p) return;
+        MS.d = { id: '', name: '', bg: p.bg || '' };
+        MS.n = p.b.length;
+        if (p.bg) msField(MS_STORY_IMG.bg + p.bg);
+    });
     const names = json('../data/story/battle/items.json').then(d => { MS.itemTr = d; });
     const lines = json('../data/story/battle/lines.json').then(d => { MS.lines = d; });
     msLoading = Promise.all([story, data, names, lines]);
@@ -12193,7 +12302,7 @@ async function missionStart() {
     const plan = MS.m && MS.data && MS.data.m[String(MS.m.id)];
     if (!plan) {
         const o = msOverlay(`<p class="ms-sub notranslate">${esc(tx(MT.notFound))}</p>
-            <div class="ms-buttons"><button type="button" class="ms-btn is-gold notranslate" data-a="back">${esc(tx(MT.back))}</button></div>`, 'is-menu');
+            <div class="ms-buttons"><button type="button" class="ms-btn is-gold notranslate" data-a="back">${esc(msBack())}</button></div>`, 'is-menu');
         o.querySelector('[data-a="back"]').addEventListener('click', msExit);
         return;
     }

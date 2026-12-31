@@ -989,8 +989,11 @@
         try { return new Set(JSON.parse(localStorage.getItem(CLEARED_KEY) || '[]').map(String)); } catch (err) { return new Set(); }
     }
     let battleBox = null, battleFrom = null;
+    // musica e suoni (sound.js) solo durante la partita: begin() quando si preme Gioca, end() quando si chiude
+    const sound = fn => { (window.BFSoundQ = window.BFSoundQ || []).push(fn); };
     function openBattle(ref, from) {
         if (!/^\d+-\d+$/.test(String(ref || ''))) return;
+        sound(s => s.begin());
         battleFrom = from || document.activeElement;
         if (!battleBox) {
             battleBox = document.createElement('div');
@@ -1012,6 +1015,7 @@
         battleBox.hidden = true;
         battleBox.querySelector('iframe').src = 'about:blank';
         document.documentElement.classList.remove('story-battle-open');
+        sound(s => s.end());
         // segno "Completata" sulle missioni vinte
         const done = clearedSet();
         document.querySelectorAll('.story-cleared[data-cleared]').forEach(el => { el.hidden = !done.has(String(el.dataset.cleared)); });

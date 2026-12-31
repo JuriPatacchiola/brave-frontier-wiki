@@ -1,8 +1,10 @@
 /* ==========================================================================
-   EVENTI: elenco con filtri e pagina di ogni evento
-   Dati: data/events/index.json (elenco), data/events/<evento>.json (tutto il
-   resto) e data/events/search.json (per la ricerca). Testi: event-text.js.
-   Indirizzi: #trigun apre l'evento, #raid mostra solo quel tipo di eventi.
+   EVENTI: pagina principale con i tipi di evento, una pagina per ogni tipo e
+   una per ogni evento. Dati: data/events/index.json (elenco),
+   data/events/<evento>.json (tutto il resto), data/events/battle/<evento>.json
+   (nemici delle battaglie) e data/events/search.json (per la ricerca).
+   Testi e divisione in sezioni: event-text.js.
+   Indirizzi: niente = tipi di evento, #raid = quel tipo, #trigun = quell'evento.
    Boss, mostri animati, dialoghi e scheda delle unità sono gli stessi della Storia.
    ========================================================================== */
 (function () {
@@ -18,7 +20,7 @@
     const IMG_EVENT = '../img/Event/';
     // le unità solo europee (E davanti al numero) hanno la loro cartella
     const IMG_UNIT = id => '../img/Unit/' + (/^E/.test(id) ? 'img Europe/' : '') + 'Squere Img/unit_ills_thum_' + String(id).replace('E', '') + '.png';
-    const STEP = 36;                          // quanti eventi si aggiungono alla volta
+    const FEW = 8;                            // ricerca in tutti gli eventi: quanti se ne mostrano per ogni tipo
 
     const $ = id => document.getElementById(id);
     const T = (key, vars) => (window.SiteLang && window.SiteLang.t ? window.SiteLang.t(key, vars) : key);
@@ -42,19 +44,26 @@
     const missionName = m => (m.wn ? EV.ui('w_' + (m.wk || 'wave'), { n: m.wn }) : m.ph ? EV.title(m.name)[0] : trM(m)) || '';
 
     /* ---------- elenco: dati e filtri ---------- */
-    let all = [], byId = new Map(), words = null, wordsP = null, shown = [], drawn = 0;
-    const F = { q: '', cat: '', srv: '', sort: 'game' };
+    let all = [], byId = new Map(), words = null, wordsP = null, shown = [];
+    const F = { q: '', cat: '', srv: '', sort: 'game' };       // cat = tipo di evento aperto ('' = pagina principale)
     const get = f => fetch(DATA_EV + f).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
     const nameOf = e => e.n[Math.max(0, EV.L.indexOf(siteLang()))] || e.n[1];
     const fold = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, "'");
     const loadWords = () => (wordsP = wordsP || get('search.json').then(j => { words = {}; Object.keys(j).forEach(k => { words[k] = fold(j[k]); }); if (F.q) apply(); }).catch(() => { wordsP = null; }));
     const lastDate = e => { let d = ''; Object.values(e.d || {}).forEach(l => l.forEach(r => { const x = r[r.length - 1]; if (/^\d{4}/.test(x) && x > d) d = x; })); return d; };
+    // nome corto dentro la sua sezione: "Frontier Gate · Prova di potere" -> "Prova di potere"
+    function shortName(e) {
+        const n = nameOf(e), p = e.place;
+        if (!F.cat || !EV.cutName(p[0], p[1])) return n;
+        const k = n.replace(/^[^·:：]+(?:\s·\s|:\s|：)\s*/, '');
+        return k ? k.charAt(0).toUpperCase() + k.slice(1) : n;
+    }
     function apply() {
         const w = fold(F.q).split(/\s+/).filter(Boolean);
         const hit = [];
         all.forEach(e => {
-            if (F.cat && e.c !== F.cat) return;
-            if (F.srv && !e.v.includes(F.srv)) return;
+            if (F.cat && e.place[0] !== F.cat) return;
+            if (F.cat && F.srv && !e.v.includes(F.srv)) return;
             let r = 0;
             if (w.length) {
                 const n = fold(e.n.join(' ')), deep = (words && words[e.id]) || '';
@@ -65,10 +74,23 @@
         });
         if (w.length) hit.sort((a, b) => a[0] - b[0]);
         shown = hit.map(x => x[1]);
-        if (F.sort === 'name') { const co = new Intl.Collator(siteLang(), { numeric: true }); shown.sort((a, b) => co.compare(nameOf(a), nameOf(b))); }
-        if (F.sort === 'date') shown.sort((a, b) => (lastDate(b) > lastDate(a) ? 1 : lastDate(b) < lastDate(a) ? -1 : 0));
-        drawList(true);
+        if (F.cat && F.sort === 'name') { const co = new Intl.Collator(siteLang(), { numeric: true }); shown.sort((a, b) => co.compare(nameOf(a), nameOf(b))); }
+        if (F.cat && F.sort === 'date') shown.sort((a, b) => (lastDate(b) > lastDate(a) ? 1 : lastDate(b) < lastDate(a) ? -1 : 0));
+        drawList();
     }
+
+    /* ---------- battaglie vinte (su questo dispositivo) ---------- */
+    const CLEARED_KEY = 'bf_event_cleared';
+    function clearedSet() {
+        try { return new Set(JSON.parse(localStorage.getItem(CLEARED_KEY) || '[]').map(String)); } catch (err) { return new Set(); }
+    }
+    let wonBy = {};                           // quante battaglie vinte per ogni evento
+    function countWon() {
+        wonBy = {};
+        clearedSet().forEach(x => { const k = x.split(':')[0]; wonBy[k] = (wonBy[k] || 0) + 1; });
+    }
+    const wonOf = e => Math.min(wonBy[e.id] || 0, e.pl || 0);
+    const playText = (n, won) => (!n ? '' : won ? EV.ui('won', { n: fmt(won), m: fmt(n) }) : n === 1 ? EV.ui('toPlay1') : EV.ui('toPlay', { n: fmt(n) }));
 
     /* ---------- date ---------- */
     function oneDate(s) {
@@ -93,53 +115,80 @@
     function art(e) {
         if (e.b) return '<span class="ev-art' + (e.bc ? ' is-map' : '') + '"><img src="' + esc(IMG_EVENT + e.b) + '" alt="" loading="lazy" decoding="async"></span>';
         const el = e.el ? ' is-' + String(e.el).toLowerCase() : '';
-        if (!e.u) return '<span class="ev-art is-units is-text' + esc(el) + '" aria-hidden="true">' + esc(EV.cat(e.c)) + '</span>';
+        if (!e.u) return '<span class="ev-art is-units is-text' + esc(el) + '" aria-hidden="true">' + esc(EV.sect(e.place[0])) + '</span>';
         return '<span class="ev-art is-units' + esc(el) + '">' + e.u.map(u => '<img src="' + esc(IMG_UNIT(u)) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">').join('') + '</span>';
     }
     function card(e) {
         const d = e.d && Object.values(e.d)[0];
         const when = d ? range(d[0]) : e.day ? daysText(Object.values(e.day)[0]) : '';
-        const size = sizeText(e);
-        return '<a class="ev-card" href="#' + esc(e.id) + '">' + art(e) + '<span class="ev-tx"><span class="ev-n">' + esc(nameOf(e)) + '</span>' +
-            '<span class="ev-meta"><span class="ev-cat">' + esc(EV.cat(e.c)) + '</span>' + e.v.map(srvTag).join('') + '</span>' +
-            (size || when ? '<span class="ev-sub">' + esc([size, when].filter(Boolean).join(' · ')) + '</span>' : '') + '</span></a>';
+        const size = sizeText(e), won = wonOf(e);
+        return '<a class="ev-card" href="#' + esc(e.id) + '">' + art(e) + '<span class="ev-tx"><span class="ev-n">' + esc(shortName(e)) + '</span>' +
+            '<span class="ev-meta">' + e.v.map(srvTag).join('') + '</span>' +
+            (size || when ? '<span class="ev-sub">' + esc([size, when].filter(Boolean).join(' · ')) + '</span>' : '') +
+            (e.pl ? '<span class="ev-play' + (won ? ' is-won' : '') + '"><span aria-hidden="true">' + (won >= e.pl ? '&#10003;' : '&#9876;') + '</span> ' + esc(playText(e.pl, won)) + '</span>' : '') + '</span></a>';
     }
+    // pagina principale: un riquadro per ogni tipo di evento
+    function sectCard(k) {
+        const list = all.filter(e => e.place[0] === k), pic = byId.get(EV.sects[k].art) || list[0];
+        const n = list.reduce((s, e) => s + (e.pl || 0), 0), won = list.reduce((s, e) => s + wonOf(e), 0);
+        return '<a class="ev-card ev-sect" href="#' + k + '">' + (pic ? art(pic) : '') + '<span class="ev-tx"><span class="ev-n">' + esc(EV.sect(k)) + '</span>' +
+            '<span class="ev-desc">' + esc(EV.sectDesc(k)) + '</span>' +
+            '<span class="ev-sub"><b>' + esc(countText(list.length)) + '</b>' + (n ? ' · ' + esc(playText(n, won)) : '') + '</span></span></a>';
+    }
+    const countText = n => (n === 1 ? EV.ui('count1') : EV.ui('count', { n: fmt(n) }));
     function drawTools() {
         const opt = (v, t, sel) => '<option value="' + v + '"' + (sel === v ? ' selected' : '') + '>' + esc(t) + '</option>';
         const sel = (k, label, opts) => '<select class="fix-select" data-f="' + k + '" aria-label="' + esc(label) + '">' + opts + '</select>';
-        $('evTools').innerHTML = '<div class="fix-row ev-row"><input type="search" class="fix-input" id="evQ" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="' + esc(EV.ui('search')) + '" aria-label="' + esc(EV.ui('search')) + '" value="' + esc(F.q) + '">' +
-            sel('srv', EV.ui('server'), opt('', EV.ui('srvAny'), F.srv) + ['gl', 'eu', 'jp'].map(v => opt(v, EV.ui(v), F.srv)).join('')) +
-            sel('sort', EV.ui('sort'), opt('game', EV.ui('sGame'), F.sort) + opt('date', EV.ui('sDate'), F.sort) + opt('name', EV.ui('sName'), F.sort)) + '</div>' +
-            '<div class="fix-btns ev-cats" role="group" aria-label="' + esc(EV.ui('category')) + '">' + [''].concat(EV.cats).map(c =>
-                '<button type="button" class="fix-btn ev-c' + (F.cat === c ? ' active' : '') + '" data-c="' + c + '" aria-pressed="' + (F.cat === c) + '">' + esc(c ? EV.cat(c) : EV.ui('all')) + '</button>').join('') + '</div>';
+        const place = F.cat ? EV.ui('search') : EV.ui('searchAll');
+        const input = '<input type="search" class="fix-input" id="evQ" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="' + esc(place) + '" aria-label="' + esc(place) + '" value="' + esc(F.q) + '">';
+        if (!F.cat) { $('evTools').innerHTML = '<div class="fix-row ev-row">' + input + '</div>'; return; }
+        const vs = ['gl', 'eu', 'jp'].filter(v => all.some(e => e.place[0] === F.cat && e.v.includes(v)));
+        const mixed = vs.length > 1 && all.some(e => e.place[0] === F.cat && e.v.length < vs.length);
+        const keys = Object.keys(EV.sects), i = keys.indexOf(F.cat);
+        const nav = (k, c) => (k ? '<a class="ev-nav" href="#' + k + '" aria-label="' + esc(EV.sect(k)) + '" title="' + esc(EV.sect(k)) + '">' + c + '</a>' : '<span class="ev-nav is-off" aria-hidden="true">' + c + '</span>');
+        $('evTools').innerHTML = '<div class="ev-bar is-sect"><a class="ev-back" href="#" data-home="1"><span aria-hidden="true">&#8592;</span> <span>' + esc(EV.ui('kinds')) + '</span></a><h2 class="ev-title">' + esc(EV.sect(F.cat)) + '</h2><div class="ev-navs">' + nav(keys[i - 1], '&#8249;') + nav(keys[i + 1], '&#8250;') + '</div></div>' +
+            '<div class="fix-row ev-row">' + input +
+            (mixed ? sel('srv', EV.ui('server'), opt('', EV.ui('srvAny'), F.srv) + vs.map(v => opt(v, EV.ui(v), F.srv)).join('')) : '') +
+            sel('sort', EV.ui('sort'), opt('game', EV.ui('sGame'), F.sort) + opt('date', EV.ui('sDate'), F.sort) + opt('name', EV.ui('sName'), F.sort)) + '</div>';
+    }
+    const gridHtml = l => '<div class="ev-grid">' + l.map(card).join('') + '</div>';
+    const headLine = (t, more) => '<div class="ev-gh"><h2 class="ev-h2">' + t + '</h2>' + (more || '') + '</div>';
+    function drawList() {
+        const box = $('evBox');
+        const filter = !!(F.q || F.srv);
+        $('evReset').hidden = !filter;
         $('evReset').textContent = EV.ui('reset');
-        showCat();
+        $('evCount').textContent = countText(shown.length);
+        $('evCount').parentElement.hidden = !F.cat && !F.q;
+        if (!F.cat && !F.q) {
+            box.innerHTML = EV.areas.map(a => headLine(esc(EV.area(a))) + '<div class="ev-grid is-sects">' + Object.keys(EV.sects).filter(k => EV.sects[k].a === a).map(sectCard).join('') + '</div>').join('');
+        } else if (!shown.length) {
+            box.innerHTML = '<p class="ev-none">' + esc(EV.ui('none')) + '</p>';
+        } else if (!F.cat) {
+            // ricerca in tutti gli eventi: i risultati restano divisi per tipo
+            box.innerHTML = Object.keys(EV.sects).map(k => {
+                const l = shown.filter(e => e.place[0] === k);
+                if (!l.length) return '';
+                return headLine('<a href="#' + k + '">' + esc(EV.sect(k)) + '</a> <small>' + fmt(l.length) + '</small>', l.length > FEW ? '<button type="button" class="ev-more" data-all="' + k + '">' + esc(EV.ui('allOf', { n: fmt(l.length) })) + '</button>' : '') + gridHtml(l.slice(0, FEW));
+            }).join('');
+        } else if (F.sort !== 'game' || F.q) {
+            box.innerHTML = gridHtml(shown);
+        } else {
+            const groups = [];
+            shown.forEach(e => { let g = groups.find(x => x[0] === e.place[1]); if (!g) { g = [e.place[1], []]; groups.push(g); } g[1].push(e); });
+            box.innerHTML = groups.length < 2 ? gridHtml(shown) : groups.map(g => (g[0] ? headLine(esc(EV.group(g[0])) + ' <small>' + fmt(g[1].length) + '</small>') : '') + gridHtml(g[1])).join('');
+        }
     }
-    // sul telefono i tipi stanno su una riga che scorre: quello scelto deve restare in vista
-    function showCat() {
-        const b = document.querySelector('.ev-c.active'), box = b && b.parentElement;
-        if (box && box.scrollWidth > box.clientWidth) box.scrollLeft = b.offsetLeft - box.offsetLeft - (box.clientWidth - b.offsetWidth) / 2;
-    }
-    function drawList(fresh) {
-        const grid = $('evGrid');
-        if (fresh) { grid.innerHTML = ''; drawn = 0; if (!current) $('evMain').scrollTop = 0; }
-        const part = shown.slice(drawn, drawn + STEP);
-        grid.insertAdjacentHTML('beforeend', part.map(card).join(''));
-        drawn += part.length;
-        $('evCount').textContent = shown.length === 1 ? EV.ui('count1') : EV.ui('count', { n: fmt(shown.length) });
-        $('evReset').hidden = !(F.q || F.cat || F.srv);
-        $('evEnd').innerHTML = !shown.length ? '<p class="ev-none">' + esc(EV.ui('none')) + '</p>' : drawn < shown.length ? '<button type="button" class="ev-more" id="evMore">' + esc(EV.ui('more')) + '</button>' : '';
-    }
-    // arrivando in fondo si aggiungono gli altri
-    if ('IntersectionObserver' in window) new IntersectionObserver(x => { if (x[0].isIntersecting && !current && drawn && drawn < shown.length) drawList(false); }, { root: $('evMain'), rootMargin: '700px' }).observe($('evEnd'));
 
     /* ---------- pezzi: unità, oggetti, premi ---------- */
     let reg = [];                             // missioni dell'evento aperto (per la scheda dei boss)
     const chip = (label, n, isHtml) => '<span class="story-chip"><span class="story-chip-label notranslate">' + (isHtml ? label : esc(label)) + '</span><b class="notranslate">' + fmt(n) + '</b></span>';
     function unitHtml(u, extra) {
         const src = u.img === 1 ? IMG_UNIT(u.id) : u.img;
+        if (!src && !trU(u) && !(u.ids && u.ids.length)) return '';       // il nome è già scritto accanto
         const ex = [extra, u.x > 1 ? '×' + u.x : '', u.n ? '×' + fmt(u.n) : ''].filter(Boolean).join(' · ');
         const inner = (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" onerror="this.remove()">' : '') +
+            (!src && u.ids && u.ids.length ? '<canvas class="story-mon" data-mon="' + esc(u.ids[0]) + '" data-max="40" data-maxw="56" role="img" aria-label="' + esc(u.name) + '"></canvas>' : '') +
             '<span class="story-icon-name notranslate">' + esc(trU(u) || '?') + '</span>' + (ex ? '<span class="story-icon-extra notranslate">' + esc(ex) + '</span>' : '');
         return u.id && src && !u.nl
             ? '<a class="story-icon story-unit" href="../Units/library-unit.html?id=' + encodeURIComponent(u.id) + '">' + inner + '</a>'
@@ -193,6 +242,20 @@
             (out.length ? '<div class="story-block"><span class="story-label notranslate">' + esc(EV.ui('rules')) + '</span><ul class="ev-rules notranslate">' + out.join('') + '</ul></div>' : '');
     }
 
+    /* ---------- battaglie dell'evento: pulsanti "Gioca" ----------
+       j.pl = battaglie pronte (k = missione, w = gruppo di ondate, p = boss con più fasi, a = sfide dell'Arena, r = ricostruite),
+       j.pe = quelle con i nemici ricostruiti */
+    let runs = {};                            // battaglia -> titolo
+    const can = ref => !!(data && data.pl && data.pl.includes(ref));
+    function playHtml(ref, label, title) {
+        if (!can(ref)) return '';
+        if (title) runs[ref] = title;
+        return '<div class="story-play-row"><button type="button" class="story-play-btn notranslate" data-run="' + ref + '"><span class="story-play-btn-icon" aria-hidden="true">&#9654;</span>' + esc(label) + '</button>' +
+            '<span class="story-cleared notranslate"' + (cleared.has(current + ':' + ref) ? '' : ' hidden') + ' data-cleared="' + esc(current + ':' + ref) + '">&#10003; ' + esc(T('story.cleared')) + '</span>' +
+            (data.pe && data.pe.includes(ref) && ref[0] === 'k' ? '<span class="ev-est notranslate">' + esc(EV.ui('est')) + '</span>' : '') + '</div>';
+    }
+    let cleared = new Set();
+
     /* ---------- missioni ---------- */
     const sceneBtn = ev => (file, name) => {
         const sc = ev.scenes && ev.scenes[file];
@@ -217,6 +280,7 @@
         if (m.zel) st += chip('<img src="' + IMG_MONEY + 'Zell.png" alt="Zel">', m.zel, true);
         if (m.karma) st += chip('<img src="' + IMG_MONEY + 'Karma.png" alt="Karma">', m.karma, true);
         if (st) h += '<div class="story-mission-stats">' + st + '</div>';
+        if (m.ph) h += playHtml('p' + m.k, EV.ui('playBoss'), missionName(m)); else h += playHtml('k' + m.k, T('story.play'), missionName(m));
         if (m.bonus && m.bonus.length) h += '<div class="story-block"><span class="story-label notranslate">' + esc(T('story.reward')) + '</span><div class="story-icons">' + m.bonus.map(bonusHtml).join('') + '</div></div>';
         h += rulesHtml(m.rul);
         const mons = monsHtml(m), fb = fightBtn(m);
@@ -228,13 +292,13 @@
         return h + '</article>';
     }
     // le ondate: una riga per ogni gruppo di nemici che può uscire
-    function wavesHtml(list) {
+    function wavesHtml(list, title) {
         const groups = [];
         list.forEach(m => {
             const key = (m.wk || '') + '|' + (m.wn || m.name), g = groups[groups.length - 1];
             if (g && g.key === key && m.alt > 1) g.list.push(m); else groups.push({ key, list: [m] });
         });
-        return '<div class="ev-waves">' + groups.map(g => '<div class="ev-wave"><h5' + (g.list[0].wn ? ' class="notranslate"' : '') + '>' + esc(missionName(g.list[0])) + '</h5><div class="ev-wave-in">' + g.list.map((m, i) =>
+        return playHtml('w' + list[0].k, EV.ui('playWaves'), title || nameOf(byId.get(current))) + '<div class="ev-waves">' + groups.map(g => '<div class="ev-wave"><h5' + (g.list[0].wn ? ' class="notranslate"' : '') + '>' + esc(missionName(g.list[0])) + '</h5><div class="ev-wave-in">' + g.list.map((m, i) =>
             '<div class="ev-opt">' + (g.list.length > 1 ? '<span class="ev-opt-n notranslate">' + esc(EV.ui('option', { n: i + 1 })) + '</span>' : '') +
             '<div class="story-icons">' + monsHtml(m) + (m.boss || []).map(b => unitHtml(b, b.hp ? 'HP ' + fmt(b.hp) : '')).join('') + fightBtn(m) + '</div>' + rulesHtml(m.rul) + '</div>').join('') + '</div></div>').join('') + '</div>';
     }
@@ -275,8 +339,8 @@
         return wrap(t.r.slice(0, ROWS).map(row).join('')) + '<details class="ev-lots"><summary class="notranslate">' + esc(EV.ui('showAll', { n: fmt(t.r.length) })) + '</summary>' + wrap(t.r.slice(ROWS).map(row).join('')) + '</details>';
     }
     const medal = a => '<li class="ev-ach is-' + esc(a.k) + '"><b class="notranslate">' + esc(EV.medal(a.k)) + ' ' + a.n + '</b> <span>' + esc(a.s) + '</span></li>';
-    function blockHtml(b, btn) {
-        if (b.m) return b.m[0] && b.m[0].wv ? wavesHtml(b.m) : b.m.map(m => missionHtml(m, btn)).join('');
+    function blockHtml(b, btn, title) {
+        if (b.m) return b.m[0] && b.m[0].wv ? wavesHtml(b.m, title) : b.m.map(m => missionHtml(m, btn)).join('');
         if (b.tab) return tableHtml(b.tab);
         if (b.il) return bag(b.il);
         if (b.rul) return '<div class="story-mission ev-box">' + rulesHtml(b.rul) + '</div>';
@@ -289,7 +353,7 @@
         // le sezioni grandi si aprono e si chiudono; quelle sotto stanno dentro
         const groups = [];
         list.forEach(s => { const g = groups[groups.length - 1]; if (g && s.lv > g[0].lv && g[0].lv > 1) g.push(s); else groups.push([s]); });
-        const inside = s => (s.b || []).map(b => blockHtml(b, btn)).join('');
+        const inside = s => (s.b || []).map(b => blockHtml(b, btn, secTitle(s.t)[0])).join('');
         const only = s => s.b && s.b.length === 1 && s.b[0].m && s.b[0].m.length === 1 && s.b[0].m[0].ph;       // il titolo è già quello della missione
         return groups.map((g, i) => {
             const t = secTitle(g[0].t), cls = t[1] ? ' notranslate' : '';
@@ -303,18 +367,19 @@
 
     /* ---------- pagina di un evento ---------- */
     const events = new Map();
-    let current = null, data = null, listTop = 0;
+    let current = null, data = null;
+    const tops = {};                          // dove si era arrivati in ogni pagina
     const loadEvent = id => { if (!events.has(id)) { const p = get(encodeURIComponent(id) + '.json'); p.catch(() => events.delete(id)); events.set(id, p); } return events.get(id); };
     function drawBar(e) {
-        const list = shown.includes(e) ? shown : all, i = list.indexOf(e), a = list[i - 1], b = list[i + 1];
+        const list = F.cat && shown.includes(e) ? shown : all.filter(x => x.place[0] === e.place[0]), i = list.indexOf(e), a = list[i - 1], b = list[i + 1];
         const nav = (x, k, c) => (x ? '<a class="ev-nav" href="#' + esc(x.id) + '" aria-label="' + esc(EV.ui(k) + ': ' + nameOf(x)) + '" title="' + esc(nameOf(x)) + '">' + c + '</a>' : '<span class="ev-nav is-off" aria-hidden="true">' + c + '</span>');
-        $('evBar').innerHTML = '<a class="ev-back" href="#' + esc(F.cat) + '" id="evBack"><span aria-hidden="true">&#8592;</span> <span>' + esc(EV.ui('back')) + '</span></a><h2 class="ev-title">' + esc(nameOf(e)) + '</h2><div class="ev-navs">' + nav(a, 'prev', '&#8249;') + nav(b, 'next', '&#8250;') + '</div>';
+        $('evBar').innerHTML = '<a class="ev-back" href="#' + esc(e.place[0]) + '"><span aria-hidden="true">&#8592;</span> <span>' + esc(EV.sect(e.place[0])) + '</span></a><h2 class="ev-title">' + esc(nameOf(e)) + '</h2><div class="ev-navs">' + nav(a, 'prev', '&#8249;') + nav(b, 'next', '&#8250;') + '</div>';
     }
     function headHtml(e) {
         const rows = [];
         Object.keys(e.d || {}).forEach(v => rows.push([EV.ui('when') + (Object.keys(e.d).length > 1 && EV.ui(v) !== v ? ' (' + EV.ui(v) + ')' : ''), e.d[v].map(range).join(' · ')]));
         Object.keys(e.day || {}).forEach(v => rows.push([EV.ui('days') + (Object.keys(e.day).length > 1 ? ' (' + EV.ui(v) + ')' : ''), daysText(e.day[v])]));
-        return '<header class="ev-head notranslate">' + (e.b ? '<img class="ev-banner' + (e.bc ? ' is-map' : '') + '" src="' + esc(IMG_EVENT + e.b) + '" alt="">' : '') + '<div class="ev-head-tx"><div class="ev-meta"><span class="ev-cat">' + esc(EV.cat(e.c)) + '</span>' + e.v.map(srvTag).join('') + (e.el ? elChip(e.el) : '') + '</div>' +
+        return '<header class="ev-head notranslate">' + (e.b ? '<img class="ev-banner' + (e.bc ? ' is-map' : '') + '" src="' + esc(IMG_EVENT + e.b) + '" alt="">' : '') + '<div class="ev-head-tx"><div class="ev-meta">' + e.v.map(srvTag).join('') + (e.el ? elChip(e.el) : '') + '</div>' +
             (sizeText(e) ? '<p class="ev-size">' + esc(sizeText(e)) + '</p>' : '') + rows.map(r => '<p class="ev-when"><b>' + esc(r[0]) + '</b> ' + esc(r[1]) + '</p>').join('') + '</div></header>';
     }
     // calendario dei giornalieri: ogni giorno con i suoi dungeon (dai dati dell'elenco)
@@ -326,17 +391,45 @@
             [1, 2, 3, 4, 5, 6, 0].map(n => row(dayName(n), list.filter(e => has(e, v, d => d.length < 7 && d.includes(n))))).join('') + row(EV.ui('everyDay'), list.filter(e => has(e, v, d => d.length === 7))) + more + '</tbody></table></div>';
         return '<div class="notranslate">' + table('gl', row(EV.ui('otherDaily'), list.filter(e => !e.day))) + table('eu', '') + '</div>';
     }
+    // in cima: la prossima battaglia da vincere e, per Arena ed eventi senza nemici scritti, l'elenco delle battaglie
+    function playBox(e, j) {
+        const pl = j.pl || [];
+        if (!pl.length) return ['gifts', 'bazaar'].includes(e.place[0]) ? '<p class="ev-few notranslate">' + esc(EV.ui('noFight')) + '</p>' : '';
+        const own = pl.filter(r => r[0] === 'a' || r[0] === 'r'), won = pl.filter(r => cleared.has(e.id + ':' + r)).length;
+        const prog = '<p class="ev-won notranslate" id="evWon"' + (won ? '' : ' hidden') + '>' + esc(EV.ui('won', { n: fmt(won), m: fmt(pl.length) })) + '</p>';
+        if (own.length) {
+            return '<section class="ev-runs"><h3 class="ev-h3 notranslate">' + esc(EV.ui('battles')) + '</h3><p class="ev-runs-note notranslate">' + esc(EV.ui(own[0][0] === 'a' ? 'arenaR' : 'estR')) + '</p>' +
+                own.map(r => { const t = EV.ui('run_' + r[0], { n: r.slice(1) }); return playHtml(r, EV.ui('play') + ' · ' + t, nameOf(e) + ' · ' + t); }).join('') + prog + '</section>';
+        }
+        return '<div class="ev-next" id="evNext"></div>' + prog;
+    }
+    // "Gioca: <missione>": la prima non ancora vinta
+    function drawNext() {
+        const box = $('evNext');
+        cleared = clearedSet();
+        const pl = (data && data.pl) || [], order = [...document.querySelectorAll('#evOne .story-play-btn[data-run]')].map(b => b.dataset.run).filter(r => pl.includes(r));
+        const won = pl.filter(r => cleared.has(current + ':' + r)).length, w = $('evWon');
+        if (w) { w.hidden = !won; w.textContent = EV.ui('won', { n: fmt(won), m: fmt(pl.length) }); }
+        document.querySelectorAll('#evOne .story-cleared[data-cleared]').forEach(el => { el.hidden = !cleared.has(el.dataset.cleared); });
+        if (!box) return;
+        const r = order.find(x => !cleared.has(current + ':' + x)) || order[0];
+        box.innerHTML = r ? '<button type="button" class="story-play-btn ev-big notranslate" data-run="' + r + '"><span class="story-play-btn-icon" aria-hidden="true">&#9654;</span><span>' + esc(EV.ui('next1', { s: runs[r] || nameOf(byId.get(current)) })) + '</span></button>' : '';
+    }
     function drawEvent(e, j) {
         reg = [];
+        runs = {};
+        cleared = clearedSet();
         setTr(j);
         const btn = sceneBtn(j), dun = (j.dun || []).filter(d => (d.missions && d.missions.length) || (d.start && d.start.length)), sec = j.sec || [];
         const box = $('evOne');
         let h = headHtml(e);
         if (e.few) h += '<p class="ev-few notranslate">' + esc(EV.ui('few')) + '</p>';
+        h += playBox(e, j);
         if (e.id === 'daily-overview') h += weekHtml();
         if (dun.length) h += '<div class="ev-dungeons">' + dun.map(d => dungeonHtml(d, btn, dun.length === 1)).join('') + '</div>';
         if (sec.length) h += '<div class="ev-sections">' + sectionsHtml(sec, btn, !dun.length) + '</div>';
         box.innerHTML = h;
+        drawNext();
         lazyMonsters(box);
     }
     // i mostri dentro le parti chiuse si preparano solo quando si aprono
@@ -345,35 +438,97 @@
         mount(box);
         box.querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => { if (d.open) mount(d); }));
     }
+    // la pagina aperta: '' = tipi di evento, un tipo, oppure un evento
+    let view = null;
+    // ogni pagina si ricorda la sua ricerca e i suoi filtri
+    const kept = {};
+    function setCat(c) {
+        if (F.cat != null) kept[F.cat] = { q: F.q, srv: F.srv, sort: F.sort };
+        Object.assign(F, { q: '', srv: '', sort: 'game' }, kept[c], { cat: c });
+        if (F.q) loadWords();
+    }
+    function leave() { if (view != null) tops[view] = $('evMain').scrollTop; }
     function showEvent(id) {
         const e = byId.get(id);
-        if (!e) return showList();
-        if (!current) listTop = $('evMain').scrollTop;
-        current = id;
+        if (current === id && data) return;
+        leave();
+        view = id;
+        if (F.cat !== e.place[0]) { setCat(e.place[0]); drawTools(); apply(); }
+        current = id; data = null;
         document.body.classList.add('ev-open');
-        drawBar(e);
-        $('evOne').hidden = false;
         $('evList').hidden = true;
-        $('evOne').innerHTML = '<p class="story-loading notranslate">' + esc(T('story.loading')) + '</p>';
+        const box = $('evOne');
+        box.hidden = false;
+        box.innerHTML = '<p class="story-loading notranslate">' + esc(T('story.loading')) + '</p>';
         $('evMain').scrollTop = 0;
-        loadEvent(id).then(j => { if (current !== id) return; data = j; drawEvent(e, j); }).catch(err => { console.error(err); if (current === id) $('evOne').innerHTML = headHtml(e) + '<p class="story-error notranslate">' + esc(EV.ui('openErr')) + '</p>'; });
+        drawBar(e);
+        document.title = nameOf(e) + ' - Brave Frontier';
+        loadEvent(id).then(j => {
+            if (current !== id) return;
+            data = j;
+            drawEvent(e, j);
+        }).catch(err => { console.error(err); if (current === id) box.innerHTML = headHtml(e) + '<p class="story-error notranslate">' + esc(EV.ui('openErr')) + '</p>'; });
     }
-    function showList() {
-        const was = current;
+    function showList(cat) {
+        const fresh = view !== cat;
+        if (fresh) leave();
+        view = cat;
         current = null; data = null;
         document.body.classList.remove('ev-open');
         $('evOne').hidden = true;
         $('evOne').innerHTML = '';
         $('evList').hidden = false;
-        if (was) $('evMain').scrollTop = listTop;
+        if (cat !== F.cat) setCat(cat);
+        countWon();
+        drawTools();
+        apply();
+        document.title = (cat ? EV.sect(cat) : T('nav.events')) + ' - Brave Frontier';
+        if (fresh) $('evMain').scrollTop = tops[cat] || 0;
     }
     function route() {
         const h = decodeURIComponent(location.hash.slice(1));
-        if (byId.has(h)) { showEvent(h); return; }
-        const cat = EV.cats.includes(h) ? h : '';
-        if (cat !== F.cat) { F.cat = cat; drawTools(); listTop = 0; apply(); }
-        showList();
+        if (byId.has(h)) showEvent(h);
+        else showList(EV.sects[h] ? h : '');
     }
+
+    /* ---------- battaglia ----------
+       Team/team.html?event=<evento>&run=<battaglia> in una finestra a tutto schermo, come le missioni della Storia.
+       Le battaglie vinte si ricordano su questo dispositivo (localStorage "bf_event_cleared"). */
+    let battleBox = null, battleFrom = null;
+    // musica e suoni (sound.js) solo durante la partita: begin() quando si preme Gioca, end() quando si chiude
+    const sound = fn => { (window.BFSoundQ = window.BFSoundQ || []).push(fn); };
+    function openBattle(ref, from) {
+        if (!can(ref)) return;
+        sound(s => s.begin());
+        battleFrom = from || document.activeElement;
+        if (!battleBox) {
+            battleBox = document.createElement('div');
+            battleBox.className = 'story-battle';
+            battleBox.setAttribute('role', 'dialog');
+            battleBox.setAttribute('aria-modal', 'true');
+            battleBox.innerHTML = '<iframe class="story-battle-frame" title="" allow="autoplay; fullscreen"></iframe>';
+            document.body.appendChild(battleBox);
+        }
+        const frame = battleBox.querySelector('iframe');
+        frame.title = T('story.play');
+        frame.src = '../Team/team.html?event=' + encodeURIComponent(current) + '&run=' + ref + '&t=' + encodeURIComponent(runs[ref] || nameOf(byId.get(current)));
+        battleBox.hidden = false;
+        document.documentElement.classList.add('story-battle-open');
+        setTimeout(() => { try { frame.focus(); } catch (err) { /* niente */ } }, 50);
+    }
+    function closeBattle() {
+        if (!battleBox || battleBox.hidden) return;
+        battleBox.hidden = true;
+        battleBox.querySelector('iframe').src = 'about:blank';
+        document.documentElement.classList.remove('story-battle-open');
+        sound(s => s.end());
+        if (current) drawNext();
+        if (battleFrom && battleFrom.isConnected && battleFrom.focus) { try { battleFrom.focus({ preventScroll: true }); } catch (err) { /* niente */ } }
+    }
+    window.addEventListener('message', ev => {
+        if (ev.origin !== location.origin || !ev.data || ev.data.type !== 'bf-mission') return;
+        if (ev.data.action === 'close') closeBattle();
+    });
 
     /* ---------- vita e abilità dei boss (come nella Storia) ---------- */
     const keyOf = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -1106,34 +1261,27 @@
         F.q = e.target.value;
         if (F.q) loadWords();
         clearTimeout(route.t);
-        route.t = setTimeout(apply, 140);
+        route.t = setTimeout(() => { apply(); $('evMain').scrollTop = 0; }, 140);
     });
     $('evTools').addEventListener('focusin', e => { if (e.target.id === 'evQ') loadWords(); });
     $('evTools').addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.f; if (k) { F[k] = e.target.value; apply(); } });
-    function setCat(c) {
-        F.cat = c;
-        try { history.replaceState(null, '', location.pathname + location.search + (c ? '#' + c : '')); } catch (err) { /* niente */ }
-        document.querySelectorAll('.ev-c').forEach(b => { const on = b.dataset.c === c; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
-        showCat();
-        apply();
-    }
-    $('evTools').addEventListener('click', e => { const b = e.target.closest('.ev-c'); if (b) setCat(b.dataset.c); });
     $('evMain').addEventListener('click', e => {
-        if (e.target.closest('#evMore')) { drawList(false); return; }
-        if (e.target.closest('#evReset')) { F.q = F.srv = ''; setCat(''); drawTools(); return; }
+        const a = e.target.closest('[data-all]');              // ricerca: tutti i risultati di quel tipo
+        if (a) { kept[a.dataset.all] = { q: F.q, srv: '', sort: 'game' }; location.hash = a.dataset.all; return; }
+        if (e.target.closest('#evReset')) { F.q = F.srv = ''; drawTools(); apply(); return; }
+        const p = e.target.closest('.story-play-btn[data-run]');
+        if (p) { openBattle(p.dataset.run, p); return; }
         const f = e.target.closest('.story-fight-btn[data-reg]');
         if (f) { const m = reg[Number(f.dataset.reg)]; if (m) openFight(m, nameOf(byId.get(current))); return; }
         const s = e.target.closest('.story-scene-btn');
         if (s && data) openScene(data, s.dataset.scene, s.dataset.name);
     });
-    // "Tutti gli eventi": se si arriva dall'elenco si torna indietro, così resta dov'era
-    $('evBar').addEventListener('click', e => {
-        if (!e.target.closest('#evBack') || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    // "Tipi di evento": l'indirizzo torna quello della pagina, senza #
+    $('evTools').addEventListener('click', e => {
+        if (!e.target.closest('[data-home]') || e.metaKey || e.ctrlKey || e.shiftKey) return;
         e.preventDefault();
-        try { history.pushState(null, '', location.pathname + location.search + (F.cat ? '#' + F.cat : '')); } catch (err) { /* niente */ }
-        showList();
-        const c = document.querySelector('.ev-card:focus-visible') || document.querySelector('.ev-card');
-        if (c) c.focus({ preventScroll: true });
+        try { history.pushState(null, '', location.pathname + location.search); } catch (err) { /* niente */ }
+        route();
     });
 
     /* ---------- avvio ---------- */
@@ -1148,6 +1296,7 @@
     });
     window.addEventListener('sitelanguagechange', () => {
         drawTools();
+        countWon();
         apply();
         if (current) { const e = byId.get(current); drawBar(e); if (data) { const y = $('evMain').scrollTop; drawEvent(e, data); $('evMain').scrollTop = y; } }
         if (fightBox && !fightBox.hidden) drawFight();
@@ -1156,10 +1305,9 @@
     get('index.json').then(j => {
         all = j.e;
         byId = new Map(all.map(e => [e.id, e]));
-        const h = decodeURIComponent(location.hash.slice(1));
-        if (EV.cats.includes(h)) F.cat = h;
-        drawTools();
-        apply();
+        all.forEach(e => { e.place = EV.place(e); });
+        F.cat = null;
+        countWon();
         route();
-    }).catch(() => { $('evEnd').innerHTML = '<p class="ev-none">' + esc(T('story.error')) + '</p>'; });
+    }).catch(() => { $('evBox').innerHTML = '<p class="ev-none">' + esc(T('story.error')) + '</p>'; });
 })();

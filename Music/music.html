@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="../index.css">
+    <link rel="stylesheet" href="../Music/assets/music.css">
+    <title>Brave Frontier - Music</title>
+</head>
+
+<body class="fix-page">
+    <header class="main-header">
+        <div class="header-container">
+            <a href="../index.html" class="logo-area">
+                <img class="logo" src="../img/logo.png" alt="">
+            </a>
+
+            <button class="hamburger" id="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <nav class="main-nav" id="mainNav">
+                <a href="../Units/library-unit.html" class="nav-link" data-i18n="nav.units">Unità</a>
+                <a href="../Team/team.html" class="nav-link" data-i18n="nav.team">Squadra</a>
+                <a href="../Summoner/summoner.html" class="nav-link" data-i18n="nav.summoner">Evocatore</a>
+                <a href="../Story/story.html" class="nav-link" data-i18n="nav.story">Story</a>
+                <a href="../Events/events.html" class="nav-link" data-i18n="nav.events">Events</a>
+                <a href="#" class="nav-link" data-i18n="nav.items">Items</a>
+                <a href="../Sphere/sphere.html" class="nav-link" data-i18n="nav.sphere">Sphere</a>
+                <a href="../Music/music.html" class="nav-link active" data-i18n="nav.music">Musiche</a>
+            </nav>
+        </div>
+    </header>
+
+    <h1 class="fix-title" data-i18n="nav.music">Musiche</h1>
+
+    <!-- Filtri: restano fermi in alto, come nella lista unità. Li scrive Music/assets/music.js -->
+    <section class="fix-band">
+        <div class="fix-in notranslate" id="musTools"></div>
+    </section>
+
+    <!-- Elenco: è l'unica parte che scorre (dati di data/music.json, file nella cartella Sound) -->
+    <main class="fix-list mus-content" id="musMain">
+        <div class="mus-count notranslate" id="musCount" role="status"></div>
+        <div class="mus-lists notranslate" id="musList"></div>
+    </main>
+
+    <!-- Lettore: compare quando si sceglie una musica e resta fermo in basso -->
+    <section class="mus-bar notranslate" id="musBar" hidden></section>
+
+    <!-- Lettore in grande, con dove si sente la musica -->
+    <div class="mus-full notranslate" id="musFull" hidden></div>
+
+    <script src="../script.js"></script>
+    <script src="../Music/assets/music.js"></script>
+</body>
+
+</html>

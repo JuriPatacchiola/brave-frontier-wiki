@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="../Team/assets/team.css">
     <title>Brave Frontier Library - Squadra</title>
-    <!-- battaglia di una missione della Storia (team.html?mission=...): solo la schermata di battaglia, subito -->
-    <script>if (/[?&]mission=\d+-\d+/.test(location.search)) document.documentElement.classList.add('is-mission', 'bf-embed');</script>
+    <!-- battaglia della Storia (team.html?mission=...) o di un evento (team.html?event=...&run=...): solo la schermata di battaglia, subito -->
+    <script>if (/[?&](mission=\d+-\d+|event=[\w-]+&run=[a-z]\d+)/.test(location.search)) document.documentElement.classList.add('is-mission', 'bf-embed');</script>
 </head>
 
 <body class="home-bg">
@@ -31,6 +31,7 @@
                 <a href="../Events/events.html" class="nav-link" data-i18n="nav.events">Events</a>
                 <a href="#" class="nav-link" data-i18n="nav.items">Items</a>
                 <a href="../Sphere/sphere.html" class="nav-link" data-i18n="nav.sphere">Sphere</a>
+                <a href="../Music/music.html" class="nav-link" data-i18n="nav.music">Musiche</a>
             </nav>
         </div>
     </header>

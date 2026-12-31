@@ -6,6 +6,7 @@
      e i fotogrammi dei colpi (60 al secondo, gli stessi dell'animazione d'attacco)
    - video/animazioniUBB/sam/<nome>: animazioni .sam (tagli, esplosioni, sfondo scuro, raggi...)
    - video/animazioniUBB/web/particles.json + web/tex: particelle (scintille, fiamme, luci...)
+   - data/sound-fx.json: i suoni di ogni mossa, nei fotogrammi del gioco (li suona sound.js)
    Gli effetti vanno SEMPRE su chi viene colpito; a tutto campo restano solo sfondo scuro, lampi e raggi.
    ========================================================================== */
 window.BFFX = (() => {
@@ -276,10 +277,43 @@ function move(id, kind, el, monster) {
             d = kind === 'atk' ? x : (monster ? null : fx.u[x.id]);
         }
         const m = d && (d[k] || d['h' + k]) ? build(d[k], d['h' + k], pack) : null;
-        moves.set(key, m && (m.ev.length || m.hits.length) ? m : null);
+        moves.set(key, m && (m.ev.length || m.hits.length) ? Object.assign(m, { id, kind, el, monster: !!monster }) : null);
     }
     return moves.get(key);
 }
+/* ---------- i suoni delle mosse ----------
+   data/sound-fx.json: n = nomi, g = gruppi [fotogramma, suono, ...], u = unità, d = Dual Brave Burst, x = attacco normale di ogni elemento */
+let seData = null, seLoad = null;
+function loadSounds() {
+    if (!window.BFSoundQ) return Promise.resolve(null);        // pagina senza audio (script.js decide quali)
+    if (!seLoad) seLoad = fetch(ROOT + 'data/sound-fx.json').then(r => (r.ok ? r.json() : null)).catch(() => null).then(d => { seData = d; return d; });
+    return seLoad;
+}
+// [[fotogramma, nome del suono], ...] in ordine
+function sounds(m) {
+    if (!m) return [];
+    if (m.se) return m.se;
+    if (!seData) { loadSounds(); return []; }
+    let l = null;
+    if (m.dbb) l = seData.d[m.dbb];
+    else if (m.id) {
+        const k = KEYS[m.kind], x = seData.x[m.el] || seData.x.fire;
+        let u = seData.u[m.id];
+        if (typeof u === 'string') u = seData.u[u];
+        l = u && u[k];
+        if (!l && !u && m.kind !== 'atk' && !m.monster) l = (seData.u[x.id] || {})[k];
+        // attacco normale senza suoni nei file: quelli del suo elemento, a ogni colpo
+        if (!l && m.kind === 'atk' && x.a.length) l = m.hits.length ? m.hits.reduce((a, h) => a.concat(h), []).reduce((a, f) => a.concat(f, x.a[1]), []) : x.a;
+    }
+    const out = [];
+    for (let k = 0; l && k + 1 < l.length; k += 2) {
+        const g = seData.g[l[k + 1]] || [];
+        for (let n = 0; n + 1 < g.length; n += 2) out.push([l[k] + g[n], seData.n[g[n + 1]]]);
+    }
+    m.se = out.sort((a, b) => a[0] - b[0]);
+    return m.se;
+}
+const hear = name => { const s = window.BFSound; if (s) s.se(name); };
 // quanti fotogrammi resta visibile un effetto
 function frames(e) {
     if (!e.sam) {
@@ -665,6 +699,7 @@ function stage({ back, front, clock }) {
         preload(m) {
             if (!m || m.ready) return;
             m.ready = true;
+            loadSounds().then(() => { const s = window.BFSound; if (s && s.preload) s.preload(sounds(m).map(q => q[1])); });
             m.ev.forEach(e => {
                 const l = on(e.layer === 2 ? 'back' : 'front');
                 if (e.sam) loadSam(e.n).then(an => { if (an) an.pics.forEach(img => warm(l, img, an.add)); });
@@ -689,7 +724,7 @@ function stage({ back, front, clock }) {
             let live = hf.length ? Math.max(...hf) + 10 : 0, bg = 0;
             m.ev.forEach(e => { const n = e.f + frames(e); if (isWide(e)) bg = Math.max(bg, n); else live = Math.max(live, n); });
             const run = {
-                m, o, t0, i: 0, hitFrames: hf, end: Math.max(12, live, Math.min(bg, live + TAIL_MAX)),
+                m, o, t0, i: 0, se: sounds(m), si: 0, hitFrames: hf, end: Math.max(12, live, Math.min(bg, live + TAIL_MAX)),
                 left: f => Math.max(0, t0 + f * 1000 / TICKS - clock()),
                 done: () => run.i >= m.ev.length && !sams.some(x => x.run === run && !x.wide) && !ems.some(x => x.run === run)
             };
@@ -698,7 +733,7 @@ function stage({ back, front, clock }) {
             return run;
         },
         stop() { sams.length = ems.length = runs.length = things.length = 0; },
-        get busy() { return !!(sams.length || ems.length || runs.length || things.length); }
+        get busy() { return !!(sams.length || ems.length || things.length || runs.some(r => r.i < r.m.ev.length)); }
     };
 
     // dove va un effetto: su chi viene colpito
@@ -866,7 +901,8 @@ function stage({ back, front, clock }) {
         if (!W || !H) measure();
         keep(runs, r => {
             while (r.i < r.m.ev.length && r.m.ev[r.i].f * 1000 / TICKS <= now - r.t0) launch(r, r.m.ev[r.i++]);
-            return r.i < r.m.ev.length;
+            while (r.si < r.se.length && r.se[r.si][0] * 1000 / TICKS <= now - r.t0) { const q = r.se[r.si++]; if (!r.o.alive || r.o.alive()) hear(q[1]); }
+            return r.i < r.m.ev.length || r.si < r.se.length;
         });
         keep(ems, em => stepEmitter(em, dt));
         // la grafica del gioco è larga 640 pixel: disegnare più fitto non serve
@@ -909,7 +945,7 @@ function stage({ back, front, clock }) {
             others(true);                               // numeri
             L.end();
         });
-        if (!S.busy && !used.back && !used.front) return;
+        if (!S.busy && !runs.length && !used.back && !used.front) return;
         // solo cose ferme (cristalli a terra): si ridisegna poche volte al secondo
         if (still && things.length) slowTimer = setTimeout(() => { slowTimer = 0; last = clock(); lastReal = 0; if (!raf) raf = requestAnimationFrame(tick); }, 90);
         else raf = requestAnimationFrame(tick);
@@ -918,5 +954,5 @@ function stage({ back, front, clock }) {
     return S;
 }
 
-return { addPack, load, get data() { return data; }, move, build, hitFrames, loadSam, samReady, stage, quality, TICKS };
+return { addPack, load, get data() { return data; }, move, build, sounds, loadSounds, hitFrames, loadSam, samReady, stage, quality, TICKS };
 })();

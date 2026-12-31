@@ -40,6 +40,7 @@
         'nav.events': ['Eventi', 'Events', 'Eventos', 'Événements', '活动', 'イベント'],
         'nav.items': ['Oggetti', 'Items', 'Objetos', 'Objets', '道具', 'アイテム'],
         'nav.sphere': ['Sfere', 'Spheres', 'Esferas', 'Sphères', '球体', 'スフィア'],
+        'nav.music': ['Musiche', 'Music', 'Músicas', 'Musiques', '音乐', '音楽'],
 
         // Home
         'home.title': ["Benvenuto nell'Archivio di Grand Gaia", 'Welcome to the Grand Gaia Archive', 'Bienvenido al Archivo de Grand Gaia', 'Bienvenue dans les Archives de Grand Gaia', '欢迎来到格兰盖亚档案馆', 'グランガイア・アーカイブへようこそ'],
@@ -462,11 +463,14 @@
             }
             .site-lang-select:hover, .site-lang-select:focus-visible { box-shadow: 0 0 10px rgba(212,175,55,0.4); }
 
-            /* Tablet: menu (6 voci) e lingua restano sempre dentro l'header, anche con parole lunghe (va a capo) */
+            /* Tablet: menu (8 voci) e lingua restano sempre dentro l'header, anche con parole lunghe (va a capo) */
             @media (min-width: 601px) and (max-width: 1000px) {
                 .site-lang-wrap { min-width: 0; gap: 10px; }
                 .site-lang-wrap .main-nav { flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; min-width: 0; }
                 .site-lang-wrap .main-nav .nav-link { margin-left: 14px; font-size: 0.88rem; }
+            }
+            @media (min-width: 601px) and (max-width: 880px) {
+                .site-lang-wrap .main-nav .nav-link { margin-left: 9px; font-size: 0.82rem; }
             }
 
             /* Nasconde barra e popup di Google Translate su tutte le pagine */
@@ -983,4 +987,21 @@
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
     else start();
+})();
+
+/* ==========================================================================
+   MUSICHE E SUONI: solo dentro alla partita (missioni della Storia e degli Eventi), da Gioca all'uscita.
+   La Storia e gli Eventi caricano sound.js perché è il tocco su Gioca a sbloccare l'audio, ma le pagine restano mute;
+   nelle altre pagine non si carica. Si può chiamare anche prima che sia arrivato: BFSoundQ.push(s => s.begin())
+   ========================================================================== */
+(function () {
+    'use strict';
+    const here = /\/(story|events)\//i.test(location.pathname) || (/\/team\//i.test(location.pathname) && /[?&](mission|event)=/.test(location.search));
+    if (!here) return;
+    window.BFSoundQ = window.BFSoundQ || [];
+    const script = document.currentScript;
+    if (!script || !script.src || window.BFSound) return;
+    const s = document.createElement('script');
+    s.src = new URL('sound.js', script.src).href;
+    document.head.appendChild(s);
 })();

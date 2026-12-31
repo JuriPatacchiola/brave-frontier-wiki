@@ -10,6 +10,7 @@ window.BFEV = (function () {
 
     /* ---------- pagina ---------- */
     const UI = {
+        searchAll: ['Cerca in tutti gli eventi: nome, boss o premio', 'Search all events: name, boss or reward', 'Busca en todos los eventos: nombre, jefe o premio', 'Cherche dans tous les événements : nom, boss ou récompense', '搜索所有活动：名称、首领或奖励', '全イベントから検索（名前・ボス・報酬）'],
         search: ['Cerca un evento, un boss o un premio', 'Search an event, a boss or a reward', 'Busca un evento, un jefe o un premio', 'Cherche un événement, un boss ou une récompense', '搜索活动、首领或奖励', 'イベント・ボス・報酬を検索'],
         all: ['Tutti', 'All', 'Todos', 'Tous', '全部', 'すべて'],
         category: ['Tipo di evento', 'Event type', 'Tipo de evento', "Type d'événement", '活动类型', 'イベントの種類'],
@@ -27,6 +28,23 @@ window.BFEV = (function () {
         reset: ['Togli i filtri', 'Clear filters', 'Quitar los filtros', 'Effacer les filtres', '清除筛选', 'フィルターを解除'],
         none: ['Nessun evento con questi filtri.', 'No event matches these filters.', 'Ningún evento con estos filtros.', 'Aucun événement avec ces filtres.', '没有符合条件的活动。', '条件に合うイベントはありません。'],
         more: ['Mostra altri', 'Show more', 'Mostrar más', 'Afficher plus', '显示更多', 'もっと見る'],
+        kinds: ['Tipi di evento', 'Event types', 'Tipos de evento', "Types d'événement", '活动类型', 'イベントの種類'],
+        play: ['Gioca', 'Play', 'Jugar', 'Jouer', '挑战', 'プレイ'],
+        playWaves: ['Gioca tutte le ondate', 'Play every wave', 'Jugar todas las oleadas', 'Jouer toutes les vagues', '挑战所有波次', '全ウェーブに挑戦'],
+        playBoss: ['Gioca contro il boss', 'Fight the boss', 'Luchar contra el jefe', 'Affronter le boss', '挑战首领', 'ボスに挑戦'],
+        phases: ['{n} fasi', '{n} phases', '{n} fases', '{n} phases', '{n}个阶段', '{n}段階'],
+        battles: ['Battaglie', 'Battles', 'Batallas', 'Combats', '战斗', 'バトル'],
+        run_a: ['Sfida {n}', 'Challenge {n}', 'Desafío {n}', 'Défi {n}', '挑战{n}', 'チャレンジ{n}'],
+        run_r: ['Battaglia {n}', 'Battle {n}', 'Batalla {n}', 'Combat {n}', '战斗{n}', 'バトル{n}'],
+        next1: ['Gioca: {s}', 'Play: {s}', 'Jugar: {s}', 'Jouer : {s}', '挑战：{s}', 'プレイ：{s}'],
+        won: ['Vinte {n} su {m}', 'Won {n} of {m}', 'Ganadas {n} de {m}', 'Gagnés {n} sur {m}', '已通关 {n}/{m}', 'クリア {n}/{m}'],
+        toPlay: ['{n} battaglie da giocare', '{n} battles to play', '{n} batallas para jugar', '{n} combats à jouer', '{n}场可挑战', '{n}バトル'],
+        toPlay1: ['1 battaglia da giocare', '1 battle to play', '1 batalla para jugar', '1 combat à jouer', '1场可挑战', '1バトル'],
+        est: ['Nemici ricostruiti: quelli del gioco non sono noti', 'Rebuilt foes: the original ones are unknown', 'Enemigos reconstruidos: los del juego no se conocen', "Ennemis reconstitués : ceux du jeu sont inconnus", '敌人为重建：原版未知', '敵は再構成（元の敵は不明）'],
+        estR: ['Di questo evento non si conoscono i nemici: queste battaglie sono ricostruite con le unità e gli elementi dell’evento.', 'The foes of this event are unknown: these battles are rebuilt with its units and elements.', 'No se conocen los enemigos de este evento: estas batallas están reconstruidas con sus unidades y elementos.', "Les ennemis de cet événement sont inconnus : ces combats sont reconstitués avec ses unités et ses éléments.", '本活动的敌人未知：以下战斗用活动的单位和属性重建。', 'このイベントの敵は不明です。イベントのユニットと属性で再構成したバトルです。'],
+        arenaR: ['Nel gioco qui si sfidavano le squadre degli altri giocatori: qui combatti contro squadre dell’elemento della stagione.', "In the game you fought other players' squads here: these are squads of the season's element.", 'En el juego aquí se luchaba contra equipos de otros jugadores: aquí luchas contra equipos del elemento de la temporada.', "Dans le jeu, on y affrontait les équipes des autres joueurs : ici, tu combats des équipes de l'élément de la saison.", '原版在此对战其他玩家的队伍：这里对战赛季属性的队伍。', '元は他プレイヤーのパーティと対戦。ここではシーズン属性のパーティと戦います。'],
+        noFight: ['Nel gioco qui si prendevano premi: non ci sono battaglie.', 'In the game this gave rewards: there are no battles.', 'En el juego aquí se obtenían premios: no hay batallas.', "Dans le jeu, on y recevait des récompenses : il n'y a pas de combats.", '原版在此领取奖励：没有战斗。', '元は報酬を受け取る場所で、バトルはありません。'],
+        allOf: ['Mostra tutti ({n})', 'Show all ({n})', 'Mostrar todos ({n})', 'Tout afficher ({n})', '显示全部（{n}）', 'すべて表示（{n}）'],
         back: ['Tutti gli eventi', 'All events', 'Todos los eventos', 'Tous les événements', '所有活动', 'イベント一覧'],
         prev: ['Evento prima', 'Previous event', 'Evento anterior', 'Événement précédent', '上一个活动', '前のイベント'],
         next: ['Evento dopo', 'Next event', 'Evento siguiente', 'Événement suivant', '下一个活动', '次のイベント'],
@@ -57,22 +75,105 @@ window.BFEV = (function () {
         w_battle: ['Battaglia {n}', 'Battle {n}', 'Batalla {n}', 'Combat {n}', '战斗{n}', 'バトル{n}'],
         w_room: ['Stanza {n}', 'Room {n}', 'Sala {n}', 'Salle {n}', '房间{n}', '部屋{n}']
     };
-    const CAT = {
-        collab: ['Collaborazioni', 'Collaborations', 'Colaboraciones', 'Collaborations', '联动', 'コラボ'],
-        vortex: ['Eventi normali', 'Regular events', 'Eventos normales', 'Événements normaux', '常规活动', '通常イベント'],
-        season: ['Stagionali', 'Seasonal', 'De temporada', 'Saisonniers', '季节活动', '季節イベント'],
-        daily: ['Giornalieri', 'Daily', 'Diarios', 'Quotidiens', '每日活动', 'デイリー'],
-        gaia: ['Grand Gaia', 'Grand Gaia', 'Grand Gaia', 'Grand Gaia', '大盖亚', 'グランガイア'],
-        grand: ['Gran Missioni', 'Grand Quests', 'Grandes Misiones', 'Grandes Quêtes', '宏伟任务', 'グランドクエスト'],
-        europe: ['Eventi europei', 'European events', 'Eventos europeos', 'Événements européens', '欧服活动', 'ヨーロッパ限定'],
-        hunter: ['Frontier Hunter', 'Frontier Hunter', 'Frontier Hunter', 'Frontier Hunter', '边境猎人', 'フロンティアハンター'],
-        frontier: ['Gate, Rift e Spire', 'Gate, Rift and Spire', 'Gate, Rift y Spire', 'Gate, Rift et Spire', '边境之门·裂隙·尖塔', 'ゲート・リフト・スパイア'],
-        raid: ['Raid', 'Raids', 'Raid', 'Raids', '讨伐战', 'レイド'],
-        trial: ['Prove', 'Trials', 'Pruebas', 'Épreuves', '试炼', 'トライアル'],
-        arena: ['Arena', 'Arena', 'Arena', 'Arène', '竞技场', 'アリーナ'],
-        bazaar: ['Bazar', 'Bazaar', 'Bazar', 'Bazar', '集市', 'バザー'],
-        gifts: ['Regali', 'Gifts', 'Regalos', 'Cadeaux', '礼物', 'プレゼント']
+    /* ---------- sezioni: ogni tipo di evento ha la sua pagina ----------
+       a = gruppo nella pagina principale, art = evento da cui si prende l'immagine, cut = nelle schede si toglie la parte del nome uguale per tutti */
+    const AREA = {
+        ev: ['Eventi', 'Events', 'Eventos', 'Événements', '活动', 'イベント'],
+        hard: ['Grandi sfide', 'Big challenges', 'Grandes desafíos', 'Grands défis', '高难度挑战', '高難度チャレンジ'],
+        fr: ['Frontier', 'Frontier', 'Frontier', 'Frontier', '边境', 'フロンティア'],
+        gift: ['Premi e scambi', 'Rewards and exchanges', 'Premios e intercambios', 'Récompenses et échanges', '奖励与兑换', '報酬と交換']
     };
+    const SECT = {
+        collab: { a: 'ev', art: 'trigun', t: ['Collaborazioni', 'Collaborations', 'Colaboraciones', 'Collaborations', '联动', 'コラボ'], d: ['Trigun, Tokyo Ghoul, King of Fighters e gli altri mondi ospiti', 'Trigun, Tokyo Ghoul, King of Fighters and the other guest worlds', 'Trigun, Tokyo Ghoul, King of Fighters y los otros mundos invitados', 'Trigun, Tokyo Ghoul, King of Fighters et les autres mondes invités', 'Trigun、东京食尸鬼、拳皇等联动世界', 'トライガン、東京喰種、KOFなどのコラボ'] },
+        special: { a: 'ev', art: 'amduat', t: ['Eventi normali', 'Regular events', 'Eventos normales', 'Événements normaux', '常规活动', '通常イベント'], d: ['I dungeon speciali a tempo, uno per uno', 'The limited-time special dungeons, one by one', 'Las mazmorras especiales por tiempo limitado, una por una', 'Les donjons spéciaux à durée limitée, un par un', '限时特别地下城', '期間限定の特別ダンジョン'] },
+        heroes: { a: 'ev', art: 'six-vargas', t: ['Dungeon degli eroi', 'Hero dungeons', 'Mazmorras de héroes', 'Donjons des héros', '英雄地下城', '英雄ダンジョン'], d: ['Sei Eroi, Sorelle Sibille, Fanciulle di Battaglia, Eroi di Elgaia…', 'Six Heroes, Sibyl Sisters, Battle Maidens, Elgaia Heroes…', 'Seis Héroes, Hermanas Sibila, Doncellas de Batalla, Héroes de Elgaia…', "Six Héros, Sœurs Sibylles, Demoiselles de combat, Héros d'Elgaia…", '六英雄、西比尔姐妹、战斗少女、艾尔加亚英雄…', '六英雄、シビュラ姉妹、バトルメイデン、エルガイア英雄…'] },
+        season: { a: 'ev', art: 'snow-and-flames', t: ['Feste e stagioni', 'Holidays and seasons', 'Fiestas y estaciones', 'Fêtes et saisons', '节日与季节', '季節イベント'], d: ['Natale, San Valentino, Pasqua, estate, Halloween e anniversari', 'Christmas, Valentine, Easter, summer, Halloween and anniversaries', 'Navidad, San Valentín, Pascua, verano, Halloween y aniversarios', 'Noël, Saint-Valentin, Pâques, été, Halloween et anniversaires', '圣诞、情人节、复活节、夏日、万圣节与周年', 'クリスマス、バレンタイン、イースター、夏、ハロウィン、周年'] },
+        daily: { a: 'ev', art: 'metal-parade', t: ['Giornalieri', 'Daily', 'Diarios', 'Quotidiens', '每日活动', 'デイリー'], d: ['I dungeon di ogni giorno della settimana, con il calendario', 'The dungeons of each day of the week, with the calendar', 'Las mazmorras de cada día de la semana, con el calendario', 'Les donjons de chaque jour de la semaine, avec le calendrier', '每周各日的地下城与日历', '曜日ごとのダンジョンとカレンダー'] },
+        gaia: { a: 'ev', art: 'oracle-knights', t: ['Eventi di Grand Gaia', 'Grand Gaia events', 'Eventos de Grand Gaia', 'Événements de Grand Gaia', '大盖亚活动', 'グランガイアのイベント'], d: ['I racconti speciali degli eroi e degli dei di Grand Gaia', 'The special tales of the heroes and gods of Grand Gaia', 'Los relatos especiales de los héroes y dioses de Grand Gaia', 'Les récits spéciaux des héros et des dieux de Grand Gaia', '大盖亚英雄与诸神的特别故事', 'グランガイアの英雄と神々の特別な物語'] },
+        europe: { a: 'ev', art: 'eu-valhalla', t: ['Eventi europei', 'European events', 'Eventos europeos', 'Événements européens', '欧服活动', 'ヨーロッパ限定'], d: ['Usciti solo nella versione europea', 'Released only in the European version', 'Publicados solo en la versión europea', 'Sortis uniquement dans la version européenne', '仅在欧服推出', 'ヨーロッパ版だけのイベント'] },
+        grand: { a: 'hard', art: 'gq-tinkerer', t: ['Gran Missioni', 'Grand Quests', 'Grandes Misiones', 'Grandes Quêtes', '宏伟任务', 'グランドクエスト'], d: ['Le missioni lunghe con più boss e più finali', 'The long quests with several bosses and endings', 'Las misiones largas con varios jefes y finales', 'Les longues quêtes avec plusieurs boss et fins', '多首领多结局的长篇任务', '複数のボスと結末がある長編クエスト'] },
+        raid: { a: 'hard', art: 'raid-class-1', cut: 1, t: ['Raid', 'Raids', 'Raid', 'Raids', '讨伐战', 'レイド'], d: ['I boss giganti dalla classe 1 alla classe 7', 'The giant bosses from class 1 to class 7', 'Los jefes gigantes de la clase 1 a la 7', 'Les boss géants de la classe 1 à la classe 7', '1级至7级的巨型首领', 'クラス1〜7の巨大ボス'] },
+        guild: { a: 'hard', art: 'guild-01', cut: 1, t: ['Raid di Gilda', 'Guild Raids', 'Raid de Gremio', 'Raids de guilde', '公会讨伐战', 'ギルドレイド'], d: ['Le stagioni delle gilde', 'The guild seasons', 'Las temporadas de los gremios', 'Les saisons des guildes', '公会赛季', 'ギルドのシーズン'] },
+        trial: { a: 'hard', art: 'trial-001', cut: 1, t: ['Prove', 'Trials', 'Pruebas', 'Épreuves', '试炼', 'トライアル'], d: ['Karl, Maxwell, Cardes, Lucius e le prove EX e X', 'Karl, Maxwell, Cardes, Lucius and the EX and X trials', 'Karl, Maxwell, Cardes, Lucius y las pruebas EX y X', 'Karl, Maxwell, Cardes, Lucius et les épreuves EX et X', '卡尔、麦克斯韦、卡尔迪斯、卢西乌斯与EX、X试炼', 'カール、マクスウェル、カルデス、ルシアスとEX・Xトライアル'] },
+        trial2: { a: 'hard', art: 'bf2-trial-04', cut: 1, t: ['Prove di Brave Frontier 2', 'Brave Frontier 2 trials', 'Pruebas de Brave Frontier 2', 'Épreuves de Brave Frontier 2', '勇敢前线2试炼', 'ブレフロ2のトライアル'], d: ['Le undici prove del seguito giapponese', 'The eleven trials of the Japanese sequel', 'Las once pruebas de la secuela japonesa', 'Les onze épreuves de la suite japonaise', '日版续作的十一场试炼', '続編の11のトライアル'] },
+        zone: { a: 'hard', art: 'zone-01', cut: 1, t: ['Zona Tattica e Sala Battaglia', 'Strategy Zone and Battle Hall', 'Zona Táctica y Sala de Batalla', 'Zone tactique et Salle de combat', '战术区与战斗大厅', '戦術ゾーンとバトルホール'], d: ['I boss più difficili, da battere con regole speciali', 'The hardest bosses, with special rules', 'Los jefes más difíciles, con reglas especiales', 'Les boss les plus durs, avec des règles spéciales', '特殊规则下的最强首领', '特別ルールの最強ボス'] },
+        ultimate: { a: 'hard', art: 'uc-odin', cut: 1, t: ['Sfide definitive', 'Ultimate challenges', 'Desafíos definitivos', 'Défis ultimes', '终极挑战', '究極チャレンジ'], d: ['Odino, Freyja, Merlino e gli altri boss europei', 'Odin, Freyja, Merlin and the other European bosses', 'Odín, Freyja, Merlín y los otros jefes europeos', 'Odin, Freyja, Merlin et les autres boss européens', '奥丁、芙蕾雅、梅林等欧服首领', 'オーディン、フレイヤ、マーリンなど欧州のボス'] },
+        arena: { a: 'hard', art: 'arena-fire-1', t: ['Arena', 'Arena', 'Arena', 'Arène', '竞技场', 'アリーナ'], d: ['Le arene a colori, stagione per stagione', 'The colour arenas, season by season', 'Las arenas de colores, temporada por temporada', 'Les arènes de couleur, saison par saison', '各属性竞技场赛季', '属性アリーナの各シーズン'] },
+        hunter: { a: 'fr', art: 'fh-10', cut: 1, t: ['Frontier Hunter', 'Frontier Hunter', 'Frontier Hunter', 'Frontier Hunter', '边境猎人', 'フロンティアハンター'], d: ['Le 78 stagioni della versione globale', 'The 78 seasons of the global version', 'Las 78 temporadas de la versión global', 'Les 78 saisons de la version mondiale', '国际服的78个赛季', 'グローバル版の全78シーズン'] },
+        hunterEu: { a: 'fr', art: 'fh-eu-05', cut: 1, t: ['Frontier Hunter Europa', 'Frontier Hunter Europe', 'Frontier Hunter Europa', 'Frontier Hunter Europe', '边境猎人·欧服', 'フロンティアハンター欧州'], d: ['Le 22 stagioni della versione europea', 'The 22 seasons of the European version', 'Las 22 temporadas de la versión europea', 'Les 22 saisons de la version européenne', '欧服的22个赛季', 'ヨーロッパ版の全22シーズン'] },
+        gate: { a: 'fr', art: 'gate-01', cut: 1, t: ['Frontier Gate', 'Frontier Gate', 'Frontier Gate', 'Frontier Gate', '边境之门', 'フロンティアゲート'], d: ['I portali con i piani da superare di fila', 'The gates with floors to clear in a row', 'Los portales con pisos que superar seguidos', 'Les portails aux étages à enchaîner', '需连续通过的楼层之门', '連続で階を進むゲート'] },
+        rift: { a: 'fr', art: 'rift-02', cut: 1, t: ['Frontier Rift', 'Frontier Rift', 'Frontier Rift', 'Frontier Rift', '边境裂隙', 'フロンティアリフト'], d: ['Le fratture con i boss a più squadre', 'The rifts with multi-squad bosses', 'Las grietas con jefes para varios equipos', 'Les failles aux boss à plusieurs équipes', '多队伍首领的裂隙', '複数パーティで挑むリフト'] },
+        spire: { a: 'fr', art: 'spire-s01', cut: 1, t: ['Frontier Spire', 'Frontier Spire', 'Frontier Spire', 'Frontier Spire', '边境尖塔', 'フロンティアスパイア'], d: ['La torre dei boss fantasma, settore per settore', 'The tower of phantom bosses, sector by sector', 'La torre de los jefes fantasma, sector por sector', 'La tour des boss fantômes, secteur par secteur', '幻影首领之塔', '幻影ボスの塔'] },
+        gifts: { a: 'gift', art: 'uoc-returned-heroes', t: ['Regali', 'Gifts', 'Regalos', 'Cadeaux', '礼物', 'プレゼント'], d: ['Unità omaggio, biglietti e premi di accesso', 'Gift units, tickets and login rewards', 'Unidades de regalo, boletos y premios de conexión', 'Unités offertes, tickets et récompenses de connexion', '赠送单位、兑换券与登录奖励', 'プレゼントユニット、チケット、ログイン報酬'] },
+        bazaar: { a: 'gift', art: 'bazaar-exalted', t: ['Bazar', 'Bazaar', 'Bazar', 'Bazar', '集市', 'バザー'], d: ['I negozi dove si scambiavano gettoni e medaglie', 'The shops where tokens and medals were exchanged', 'Las tiendas donde se cambiaban fichas y medallas', "Les boutiques où l'on échangeait jetons et médailles", '兑换代币与勋章的商店', 'トークンやメダルの交換所'] }
+    };
+    // gruppi dentro una sezione
+    const GRP = {
+        elemental: ['Eroi elementali', 'Elemental Heroes', 'Héroes elementales', 'Héros élémentaires', '元素英雄', '属性の英雄'],
+        six: ['Sfida dei Sei Eroi', 'Six Heroes', 'Seis Héroes', 'Six Héros', '六英雄', '六英雄'],
+        maiden: ['Fanciulle di Battaglia', 'Battle Maidens', 'Doncellas de Batalla', 'Demoiselles de combat', '战斗少女', 'バトルメイデン'],
+        sibyl: ['Sorelle Sibille', 'Sibyl Sisters', 'Hermanas Sibila', 'Sœurs Sibylles', '西比尔姐妹', 'シビュラ姉妹'],
+        elgaia: ['Eroi di Elgaia', 'Elgaia Heroes', 'Héroes de Elgaia', "Héros d'Elgaia", '艾尔加亚英雄', 'エルガイアの英雄'],
+        burden: ['Il fardello degli eroi', "The heroes' burden", 'La carga de los héroes', 'Le fardeau des héros', '英雄的重担', '英雄たちの重荷'],
+        winter: ['Natale e Capodanno', 'Christmas and New Year', 'Navidad y Año Nuevo', 'Noël et Nouvel An', '圣诞与新年', 'クリスマスとお正月'],
+        love: ['San Valentino', "Valentine's Day", 'San Valentín', 'Saint-Valentin', '情人节', 'バレンタイン'],
+        spring: ['Primavera e Pasqua', 'Spring and Easter', 'Primavera y Pascua', 'Printemps et Pâques', '春季与复活节', '春とイースター'],
+        april: ["Pesce d'aprile", "April Fools' Day", 'Día de las bromas', "Poisson d'avril", '愚人节', 'エイプリルフール'],
+        summer: ['Estate', 'Summer', 'Verano', 'Été', '夏日', '夏'],
+        autumn: ['Autunno', 'Autumn', 'Otoño', 'Automne', '秋季', '秋'],
+        halloween: ['Halloween', 'Halloween', 'Halloween', 'Halloween', '万圣节', 'ハロウィン'],
+        birthday: ['Anniversari', 'Anniversaries', 'Aniversarios', 'Anniversaires', '周年庆', '周年記念'],
+        more: ['Altri', 'Others', 'Otros', 'Autres', '其他', 'その他'],
+        classes: ['Classi', 'Classes', 'Clases', 'Classes', '等级', 'クラス'],
+        class7: ['Classe 7', 'Class 7', 'Clase 7', 'Classe 7', '7级', 'クラス7'],
+        extra: ['Missioni extra', 'Extra quests', 'Misiones extra', 'Missions extra', '额外任务', 'エクストラ'],
+        shop: ['Premi', 'Rewards', 'Premios', 'Récompenses', '奖励', '報酬'],
+        trials: ['Prove', 'Trials', 'Pruebas', 'Épreuves', '试炼', 'トライアル'],
+        trialEx: ['Prove EX', 'EX trials', 'Pruebas EX', 'Épreuves EX', 'EX试炼', 'EXトライアル'],
+        trialX: ['Prove X', 'X trials', 'Pruebas X', 'Épreuves X', 'X试炼', 'Xトライアル'],
+        eu: ['Europa', 'Europe', 'Europa', 'Europe', '欧服', 'ヨーロッパ'],
+        zone: ['Zona Tattica', 'Strategy Zone', 'Zona Táctica', 'Zone tactique', '战术区', '戦術ゾーン'],
+        hall: ['Sala Battaglia', 'Battle Hall', 'Sala de Batalla', 'Salle de combat', '战斗大厅', 'バトルホール'],
+        fire: ['Scontro Infernale (Fuoco)', 'Fire arena', 'Arena de Fuego', 'Arène de Feu', '火属性竞技场', '火のアリーナ'],
+        water: ['Scontro Nautico (Acqua)', 'Water arena', 'Arena de Agua', "Arène d'Eau", '水属性竞技场', '水のアリーナ'],
+        earth: ['Scontro Terrestre (Terra)', 'Earth arena', 'Arena de Tierra', 'Arène de Terre', '地属性竞技场', '樹のアリーナ'],
+        thunder: ['Scontro Elettrico (Tuono)', 'Thunder arena', 'Arena de Trueno', 'Arène de Foudre', '雷属性竞技场', '雷のアリーナ'],
+        light: ['Scontro Luminoso (Luce)', 'Light arena', 'Arena de Luz', 'Arène de Lumière', '光属性竞技场', '光のアリーナ'],
+        dark: ['Scontro Tenebroso (Tenebre)', 'Dark arena', 'Arena de Oscuridad', 'Arène de Ténèbres', '暗属性竞技场', '闇のアリーナ'],
+        season: ['Stagioni', 'Seasons', 'Temporadas', 'Saisons', '赛季', 'シーズン'],
+        sector: ['Settori', 'Sectors', 'Sectores', 'Secteurs', '区域', 'セクター'],
+        sectorX: ['Settori speciali', 'Special sectors', 'Sectores especiales', 'Secteurs spéciaux', '特别区域', '特別セクター'],
+        free: ['Unità omaggio', 'Gift units', 'Unidades de regalo', 'Unités offertes', '赠送单位', 'プレゼントユニット'],
+        ticket: ['Biglietti Eroe', 'Hero tickets', 'Boletos de Héroe', 'Tickets de Héros', '英雄券', 'ヒーローチケット'],
+        login: ['Accessi', 'Login rewards', 'Conexiones', 'Connexions', '登录奖励', 'ログイン報酬']
+    };
+    // evento -> [sezione, gruppo]; cut = nella scheda si toglie la prima parte del nome
+    const CUT = { elemental: 1, six: 1, maiden: 1, sibyl: 1, elgaia: 1, fire: 1, water: 1, earth: 1, thunder: 1, light: 1, dark: 1, sector: 1, season: 1, sectorX: 1 };
+    function place(e) {
+        const i = e.id, m = r => r.test(i);
+        switch (e.c) {
+            case 'vortex': {
+                const h = /^(heroes-elemental|six|maiden|sibyl|elgaia|burden)-(?!of-aesys)/.exec(i);
+                return h ? ['heroes', h[1] === 'heroes-elemental' ? 'elemental' : h[1]] : ['special', ''];
+            }
+            case 'season': return ['season', m(/^(xmas|snow-and|longest|dreams|prosperity|year-end|orebus)/) ? 'winter' : m(/^(glitch|fiend)/) ? 'love' : m(/^(spring|treasure|light-of|easter|colorful|ellies|palette|full-metal)/) ? 'spring' : m(/^april/) ? 'april' : m(/^summer/) ? 'summer' :
+                m(/^(autumn|re-gen|red-moon)/) ? 'autumn' : m(/^(moonlight|hellborn|midnight|manor|candy|survivor)/) ? 'halloween' : m(/^(memories|nostalgic|fifth|third)/) ? 'birthday' : 'more'];
+            case 'raid': return m(/^guild/) ? ['guild', ''] : m(/medals|bazaar/) ? ['bazaar', 'more'] : ['raid', m(/class-7/) ? 'class7' : m(/class/) ? 'classes' : m(/-x\d/) ? 'extra' : 'more'];
+            case 'hunter': {
+                if (m(/rewards/)) return [m(/eu/) ? 'hunterEu' : 'hunter', 'shop'];
+                if (m(/eu/)) return ['hunterEu', ''];
+                const n = Number(/\d+/.exec(i)), a = Math.floor((n - 1) / 20) * 20;
+                return ['hunter', (a + 1) + '–' + Math.min(a + 20, 78)];
+            }
+            case 'frontier': return m(/^gate/) ? ['gate', ''] : m(/^rift/) ? ['rift', ''] : ['spire', m(/^spire-sp/) ? 'sectorX' : m(/^spire-(s\d|final|unknown)/) ? 'sector' : 'season'];
+            case 'trial': return m(/^uc/) ? ['ultimate', ''] : m(/^bf2/) ? ['trial2', ''] : m(/^hall/) ? ['zone', 'hall'] : m(/^zone/) ? ['zone', 'zone'] : ['trial', m(/^trial-ex/) ? 'trialEx' : m(/^trial-x/) ? 'trialX' : m(/^trial-eu/) ? 'eu' : m(/^trial/) ? 'trials' : 'more'];
+            case 'arena': { const g = /^arena-(fire|water|earth|thunder|light|dark)-/.exec(i); return ['arena', g ? g[1] : 'more']; }
+            case 'gifts': return ['gifts', m(/^uoc/) ? 'free' : m(/^hero/) ? 'ticket' : m(/^login/) ? 'login' : 'eu'];
+            case 'bazaar': return ['bazaar', ''];
+            case 'europe': return i === 'eu-elgaia-heroes-bazaar' ? ['bazaar', 'more'] : ['europe', ''];
+            default: return [SECT[e.c] ? e.c : 'special', ''];
+        }
+    }
     /* ---------- regole di una missione ---------- */
     const RUL = {
         rew: ['Primo completamento', 'First clear', 'Primera victoria', 'Première victoire', '首次通关', '初回クリア'],
@@ -222,6 +323,22 @@ window.BFEV = (function () {
     const COST = ['Costo in gettoni', 'Token cost', 'Coste en fichas', 'Coût en jetons', '代币费用', '必要トークン'], RANK = ['Posto in classifica', 'Rank', 'Puesto', 'Rang', '排名', '順位'];
     const TT = {
         'rewards': REW, 'ricompense': REW, 'premi evento': REW, 'reward': REW, 'regali': REW, 'encounters': ENC, 'enemies': ENC, 'incontri': ENC, 'nemici': ENC,
+        'rarity': ['Rarità', 'Rarity', 'Rareza', 'Rareté', '稀有度', 'レア度'],
+        'source': ['Come si ottiene', 'Source', 'Cómo se obtiene', "Comment l'obtenir", '获取方式', '入手方法'],
+        'no.': ['N.', 'No.', 'N.º', 'N°', '编号', '番号'],
+        'days': ['Giorni', 'Days', 'Días', 'Jours', '天数', '日数'],
+        'missions': ['Missioni', 'Missions', 'Misiones', 'Missions', '任务', 'クエスト'],
+        'bonus': ['Bonus', 'Bonus', 'Bono', 'Bonus', '加成', 'ボーナス'],
+        'milestone': ['Traguardo', 'Milestone', 'Meta', 'Palier', '里程碑', 'マイルストーン'],
+        'battles cleared': ['Battaglie vinte', 'Battles cleared', 'Batallas ganadas', 'Combats gagnés', '通关战斗', 'クリアしたバトル'],
+        'hp multiplier': ['Vita moltiplicata per', 'HP multiplier', 'Vida multiplicada por', 'PV multipliés par', 'HP倍率', 'HP倍率'],
+        'pts needed': ['Punti necessari', 'Points needed', 'Puntos necesarios', 'Points requis', '所需点数', '必要ポイント'],
+        'esteem required': ['Stima necessaria', 'Esteem required', 'Estima necesaria', 'Estime requise', '所需声望', '必要な評価'],
+        'reward (normal mode)': ['Premio (normale)', 'Reward (normal)', 'Premio (normal)', 'Récompense (normal)', '奖励（普通）', '報酬（ノーマル）'],
+        'reward (hard mode)': ['Premio (difficile)', 'Reward (hard)', 'Premio (difícil)', 'Récompense (difficile)', '奖励（困难）', '報酬（ハード）'],
+        'points accumulated': ['Punti raccolti', 'Points collected', 'Puntos acumulados', 'Points accumulés', '累计点数', '累計ポイント'],
+        'total bonus': ['Bonus totale', 'Total bonus', 'Bono total', 'Bonus total', '总加成', '合計ボーナス'],
+        'additional info (tips)': ['Altre informazioni', 'More information', 'Más información', "Plus d'informations", '更多信息', 'その他の情報'],
         'harvest drops': ['Materiali che si raccolgono', 'Materials you can gather', 'Materiales que se recogen', 'Matériaux à récolter', '可采集素材', '採取できる素材'],
         'raid boss': ['Boss del Raid', 'Raid boss', 'Jefe de Raid', 'Boss de Raid', '讨伐首领', 'レイドボス'],
         'uncharted frontier - entrance #': ['Entrata', 'Entrance', 'Entrada', 'Entrée', '入口', '入口'], 'uncharted frontier entrance #': ['Entrata', 'Entrance', 'Entrada', 'Entrée', '入口', '入口'], 'entrata': ['Entrata', 'Entrance', 'Entrada', 'Entrée', '入口', '入口'],
@@ -398,7 +515,8 @@ window.BFEV = (function () {
     return {
         L, lang, pick, fill, title,
         ui: (k, v) => fill(pick(UI[k]) || k, v),
-        cat: k => pick(CAT[k]) || k, cats: Object.keys(CAT),
+        sect: k => (SECT[k] ? pick(SECT[k].t) : k), sectDesc: k => (SECT[k] ? pick(SECT[k].d) : ''), sects: SECT, areas: Object.keys(AREA), area: k => pick(AREA[k]) || k,
+        group: k => pick(GRP[k]) || k, place, cutName: (sec, g) => !!((SECT[sec] && SECT[sec].cut) || CUT[g]),
         rule: (k, v) => fill(pick(RUL[k]) || k, v),
         act: (k, v) => fill(pick(ACT[k]) || '{s}', v),
         obj: (k, v) => fill(pick(OBJ[k]) || k, v),
