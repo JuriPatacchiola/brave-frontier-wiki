@@ -1,0 +1,195 @@
+/* ==========================================================================
+   EVENTI: elenco e pagina di un evento.
+   Header, fascia dei filtri e barra di scorrimento sono in index.css;
+   missioni, scheda dei boss e dialoghi hanno lo stile della Storia (story.css).
+   ========================================================================== */
+.ev-content { padding: 6px 20px 16px; overflow-wrap: anywhere; }
+.ev-content > div, .ev-one { max-width: 1560px; margin: 0 auto; }
+
+/* ---------- fascia in alto ---------- */
+.ev-row .fix-input { flex: 1 1 340px; }
+.ev-cats { gap: 7px; }
+.ev-c { padding: 7px 13px; min-height: 34px; letter-spacing: 0.3px; font-size: 0.74rem; }
+.ev-bar { display: none; }
+.ev-open .ev-tools { display: none; }
+
+.ev-open .ev-bar {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, auto) 1fr;
+    align-items: center;
+    gap: 14px;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 12px 20px;
+}
+
+.ev-back {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid #444;
+    border-radius: 8px;
+    background: #222;
+    color: #f2d778;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.ev-title { margin: 0; color: #d4af37; font-size: clamp(1.05rem, 2vw, 1.5rem); line-height: 1.2; text-align: center; }
+.ev-navs { justify-self: end; display: flex; gap: 8px; }
+
+.ev-nav {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid #444;
+    border-radius: 8px;
+    background: #222;
+    color: #f2d778;
+    font-size: 1.6rem;
+    line-height: 1;
+    text-decoration: none;
+}
+
+.ev-nav.is-off { opacity: 0.3; }
+.ev-back:hover, .ev-nav:not(.is-off):hover { border-color: #d4af37; background: #2c2818; }
+.ev-back:focus-visible, .ev-nav:focus-visible, .ev-more:focus-visible, .ev-reset:focus-visible, .ev-lots > summary:focus-visible, .ev-table-wrap:focus-visible { outline: 2px solid #ffe08a; outline-offset: 2px; }
+
+/* ---------- elenco ---------- */
+.ev-count { display: flex; align-items: center; gap: 14px; min-height: 34px; margin: 4px 0 8px; color: #cfcabb; }
+.ev-reset { border: 0; background: none; padding: 6px 0; color: #e8c65a; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.ev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+
+.ev-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #333;
+    border-radius: 8px;
+    background: #1a1a1a;
+    color: #fff;
+    text-decoration: none;
+    overflow: hidden;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 190px;
+}
+
+.ev-card:hover { border-color: #d4af37; box-shadow: 0 0 15px rgba(212, 175, 55, 0.2); }
+.ev-card:focus-visible { outline: 2px solid #ffe08a; outline-offset: -2px; }
+
+/* il banner del gioco è largo 640 e alto 156 circa */
+.ev-art { display: flex; align-items: center; justify-content: center; aspect-ratio: 640 / 196; background: #0c0c0c; overflow: hidden; }
+.ev-art > img { width: 100%; height: 100%; object-fit: contain; }
+.ev-art.is-units { --c: 62, 52, 22; gap: 4px; padding: 0 10px; background: linear-gradient(180deg, rgb(var(--c)), #14120c); }
+.ev-art.is-units > img { width: auto; height: 74%; min-width: 0; }
+/* pezzo di mappa (raid): riempie tutto lo spazio */
+.ev-art.is-map > img { object-fit: cover; }
+.ev-banner.is-map { border: 1px solid #55491f; }
+/* senza immagine del gioco: si legge il tipo di evento */
+.ev-art.is-text { color: rgba(242, 215, 120, 0.55); font-size: 1.5rem; font-weight: 800; letter-spacing: 1px; text-align: center; text-transform: uppercase; line-height: 1.15; }
+.ev-art.is-fire { --c: 88, 28, 16; } .ev-art.is-water { --c: 18, 50, 92; } .ev-art.is-earth { --c: 24, 72, 30; }
+.ev-art.is-thunder { --c: 92, 76, 12; } .ev-art.is-light { --c: 92, 86, 58; } .ev-art.is-dark { --c: 58, 24, 84; }
+
+.ev-tx { display: flex; flex-direction: column; gap: 6px; flex: 1; padding: 10px 12px 12px; }
+.ev-n { font-weight: 700; font-size: 1.03rem; line-height: 1.25; }
+.ev-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; }
+.ev-cat { color: #e8c65a; font-size: 0.8rem; font-weight: 700; }
+.ev-srv { padding: 2px 8px; border-radius: 4px; background: #3a3a3a; color: #eee; font-size: 0.7rem; font-weight: 700; }
+.ev-srv.is-gl { background: #1f4a34; color: #d6f5e3; }
+.ev-srv.is-eu { background: #1f3f73; color: #dbe9ff; }
+.ev-srv.is-jp { background: #5d2430; color: #ffdfe4; }
+.ev-sub { margin-top: auto; color: #b5b0a0; font-size: 0.84rem; line-height: 1.35; }
+
+.ev-end { text-align: center; padding: 18px 0 0; }
+.ev-none { color: #cfcabb; margin: 6px 0; }
+.ev-more { min-height: 44px; padding: 0 22px; border: 1px solid #d4af37; border-radius: 8px; background: rgba(20, 20, 20, 0.9); color: #f2d778; font: inherit; font-weight: 700; cursor: pointer; }
+.ev-more:hover { background: #d4af37; color: #17130a; }
+
+/* ---------- pagina di un evento ---------- */
+.ev-one { max-width: 1000px; padding: 12px 0 24px; }
+.ev-head { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 18px; }
+.ev-banner { display: block; width: min(100%, 640px); height: auto; border-radius: 8px; }
+.ev-head .ev-meta { justify-content: center; }
+.ev-size, .ev-when { margin: 6px 0 0; color: #cfcabb; font-size: 0.95rem; }
+.ev-when b { color: #e8c65a; }
+.ev-few { max-width: 60ch; margin: 24px auto; text-align: center; color: #cfcabb; line-height: 1.5; }
+.ev-sections { margin-top: 16px; }
+.ev-h3 { margin: 26px 0 10px; color: #d4af37; font-size: 1.15rem; }
+.ev-h { margin: 20px 0 10px; color: #f2d778; font-size: 1rem; }
+.ev-sec { margin: 14px 0; }
+.ev-group .story-dungeon-body > .ev-h:first-child { margin-top: 4px; }
+.ev-box { margin: 0 0 14px; }
+
+.ev-rules { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.ev-rules li { padding: 5px 11px; border: 1px solid #3a3526; border-radius: 6px; background: #1d1b14; color: #e6e1d2; font-size: 0.88rem; line-height: 1.4; }
+.ev-rules b { color: #e8c65a; font-weight: 700; }
+.ev-rules .story-icons { margin-top: 6px; }
+
+/* ondate */
+.ev-waves { display: grid; gap: 10px; margin-bottom: 14px; }
+.ev-wave { border: 1px solid #333; border-radius: 8px; background: #191919; padding: 10px 12px 12px; }
+.ev-wave h5 { margin: 0 0 8px; color: #f2d778; font-size: 0.98rem; }
+.ev-wave-in { display: grid; gap: 8px; }
+.ev-opt { padding-top: 8px; border-top: 1px solid #2a2a2a; }
+.ev-opt:first-child { padding-top: 0; border-top: 0; }
+.ev-opt-n { display: block; margin-bottom: 6px; color: #a9a493; font-size: 0.78rem; }
+
+.ev-links { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.ev-links a { padding: 6px 12px; border: 1px solid #44391a; border-radius: 6px; background: #1d1b14; color: #f2d778; text-decoration: none; }
+.ev-links a:hover, .ev-links a:focus-visible { border-color: #d4af37; background: #2c2818; }
+
+/* tabelle: su schermi piccoli scorrono di lato */
+.ev-table-wrap { overflow-x: auto; margin: 0 0 14px; border: 1px solid #333; border-radius: 8px; -webkit-overflow-scrolling: touch; }
+.ev-table { width: 100%; border-collapse: collapse; background: #171717; font-size: 0.9rem; overflow-wrap: normal; }
+.ev-table th, .ev-table td { padding: 8px 10px; border-bottom: 1px solid #2b2b2b; text-align: center; vertical-align: middle; line-height: 1.35; }
+.ev-table tr:last-child > * { border-bottom: 0; }
+.ev-table thead th { background: #232017; color: #f2d778; font-size: 0.82rem; white-space: nowrap; }
+.ev-table tbody th { color: #f2d778; background: #1c1a13; }
+.ev-table .story-icons { justify-content: center; min-width: 150px; }
+.ev-table .story-icon-name { overflow-wrap: normal; text-align: left; }
+.ev-table td[rowspan], .ev-table tbody th[rowspan] { vertical-align: top; }
+.ev-week th { width: 130px; text-align: left; }
+.ev-week th::first-letter { text-transform: uppercase; }
+.ev-week td { text-align: left; }
+.ev-cell { color: #e9e5d8; }
+.ev-need { display: block; margin-top: 5px; color: #e8c65a; font-size: 0.8rem; }
+.ev-lots { margin: 8px 0 14px; }
+.ev-lots > summary { display: inline-block; min-height: 40px; line-height: 38px; padding: 0 16px; margin-bottom: 10px; border: 1px solid #55491f; border-radius: 8px; color: #f2d778; font-weight: 700; cursor: pointer; list-style: none; }
+.ev-lots > summary::-webkit-details-marker { display: none; }
+.ev-lots[open] > summary { display: none; }
+
+.ev-achs { margin: 0 0 14px; padding: 0; list-style: none; display: grid; gap: 7px; text-align: left; }
+.ev-ach { padding: 8px 12px; border: 1px solid #333; border-left: 4px solid var(--m, #d4af37); border-radius: 6px; background: #191919; line-height: 1.4; }
+.ev-ach b { color: var(--m, #d4af37); }
+.ev-ach.is-silver { --m: #c3ccd6; } .ev-ach.is-bronze { --m: #cf8f57; }
+.ev-assist { margin: 0 0 14px; }
+.ev-assist > h5 { margin: 6px 0 8px; color: #f2d778; font-size: 0.98rem; }
+.ev-oth { font-style: italic; }
+
+/* ---------- schermi piccoli ---------- */
+@media (max-width: 760px) {
+    .ev-content { padding: 4px 10px 14px; }
+    .ev-row { flex-wrap: wrap; }
+    .ev-row .fix-input { flex: 1 1 100%; }
+    .ev-row .fix-select { flex: 1 1 0; }
+    /* i tipi di evento stanno su una riga che scorre col dito: così la fascia resta bassa */
+    .ev-cats { width: 100%; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding: 4px 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .ev-cats::-webkit-scrollbar { display: none; }
+    .ev-c { flex: none; min-height: 36px; }
+    .ev-open .ev-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding: 8px 10px; }
+    .ev-back { padding: 0 12px; font-size: 1.1rem; }
+    .ev-back span + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .ev-title { font-size: 1.02rem; }
+    .ev-navs { gap: 5px; }
+    .ev-table th, .ev-table td { padding: 7px 8px; }
+}
+
+@media (max-height: 500px) and (min-width: 561px) {
+    .ev-cats { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; width: 100%; scrollbar-width: none; }
+    .ev-c { flex: none; min-height: 30px; }
+    .ev-open .ev-bar { padding: 6px 12px; }
+}

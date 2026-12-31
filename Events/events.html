@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../index.css">
+    <link rel="stylesheet" href="../Story/assets/story.css">
+    <link rel="stylesheet" href="../Events/assets/events.css">
+    <title>Brave Frontier - Events</title>
+</head>
+
+<body class="fix-page">
+    <header class="main-header">
+        <div class="header-container">
+            <a href="../index.html" class="logo-area">
+                <img class="logo" src="../img/logo.png" alt="">
+            </a>
+
+            <button class="hamburger" id="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <nav class="main-nav" id="mainNav">
+                <a href="../Units/library-unit.html" class="nav-link" data-i18n="nav.units">Unità</a>
+                <a href="../Team/team.html" class="nav-link" data-i18n="nav.team">Squadra</a>
+                <a href="../Summoner/summoner.html" class="nav-link" data-i18n="nav.summoner">Evocatore</a>
+                <a href="../Story/story.html" class="nav-link" data-i18n="nav.story">Story</a>
+                <a href="../Events/events.html" class="nav-link active" data-i18n="nav.events">Events</a>
+                <a href="#" class="nav-link" data-i18n="nav.items">Items</a>
+                <a href="../Sphere/sphere.html" class="nav-link" data-i18n="nav.sphere">Sphere</a>
+            </nav>
+        </div>
+    </header>
+
+    <h1 class="fix-title" data-i18n="nav.events">Eventi</h1>
+
+    <!-- Fascia ferma in alto: nell'elenco ci sono i filtri, in un evento il nome e "Tutti gli eventi".
+         La scrive Events/assets/events.js -->
+    <section class="fix-band">
+        <div class="fix-in notranslate ev-tools" id="evTools"></div>
+        <div class="ev-bar notranslate" id="evBar"></div>
+    </section>
+
+    <!-- È l'unica parte che scorre (dati di data/events) -->
+    <main class="fix-list ev-content" id="evMain">
+        <div id="evList">
+            <div class="ev-count notranslate"><span id="evCount" role="status"></span><button type="button" class="ev-reset" id="evReset" hidden></button></div>
+            <div class="ev-grid notranslate" id="evGrid"></div>
+            <div class="ev-end notranslate" id="evEnd"></div>
+        </div>
+        <article class="ev-one" id="evOne" hidden></article>
+    </main>
+
+    <!-- Dialoghi dell'evento -->
+    <div class="story-modal" id="storySceneModal" role="dialog" aria-modal="true" aria-labelledby="storySceneTitle" hidden>
+        <div class="story-modal-box">
+            <div class="story-modal-head">
+                <h3 class="story-modal-title" id="storySceneTitle"></h3>
+                <p class="story-modal-desc" hidden></p>
+                <button type="button" class="story-modal-close" data-i18n-title="story.close" title="Chiudi">&times;</button>
+            </div>
+            <div class="story-modal-body"></div>
+        </div>
+    </div>
+
+    <script src="../script.js"></script>
+    <script src="../event-text.js"></script>
+    <script src="../Events/assets/events.js"></script>
+</body>
+
+</html>
