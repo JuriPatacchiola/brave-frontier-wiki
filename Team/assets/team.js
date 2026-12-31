@@ -546,7 +546,24 @@ const GameSprite = (() => {
         };
     }
 
-    // mostri della Storia (data/story/monsters.json): stesso formato dei pezzi (cgg) delle unità, solo la mossa ferma
+    // mostri della Storia (data/story/monsters.json): stesso formato dei pezzi (cgg) delle unità: posa ferma, attacco e scatto.
+    // Un boss può essere fatto di più fogli uno sopra l'altro (Supreme Goddess Mora): diventano un foglio solo
+    function stackLayers(layers, imgs) {
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(...imgs.map(i => i.naturalWidth));
+        cv.height = imgs.reduce((s, i) => s + i.naturalHeight, 0);
+        cv.naturalWidth = cv.width;
+        cv.naturalHeight = cv.height;
+        const c = cv.getContext('2d'), frames = layers[0].frames.map(() => []);
+        let y = 0;
+        layers.forEach((l, k) => {
+            c.drawImage(imgs[k], 0, y);
+            // il primo pezzo sta davanti: i fogli vanno dal più lontano al più vicino
+            l.frames.forEach((parts, f) => { if (frames[f]) frames[f] = parts.map(p => { const q = p.slice(); q[7] += y; return q; }).concat(frames[f]); });
+            y += imgs[k].naturalHeight;
+        });
+        return { img: cv, frames };
+    }
     let monsterList = null;
     const monsterCache = new Map();
     function loadMonster(id) {
@@ -555,9 +572,12 @@ const GameSprite = (() => {
             if (!monsterList) monsterList = fetch('../data/story/monsters.json').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
             monsterCache.set(id, monsterList.then(all => {
                 const m = all[id];
-                const layer = m && m.layers && m.layers[0];
+                const layers = (m && m.layers) || [], layer = layers[0];
                 if (!layer) return null;
-                return loadImage('../img/Monster/' + layer.img).then(img => prepare({ id: 'm' + id, box: m.box, frames: layer.frames, idle: layer.idle || [], atk: [], move: [] }, img));
+                return Promise.all(layers.map(l => loadImage('../img/Monster/' + l.img))).then(imgs => {
+                    const all = imgs.length > 1 ? stackLayers(layers, imgs) : { img: imgs[0], frames: layer.frames };
+                    return prepare({ id: 'm' + id, box: m.abox || m.box, stand: m.box, cut: m.cut || 0, cutB: m.cutB || 0, fill: m.fill || null, frames: all.frames, idle: layer.idle || [], atk: layer.atk || [], move: layer.move || [] }, all.img);
+                });
             }).catch(err => {
                 console.warn('Mostro non caricato:', id, err);
                 return null;
@@ -1998,7 +2018,7 @@ function fxContext(c) {
     else if ((m = c.match(/\bfor (?:the )?(?:next )?(\d+) turns?\b/i))) ctx.dur = +m[1];
     else if (/\bfor (?:the )?next turn\b/i.test(c)) ctx.dur = 1;
     if (/\bto (?:all allies'? )?(?:normal )?attacks?\b|infliction to attack|effect to attack|when attacking|to attacks? for/i.test(c)) ctx.onAtk = true;
-    if (/\b(own|self|caster|oneself|one's|for self|to self|itself)\b/i.test(c)) ctx.who = 'self';
+    if (/\b(own|self|caster|oneself|one's|for self|to self|itself)\b|while stealthed|\bunit gains\b/i.test(c)) ctx.who = 'self';
     else if (/\b(all allies|allies'|for allies|to allies|all units|party|team)\b/i.test(c)) ctx.who = 'all';
     if ((m = c.match(/\b(?:of|for|to)\s+((?:(?:fire|water|earth|thunder|light|dark)(?:,?\s*(?:and\s+|or\s+)?)?)+)\s*(?:type|types|units|elemental units|allies)\b/i)) || (m = c.match(/((?:(?:fire|water|earth|thunder|light|dark)(?:,?\s*(?:and\s+|or\s+)?)?)+)\s*types'/i))) ctx.els = fxElements(m[1]);
     else if ((m = c.match(/^((?:(?:fire|water|earth|thunder|light|dark)(?:,?\s*(?:and\s+|or\s+)?)?)+)\s*types?\b/i))) ctx.els = fxElements(m[1]);
@@ -2253,8 +2273,8 @@ rule(/(?:\d+ turns? )?(?:(?:atk|def|rec|attack|defense|recovery)(?:,?\s*(?:and\s
     return { k: self ? 'selfdown' : counter ? 'counterdebuff' : 'debuff', stats: stats.length ? stats : ['atk'], v: pct(near, FX_BASE.debuff, c), chance: self ? 100 : chanceOf(c), turns };
 });
 rule(/(?:bb gauge|bb fill rate|bb gauge fill rate) reduc\w*|reduc\w* (?:\w+ )*?(?:of )?(?:foe's |foes'? |enemy's |enemies'? )?bb gauge(?: fill rate)?|bb gauge reduction/i, (m, c, ctx, near) => ({ k: 'enemybb', v: pct(near, 30, c), chance: chanceOf(c) }));
-rule(/taunt\w*|draws? (?:enemy )?attacks?|targeted by (?:all )?(?:enemies|foes)/i, () => ({ k: 'taunt' }));
-rule(/stealth|(?:less|unlikely) (?:likely )?to be targeted/i, (m, c) => ({ k: 'stealth' }));
+rule(/taunt\w*|draws? (?:enemy )?attacks?|targeted by (?:all )?(?:enemies|foes)/i, () => ({ k: 'taunt', who: 'self' }));
+rule(/stealth|(?:less|unlikely) (?:likely )?to be targeted/i, () => ({ k: 'stealth', who: 'self' }));
 
 /* difesa */
 rule(/(?:negates?|nullif\w*|nulls?)\s+(?:all\s+)?(?:critical(?:\s+hits?)?|crit)(?:\s*(?:,|and)\s*(?:spark|elemental))*\s*(?:and\s+(?:spark|elemental)\s+)?(?:damage|dmg|hits?)?/i, (m) => {
@@ -2629,6 +2649,10 @@ function fxInit(a) {
     a.lastBurst = '';
     a.sphT = {};       // sfere: "una volta per turno"
     a.sphKo = {};      // sfere: KO già resistiti
+    a.lsOff = 0;       // missioni: abilità leader annullata da un boss (turni)
+    a.slow = null;     // missioni: barra BB più lenta { v: %, t: turni }
+    a.leak = null;     // missioni: la barra BB si svuota a ogni turno
+    a.sting = null;    // missioni: danni a ogni turno { d, t }
 }
 
 function slotBase(i) {
@@ -2732,7 +2756,8 @@ function passiveSources(j) {
 function activeFx(j) {
     const a = actors[j];
     if (!a || a.dead) return [];
-    const out = passiveSources(j).filter(x => condOk(x.f, j, x.src, false, x.from));
+    const noLead = msLeaderOff(j);           // alcuni boss annullano le abilità leader per qualche turno
+    const out = passiveSources(j).filter(x => !(noLead && (x.src === 'ls' || x.src === 'fls')) && condOk(x.f, j, x.src, false, x.from));
     (a.buffs || []).forEach(b => { if (b.turns > 0 && (!b.f.cond || condOk(b.f, j, b.src, true, b.from))) {
         out.push({ f: b.f, src: b.src, from: b.from, turns: b.turns });
         if (b.f.sub) b.f.sub.forEach(f => out.push({ f, src: b.src, from: b.from, turns: b.turns }));     // più effetti in uno (sinergia Prism)
@@ -2796,7 +2821,7 @@ function floatOnEnemy(e, text, cls) {
     const d = document.createElement('div');
     d.className = 'dmg notranslate ' + (cls || '');
     d.textContent = text;
-    d.style.left = `${(e.spot.x * W + (Math.random() - 0.5) * W * 0.05).toFixed(1)}px`;
+    d.style.left = `${(b.x + (Math.random() - 0.5) * W * 0.05).toFixed(1)}px`;
     d.style.top = `${(b.y - b.up * (0.2 + Math.random() * 0.3)).toFixed(1)}px`;
     $('sceneFx').appendChild(d);
     d.addEventListener('animationend', () => d.remove(), { once: true });
@@ -2958,6 +2983,20 @@ function badgeItems(x, isEnemy) {
         }
         if (x.dot) add(['a', 5, 6]);
         Object.keys(x.synFx || {}).forEach(k => add(SYN_FOE_ICONS[k]));
+        if (x.ms) {
+            const m = x.ms;
+            if (msBuf(x, 'atk') > 0) add(STAT_UP.atk);
+            if (msBuf(x, 'def') > 0) add(STAT_UP.def);
+            if (msBuf(x, 'crit') > 0) add(['a', 6, 0]);
+            if (msBuf(x, 'ign') > 0) add(['a', 4, 4]);
+            if (msBuf(x, 'xh') > 0) add(['a', 6, 4]);
+            m.mits.forEach(y => (y.e ? y.e.map(k => ['a', 3 + elIdx(k), 3]) : [['a', 13, 4]]).forEach(add));
+            if (m.idol > 0) add(['a', 11, 0]);
+            if (m.refl) add(['a', 7, 6]);
+            if (m.bar > 0) add(['a', 7, 11]);
+            if (m.regen) add(['a', 7, 0]);
+            m.els.forEach(k => add(['a', 7 + elIdx(k), 4]));
+        }
         return out;
     }
     // solo gli effetti delle BB / SBB / UBB (quelli dell'abilità leader e dell'extra skill non si vedono)
@@ -2998,10 +3037,12 @@ function updateBadges() {
         void el.offsetWidth;
         el.classList.add('is-pop');
         const up = x.idle && x.idle.m ? (x.idle.icon ? H * 0.16 : x.idle.m.up * actorScale(x) * x.idle.scale) : H * 0.15;
-        el.style.top = `${(-up - H * 0.01).toFixed(1)}px`;
+        const over = x.mirror && x.spot ? size * 0.15 - x.spot.y * H : -1e4;          // sui boss alti l'icona resta dentro lo schermo
+        el.style.top = `${Math.max(over, -up - H * 0.01).toFixed(1)}px`;
     };
     actors.forEach(put);
     enemies.forEach(put);
+    showStealth();
 }
 setInterval(updateBadges, ICON_TIME);
 
@@ -3024,6 +3065,8 @@ function burstFx(u, kind, j) {
     if (j != null) sphFx(j).forEach(f => {
         if (f.k === 'onburst' && f.bursts.includes(kind)) f.fx.forEach(x => list.push(x));
     });
+    // "furtività per 2 turni; mentre è furtiva...": conta una volta sola, con i turni scritti
+    if (list.some(f => f.k === 'stealth' && f.dur)) return list.filter(f => f.k !== 'stealth' || f.dur);
     return list;
 }
 
@@ -3044,13 +3087,20 @@ function giveBuff(j, f, src, from) {
     a.buffs = a.buffs.filter(b => b.key !== key);       // lo stesso tipo di effetto delle BB non si somma: si rinnova
     a.buffs.push({ key, f, turns, src, from });
     if (f.k === 'stat' || f.k === 'relstat' || f.k === 'selfdown') refreshMaxHp(j);
+    if (f.k === 'stealth') showStealth();
+}
+// Furtività: l'unità resta al suo posto ma si vede quasi trasparente. I nemici non la possono scegliere (pickUnit, msPickUnit):
+// la colpiscono solo gli attacchi su tutta la squadra, oppure se sono rimaste in piedi solo unità furtive
+function showStealth() {
+    actors.forEach((a, j) => { if (a && a.wrap) a.wrap.classList.toggle('is-stealth', !a.dead && fxAny(activeFx(j), 'stealth')); });
 }
 
 function fillGauge(j, bc) {
     const a = actors[j];
     if (!a || a.dead || !gaugeMax(a)) return;
     if (a.ails && a.ails.curse) return;   // Maledizione: la barra BB non si riempie
-    const v = Array.isArray(bc) ? bc[0] + Math.random() * (bc[1] - bc[0]) : bc;
+    let v = Array.isArray(bc) ? bc[0] + Math.random() * (bc[1] - bc[0]) : bc;
+    if (a.slow && v < 900) v *= Math.max(0, 1 - a.slow.v / 100);           // un boss ha rallentato la barra BB
     a.gauge = Math.max(a.gauge, Math.min(gaugeMax(a), a.gauge + v));
     updateCardGauge(j);
 }
@@ -3105,16 +3155,14 @@ function applyBurstEffects(i, a, kind, given) {
                 note(j, L2('SCUDO', 'BARRIER'));
             });
         } else if (f.k === 'selfdown') giveBuff(i, f, kind, i);
-        else if (f.k === 'extraact') a.extraAct = true;
+        else if (f.k === 'extraact') { if (!a.extraDone) a.extraAct = true; }
         else if (f.k === 'extraall') {
             // un'altra azione in questo turno: subito per chi ha già attaccato, dopo il suo attacco per gli altri
             targets.forEach(j => {
                 const x = actors[j];
-                if (j === i || x.busy || !acted.has(j)) { x.extraAct = true; return; }
-                acted.delete(j);
-                x.guarding = false;
-                setCardState(j);
-                floatOnUnit(j, L2('AZIONE IN PIÙ', 'EXTRA ACTION'), 'is-buff');
+                if (x.extraDone) return;
+                x.extraAct = true;
+                if (j !== i && !x.busy && acted.has(j)) takeExtra(j);
             });
         }
         else if (BUFF_KINDS.includes(f.k) || f.onAtk) {
@@ -3122,6 +3170,21 @@ function applyBurstEffects(i, a, kind, given) {
         }
     });
     renderEffectsSoon();
+}
+
+/* azione in più: come nel gioco è UNA sola a turno per ogni unità, anche se la BB usata nell'azione in più la dà di nuovo.
+   Con AUTO acceso l'unità attacca di nuovo da sola; se i nemici sono già tutti a 0 non serve e si salta */
+function takeExtra(j) {
+    const x = actors[j];
+    if (!x || !x.extraAct || x.dead) return;
+    x.extraAct = false;
+    if (x.extraDone || !enemies.some(e => !e.dead && !e.ko)) return;
+    x.extraDone = true;
+    x.guarding = false;
+    acted.delete(j);
+    setCardState(j);
+    floatOnUnit(j, L2('AZIONE IN PIÙ', 'EXTRA ACTION'), 'is-buff');
+    if (autoOn) later(() => { if (autoOn && actors[j] === x && !acted.has(j)) attack(j, !!readyKind(x)); }, 450);
 }
 
 /* ---------- effetti sui nemici (indebolimenti, stati alterati, vulnerabilità) ---------- */
@@ -3399,6 +3462,7 @@ function hurtUnit(i, dmg, opts) {
     updateCardHp(i);
     if (a.hp <= 0) {
         a.dead = true;
+        MS.now.died += 1;
         a.gauge = 0;
         a.ubbMode = false;
         later(updateOd, 0);
@@ -3476,7 +3540,7 @@ function showDamage(e, value, tag) {
     const W = $('teamScene').clientWidth;
     const b = enemyBody(e);
     // numeri del gioco (img/Battle img/number/home_badge_number.png): più grandi se l'elemento è in vantaggio
-    floatNumber(Math.max(1, Math.round(value)), e.spot.x * W + (Math.random() - 0.5) * W * 0.08, b.y + b.up * 0.5 - b.up * (0.3 + Math.random() * 0.5),
+    floatNumber(Math.max(1, Math.round(value)), b.x + (Math.random() - 0.5) * W * 0.08, b.y + b.up * 0.5 - b.up * (0.3 + Math.random() * 0.5),
         tag === 'weak' ? 1.5 : tag === 'resist' ? 0.85 : 1, 'hit');
 }
 
@@ -3513,7 +3577,7 @@ function hitEnemy(e, i, a, kind, seg, spark, plan) {
     if (el.tag === 'weak') em += fxSum(act, 'elem', f => !f.els || f.els.includes(el.el) || f.els.includes(elementKey(a.u))) / 100 + (e.vuln.elem ? e.vuln.elem.v / 100 : 0);
     dmg *= em;
     // critico
-    const crit = Math.random() * 100 < Math.min(CAP.crit, CRIT_BASE + fxSum(act, 'crit') + (seg.selfCrit || 0));
+    const crit = !(e.md && e.md.nocrit) && Math.random() * 100 < Math.min(CAP.crit, CRIT_BASE + fxSum(act, 'crit') + (seg.selfCrit || 0));
     if (crit) dmg *= CRIT_MULT + fxSum(act, 'critdmg') / 100 + (e.vuln.crit ? e.vuln.crit.v / 100 : 0);
     // Spark (e Spark critico)
     let sparkCrit = false;
@@ -3529,7 +3593,7 @@ function hitEnemy(e, i, a, kind, seg, spark, plan) {
     dmg /= Math.max(1, seg.hits);
     dmg *= 1 + (Math.random() * 2 - 1) * DMG.variance;
     dmg = Math.max(1, Math.round(dmg));
-    if (e.md) dmg = msDmgToEnemy(e, dmg, el.el);
+    if (e.md) dmg = msDmgToEnemy(e, dmg, el.el, i);
     e.hp = Math.max(0, e.hp - dmg);
     a.turnDealt += dmg;
     showDamage(e, dmg, el.tag, spark, { crit, sparkCrit });
@@ -3556,6 +3620,7 @@ function hitEnemy(e, i, a, kind, seg, spark, plan) {
     addOd(OD_PER_HIT * (1 + fxSum(act, 'odfill') / 100));
     updateOd();
     dropCrystals(e, i, a, seg.dc || 1, spark);
+    if (MS.on) msLootHit(e);
     // indebolimenti e stati alterati: quelli della BB (una volta per nemico) e quelli "aggiunti all'attacco"
     if (!plan.touched.has(e)) {
         plan.touched.add(e);
@@ -3653,25 +3718,25 @@ function enemyHit(e, j, hits) {
     let dmg;
     if (e.md) {
         const pas = e.md.pas || {};
-        const ign = ((sk && sk.ign) || (!sk && pas.ign && Math.random() * 100 < pas.ign)) && !fxAny(act, 'nodefign');
-        dmg = Math.max(1, e.md.atk * msAtkMult(e) * (sk ? (sk.m || 1) : 1) * enemyStat(e, 'atk') - (ign ? 0 : fin.def / 3));
+        const ign = ((sk && sk.ign) || msBuf(e, 'ign') || (!sk && pas.ign && Math.random() * 100 < pas.ign)) && !fxAny(act, 'nodefign');
+        dmg = Math.max(1, e.md.atk * msAtkMult(e) * (sk ? (sk.m || 1) : 1 + Math.min(3, msBuf(e, 'xh')) * 0.6) * enemyStat(e, 'atk') - (ign ? 0 : fin.def / 3));
     } else {
         const st = enemyBaseStats(e);
         dmg = Math.max(1, st.atk * ENEMY_ATK_MULT * enemyStat(e, 'atk') - fin.def / 3);
     }
     const tags = [];
-    let el = elementMultiplier((sk && sk.el) || e.el, elementKey(a.u));
-    if (sk && (sk.fix || sk.hpd || sk.ko)) el = { m: 1, tag: '' };
+    let el = e.md && e.ms.els.length ? bestElement([(sk && sk.el) || e.el].concat(e.ms.els), elementKey(a.u)) : elementMultiplier((sk && sk.el) || (e.md && e.md.atkEl) || e.el, elementKey(a.u));
+    if (sk && (sk.fix || sk.hpd || sk.kill || sk.hp1)) el = { m: 1, tag: '' };
     if (el.tag === 'weak' && fxAny(act, 'noelem')) { el = { m: 1, tag: '' }; tags.push('ELEM ✕'); }
     dmg *= el.m;
-    const critUp = e.md ? (((e.md.pas || {}).cr || 0) + ((e.ms && e.ms.buf && e.ms.buf.crit) || 0) + ((sk && sk.cr) || 0)) / 100 : 0;
+    const critUp = e.md ? (((e.md.pas || {}).cr || 0) + msBuf(e, 'crit') + ((sk && sk.cr) || 0)) / 100 : 0;
     let crit = Math.random() < ENEMY_CRIT + critUp;
     if (crit && fxAny(act, 'nocrit')) { crit = false; tags.push('CRITICAL ✕'); }
     if (crit) dmg *= (CRIT_MULT + (e.md ? ((e.md.pas || {}).cd || 0) / 100 : 0)) * Math.max(0, 1 - fxSum(act, 'critred') / 100);
+    // percentuale della vita: si conta sulla vita che l'unità aveva al primo colpo
+    const hpAt = sk && cur.base ? (cur.base.has(j) ? cur.base.get(j) : (cur.base.set(j, { hp: a.hp, p: Array.isArray(sk.hpd) ? sk.hpd[0] + Math.random() * (sk.hpd[1] - sk.hpd[0]) : sk.hpd }), cur.base.get(j))) : { hp: a.hp, p: 0 };
     if (sk && sk.fix) dmg = sk.fix;
-    else if (sk && sk.hpd) dmg = a.hp * sk.hpd / 100;
-    else if (sk && sk.ko === 2) dmg = Math.max(0, a.hp - 1);
-    else if (sk && sk.ko) dmg = a.maxHp * 3;
+    else if (sk && sk.hpd) dmg = hpAt.hp * hpAt.p / 100;
     let dr = fxSum(act, 'dr') + fxSum(act, 'dr2') + fxSum(act, 'drel', f => (f.weakOnly ? el.tag === 'weak' : (f.els || []).includes(e.el)));
     if (!sk) dr += fxSum(act, 'drnormal');
     if (a.guarding) { dr += GUARD_CUT + fxSum(act, 'guard'); tags.push('GUARD'); }
@@ -3682,6 +3747,9 @@ function enemyHit(e, j, hits) {
     dmg *= 1 + (Math.random() * 2 - 1) * DMG.variance;
     dmg = Math.max(1, Math.round(dmg));          // come nel gioco: il danno più piccolo è 1, lo 0 non c'è
     if (dmg > 1 && act.some(({ f }) => f.k === 'dr1' && Math.random() * 100 < f.v)) { dmg = 1; tags.push('1!'); }
+    if (sk && sk.hp1) dmg = Math.max(0, a.hp - 1);            // "lascia tutti con 1 PS"
+    if (sk && sk.end === 2) dmg = Math.min(dmg, Math.max(0, a.hp - 1));       // l'attacco che chiude lo scontro: la missione va avanti comunque
+    if (sk && sk.kill) { hurtUnit(j, a.maxHp * 9, { noNum: true }); if (a.dead) floatOnUnit(j, 'K.O.', 'is-ail'); return j; }
     let took = 0;
     if (dmg > 0 && a.shield && a.shield.hp > 0) {
         // lo scudo (vita viola) prende il colpo per primo: numero con le cifre del gioco, viola chiaro
@@ -3704,6 +3772,7 @@ function enemyHit(e, j, hits) {
             const back = Math.max(1, Math.round(dmg * f.v / 100));
             e.hp = Math.max(0, e.hp - back);
             showDamage(e, back, '', false);
+            if (MS.on) msLootHit(e);
             if (e.hp <= 0) defeatEnemy(e);
         } else if (f.k === 'counterail' && ok) applyToEnemy(e, { k: 'inflict', ails: f.ails, chance: 100, turns: AIL_TURNS });
         else if (f.k === 'counterdebuff' && ok) applyToEnemy(e, { k: 'debuff', stats: f.stats, v: f.v, chance: 100, turns: f.turns || 1 });
@@ -3792,12 +3861,13 @@ async function enemyTurn() {
     enemies.forEach(e => {
         if (e.dead || e.ko) return;
         let d = 0;
-        if (e.ails.poison) d += e.maxHp * ENEMY_POISON_PCT / 100;
+        if (e.ails.poison && !(e.md && e.md.pas && e.md.pas.nopois)) d += e.maxHp * ENEMY_POISON_PCT / 100;
         if (e.dot) d += e.maxHp * DOT_PCT / 100;
         d += synDot(e);
         if (!d) return;
         d = Math.max(1, Math.round(d));
-        e.hp = Math.max(0, e.hp - d);
+        // appena salvato dalla resistenza al KO: i danni a ogni turno non lo finiscono prima che agisca
+        e.hp = Math.max(e.ms && e.ms.savedAt === MS.bturn ? 1 : 0, e.hp - d);
         showDamage(e, d, 'poison', false);
         if (e.hp <= 0) defeatEnemy(e);
     });
@@ -3860,6 +3930,7 @@ function newTurn() {
         // battaglia appena cominciata: è il suo primo turno
         if (MS.fresh) { MS.fresh = false; MS.bturn = 1; } else MS.bturn += 1;
         MS.turns += 1;
+        msTeamTurn();
     }
     turnSparks = 0;
     $('turnNum').textContent = String(turn);
@@ -3867,6 +3938,7 @@ function newTurn() {
         if (!a) return;
         a.buffs.forEach(b => { b.turns -= 1; });
         a.buffs = a.buffs.filter(b => b.turns > 0);
+        if (a.wrap.classList.contains('is-stealth')) showStealth();
         Object.keys(a.ails).forEach(k => { a.ails[k] -= 1; if (a.ails[k] <= 0) delete a.ails[k]; });
         a.debuffs.forEach(d => { d.turns -= 1; });
         a.debuffs = a.debuffs.filter(d => d.turns > 0);
@@ -3878,6 +3950,7 @@ function newTurn() {
         a.turnDmg = 0;
         a.turnDealt = 0;
         a.sphT = {};
+        a.extraAct = a.extraDone = false;
         if (a.dead) return;
         refreshMaxHp(j);
         const act = activeFx(j);
@@ -5236,7 +5309,7 @@ function startFx(m, o) {
     const squad = () => actors.map((a, j) => { if (!a || a.dead) return null; const b = unitBody(j); return { who: a, x: b.x, y: b.y, up: b.up, foot: TEAM_SLOTS[j].y * stage.H }; }).filter(Boolean);
     const foes = () => {
         const l = enemies.filter(e => !e.dead && !e.ko);
-        return (l.length ? l : enemies.filter(e => !e.dead)).map(e => { const b = enemyBody(e); return { who: e, x: b.x, y: b.y, up: b.up, foot: e.spot.y * stage.H }; });
+        return (l.length ? l : enemies.filter(e => !e.dead)).map(e => { const b = enemyBody(e); return { who: e, x: b.x, y: b.y, up: b.up, foot: groundY(e) * stage.H }; });
     };
     return stage.play(m, {
         g: stage.W / 640, foe: o.foe, segs: o.segs,
@@ -7601,21 +7674,39 @@ function sizeMedia(media, k0, mirror) {
     el.style.visibility = '';
 }
 
+const bossFill = a => (a.mirror && a.idle && a.idle.sprite && a.idle.sprite.data.fill) || null;
+const BOSS_FRONT = 0.6;                   // fin dove arrivano, in larghezza, i boss che riempiono il loro lato
 function actorScale(a) {
     const H = $('teamScene').clientHeight;
+    const f = bossFill(a);
+    if (f) return BOSS_LOW * H * 1.01 / (f[3] - f[1]) / (GameSprite.SCALE * (a.idle.scale || 1));       // dal bordo in alto alla striscia col drago
     return TEAM_UNIT_SCALE * (H / DUNGEON_STAGE_H) * (a.mirror ? ENEMY_SCALE : 1);
 }
 
+const BOSS_LOW = 0.95;                    // dove finiscono i boss tagliati in basso (frazione dell'altezza del campo)
 function placeActor(a, spot) {
     const scene = $('teamScene');
     const W = scene.clientWidth, H = scene.clientHeight;
+    // boss enormi: nel gioco il loro disegno è tagliato dietro, quel lato sta contro il bordo sinistro dello schermo
+    // (e quelli tagliati anche sotto finiscono dietro la striscia col drago)
+    const fill = bossFill(a), cut = fill || (a.mirror && a.idle.sprite && a.idle.sprite.data.cut);
+    if (fill && spot === a.spot && W) {
+        // il dietro contro il bordo sinistro; se il disegno è troppo largo la parte dietro esce un po' dallo schermo
+        const px = GameSprite.SCALE * actorScale(a) * a.idle.scale, wide = (fill[2] - fill[0]) * px;
+        const out = Math.max(2, Math.min(wide * 0.16, wide - W * BOSS_FRONT));
+        spot = a.spot = { x: (fill[2] * px - out) / W, y: (-fill[1] * px - H * 0.005) / H, g: ENEMY_SINGLE.y };
+    } else if (cut && spot === a.spot && W) {
+        const px = GameSprite.SCALE * actorScale(a) * a.idle.scale, low = a.idle.sprite.data.cutB;
+        spot = a.spot = { x: (cut * px - 1) / W + (spot.dx || 0), dx: spot.dx || 0, y: low ? Math.max(0.6, BOSS_LOW - low * px / H) : spot.y };
+    }
     a.wrap.style.left = `${(spot.x * W).toFixed(1)}px`;
     a.wrap.style.top = `${(spot.y * H).toFixed(1)}px`;
     // profondità: le unità della squadra tengono SEMPRE quella del loro posto nella formazione (anche mentre attaccano);
     // i nemici che attaccano vengono davanti
-    a.wrap.style.zIndex = String(a.busy && a.mirror ? 300 : 10 + Math.round(spot.y * 100));
+    // i boss enormi stanno dietro agli altri nemici, che altrimenti non si vedrebbero
+    a.wrap.style.zIndex = String(a.busy && a.mirror && !cut ? 300 : cut ? 30 + Math.round(spot.y * 20) + ((a.md && a.md.part) || 0) : 10 + Math.round(spot.y * 100));
     const k = actorScale(a);
-    const flip = a.mirror && !a.noFlip;
+    const flip = a.mirror;
     sizeMedia(a.idle, k, flip);
     sizeMedia(a.atk, k, flip);
     sizeMedia(a.move, k, flip);
@@ -7814,6 +7905,7 @@ function bodyHalf(x) {
     if (x.idle.icon) return W * 0.05;
     return Math.max(W * 0.025, Math.min(W * 0.09, m.side * actorScale(x) * x.idle.scale));
 }
+const groundY = e => e.spot.g || e.spot.y;
 // dove si ferma chi attacca: side = 1 per la squadra (si ferma a destra del nemico), -1 per i nemici (a sinistra dell'unità)
 // slot = posto nella formazione di chi attacca (la squadra) o di chi viene attaccato (i nemici non si spostano di fila)
 function attackSpot(attacker, slot, target, side) {
@@ -7822,7 +7914,7 @@ function attackSpot(attacker, slot, target, side) {
     const gap = Math.max(ATTACK_GAP_MIN, Math.min(ATTACK_GAP_MAX, (bodyHalf(attacker) + bodyHalf(target)) * ATTACK_TOUCH / W));
     if (side < 0) return { x: home.x - gap, y: home.y };
     const row = Math.floor(slot / 2) - 1, col = slot % 2;
-    return { x: home.x + gap + col * ATTACK_COL_STEP, y: Math.max(0.45, Math.min(0.95, home.y + row * ATTACK_ROW_STEP)) };
+    return { x: home.x + gap + col * ATTACK_COL_STEP, y: Math.max(0.45, Math.min(0.95, groundY(target) + row * ATTACK_ROW_STEP)) };
 }
 
 // dove si ferma chi attacca tutti i nemici: al centro del campo
@@ -7836,6 +7928,10 @@ function enemyBody(e) {
     const scene = $('teamScene');
     const W = scene.clientWidth, H = scene.clientHeight;
     const up = e.idle.m ? (e.idle.icon ? H * 0.16 : e.idle.m.up * actorScale(e) * e.idle.scale) : H * 0.15;
+    if (e.aim && e.idle.m) {
+        const px = GameSprite.SCALE * actorScale(e) * e.idle.scale;
+        return { x: e.spot.x * W + e.aim[0] * px, y: e.spot.y * H + e.aim[1] * px, up: e.aim[2] * px };
+    }
     return { x: e.spot.x * W, y: e.spot.y * H - up * 0.5, up };
 }
 
@@ -7870,27 +7966,31 @@ function defeatEnemy(e) {
     e.ko = true;
     e.hp = 0;
     e.wrap.classList.add('is-ko');
+    if (MS.on && msHolds(e)) return;          // non è ancora finita: resiste al KO o ha un'altra forma (msPhases)
     if (MS.on) msDrop(e);
 }
 
 // a fine turno: i nemici a 0% spariscono; se non ne resta nessuno arrivano nuovi nemici a caso
 async function resolveDeaths() {
+    if (MS.on && actors.every(x => !x || x.dead)) return false;          // squadra a terra: prima "Continua" o "Riprova"
+    const grown = MS.on ? await msPhases() : false;                      // boss con più forme: è arrivata la forma dopo
     const ko = enemies.filter(e => e.ko && !e.dead);
-    if (!ko.length) return false;
+    if (!ko.length) return grown;
     ko.forEach(e => {
         e.dead = true;
         e.wrap.classList.add('is-dead');
         if (enemies[targetIdx] === e) targetIdx = -1;
     });
     placeTargetMark();
-    await wait(ENEMY_DEATH_TIME);
+    if (MS.on) await msAfterDeaths(ko);
+    else await wait(ENEMY_DEATH_TIME);
     if (!enemies.every(x => x.dead)) {
         // la striscia col drago cambia nemico solo se quello mostrato è stato sconfitto
         if (!enemies[infoIdx] || enemies[infoIdx].dead) {
             const k = enemies.findIndex(x => !x.dead);
             if (k >= 0) showEnemyInfo(k);
         }
-        return false;
+        return grown;
     }
     sphWin();
     if (MS.on) return msAfterWave();
@@ -8006,16 +8106,16 @@ const CRYSTAL_PICS = {};
 [['bc', 'Crystal Battle/drop_battle_crystal.png'], ['hc', 'Crystal Heart/drop_heart_crystal.png']].forEach(([k, f]) => { CRYSTAL_PICS[k] = new Image(); CRYSTAL_PICS[k].src = '../img/Battle img/Crystal/' + f; });
 const groundCrystals = [];     // cristalli fermi a terra in attesa della fine delle azioni
 // disegnati dal motore degli effetti (davanti alle unità, dietro alla striscia col drago)
-function spawnCrystal(kind, e, toSlot, onArrive) {
+function spawnCrystal(kind, e, toSlot, onArrive, at) {      // at = { from, land }: esce da uno scrigno e non da un nemico
     const stage = battleStage();
     const c = { toSlot, onArrive, fly: null };
-    groundCrystals.push(c);
-    if (!stage) return;
+    if (!at) groundCrystals.push(c);
+    if (!stage) return c;
     const W = stage.W, H = stage.H;
     const hc = kind === 'hc', sp = CRYSTAL_SPRITES[hc ? 'hc' : 'bc'], img = CRYSTAL_PICS[hc ? 'hc' : 'bc'];
     const g = H / 440, w = sp.w * sp.scale * g, h = sp.h * sp.scale * g;      // g = 1 pixel del gioco
-    const from = enemyBody(e);
-    const land = { x: from.x + (Math.random() - 0.5) * W * 0.22, y: e.spot.y * H + (Math.random() * 0.07 - 0.02) * H };
+    const from = at ? at.from : enemyBody(e);
+    const land = at ? at.land : { x: from.x + (Math.random() - 0.5) * W * 0.22, y: groundY(e) * H + (Math.random() * 0.07 - 0.02) * H };
     const peakY = Math.min(from.y, land.y) - (0.06 + Math.random() * 0.08) * H, midX = (from.x + land.x) / 2;
     const t0 = gameNow(), dur = CRYSTAL_DROP * (0.9 + Math.random() * 0.25), shine = Math.random() * 2000;
     const ease = p => p * p * (3 - 2 * p), mix = (a, b, p) => a + (b - a) * p;
@@ -8042,17 +8142,21 @@ function spawnCrystal(kind, e, toSlot, onArrive) {
         }
         return still ? 'still' : true;
     };
-    stage.add({ l: 'front', draw: c.draw });
+    if (at) at.put(c.draw);
+    else { stage.add({ l: 'front', draw: c.draw }); if (msGround.length) msRaise(); }
+    return c;
 }
 
 // fine delle azioni di tutte le unità: i cristalli a terra volano alle unità (la barra BB e le cure arrivano adesso)
-function collectCrystals() {
-    const list = groundCrystals.splice(0);
+// (nelle missioni anche zel e karma, che vanno ai contatori in alto)
+function collectCrystals(some) {
+    const list = some || groundCrystals.splice(0);
     const stage = battleStage();
     if (!list.length) return Promise.resolve();
     return Promise.all(list.map(c => new Promise(resolve => {
         let arrived = false;
         const done = () => { if (arrived) return; arrived = true; if (c.onArrive) c.onArrive(); resolve(); };
+        if (c.flyNow) { c.flyNow(done); later(() => { c.give(); done(); }, MS_FLY * 1.25 + 700); return; }
         if (!c.draw || !stage) { done(); return; }
         const home = TEAM_SLOTS[c.toSlot] || { x: 0.7, y: 0.7 };
         const dur = CRYSTAL_FLY * (0.92 + Math.random() * 0.16), late = Math.random() * CRYSTAL_JITTER;
@@ -8163,6 +8267,7 @@ async function attack(i, burst, again, via) {
     setCardState(i);
     const atkLoad = ensureAtk(a);
     if (kind !== 'atk') {
+        if (MS.on && !again) msNoteBurst(i, kind);
         if (!again && !via) {
             // BB, SBB e UBB consumano TUTTA la barra (come nel gioco)
             const spent = burstCostsCut(a)[kind] || 0;
@@ -8247,12 +8352,7 @@ async function attack(i, burst, again, via) {
             return;
         }
     }
-    // "extra action": può attaccare ancora in questo turno
-    if (a.extraAct && !a.dead) {
-        a.extraAct = false;
-        acted.delete(i);
-        floatOnUnit(i, L2('AZIONE IN PIÙ', 'EXTRA ACTION'), 'is-buff');
-    }
+    takeExtra(i);                             // "extra action": può attaccare ancora una volta in questo turno
     setCardState(i);
     renderEffectsSoon();
     checkTurnEnd();
@@ -9065,7 +9165,7 @@ function blEnemyHtml(e) {
     if (e.dot) debuffs.push({ ic: ['a', 5, 6], text: tx(BLT.dot), fixed: true, turns: blTurns(e.dot.turns) });
     Object.keys(e.synFx || {}).forEach(k => debuffs.push({ ic: SYN_FOE_ICONS[k], text: DT.synBuffText(Object.assign({ s: k }, e.synFx[k])), fixed: true, turns: blTurns(e.synFx[k].turns) }));
     return `<div class="bl-cols">
-        <div class="bl-col">${blHead('buffs')}${blNone()}</div>
+        <div class="bl-col">${blHead('buffs')}${blList(msFoeList(e))}</div>
         <div class="bl-col">
             <div class="bl-sec">${blHead('ails')}${blList(ails)}</div>
             <div class="bl-sec">${blHead('debuffs')}${blList(debuffs)}</div>
@@ -9083,8 +9183,10 @@ function blUnitHtml(j) {
     if (a.shield && a.shield.hp > 0) buffs.push({ ic: a.shield.els && a.shield.els.length ? ['a', elIdx(a.shield.els[0]), 8] : ['a', 7, 11], text: tx(BLT.barrier, { v: `${fmt(a.shield.hp)}/${fmt(a.shield.max)}` }), fixed: true });
     const ails = Object.keys(a.ails || {}).map(k => ({ ic: ailIcon(k), text: blAil(k), fixed: true, turns: blTurns(a.ails[k]) }));
     const debuffs = (a.debuffs || []).map(d => ({ ic: STAT_DOWN[d.stat], text: `${d.stat.toUpperCase()} −${d.v}%`, turns: blTurns(d.turns) }));
+    debuffs.push(...msUnitList(a, j));
     // altri effetti: quelli sempre attivi (abilità leader, amico, extra skill) che adesso valgono per questa unità
-    const other = a.dead ? [] : passiveSources(j).filter(x => !FX_SHOW_ONLY.includes(x.f.k) && condOk(x.f, j, x.src, false, x.from)).map(x => ({ ic: fxIcons(x.f, a)[0], text: fxLabel(x.f) }));
+    const noLead = msLeaderOff(j);
+    const other = a.dead ? [] : passiveSources(j).filter(x => !(noLead && (x.src === 'ls' || x.src === 'fls')) && !FX_SHOW_ONLY.includes(x.f.k) && condOk(x.f, j, x.src, false, x.from)).map(x => ({ ic: fxIcons(x.f, a)[0], text: fxLabel(x.f) }));
     const st = unitFinal(j).final;
     const params = `<table class="bl-params notranslate"><tr><th>HP</th><td>:</td><td>${fmt(Math.max(0, Math.round(a.hp)))}/${fmt(a.maxHp)}</td></tr>` +
         ['atk', 'def', 'rec'].map(k => `<tr><th>${k.toUpperCase()}</th><td>:</td><td>${fmt(st[k])}</td></tr>`).join('') + '</table>';
@@ -9878,6 +9980,7 @@ function applySynergy(i, a, b) {
         e.hp = Math.max(0, e.hp - d);
         showDamage(e, d, '', false);
         enemyHitFlash(e);
+        if (MS.on) msLootHit(e);
         if (e.hp <= 0) defeatEnemy(e);
         updateTargetInfo();
     };
@@ -10010,11 +10113,7 @@ async function castDbb(i) {
     dbbSt.busy = false;
     a.wrap.classList.remove('is-busy');
     layoutScene();
-    if (a.extraAct && !a.dead) {
-        a.extraAct = false;
-        acted.delete(i);
-        floatOnUnit(i, L2('AZIONE IN PIÙ', 'EXTRA ACTION'), 'is-buff');
-    }
+    takeExtra(i);
     setCardState(i);
     renderEffectsSoon();
     dbbDrawSoon();
@@ -10163,8 +10262,12 @@ const MS = {
     plan: [], idx: -1, n: 0,
     bturn: 1,          // turno della battaglia di adesso (per "ogni 3 turni", "al turno 5"...)
     turns: 0,          // turni di tutta la missione
-    zel: 0, karma: 0, items: {}, caps: {},
+    zel: 0, karma: 0, items: {}, caps: {}, capsSeen: 0,
     over: false, busy: false, autoWas: false, fresh: false,
+    now: { bb: 0, ubb: 0, who: new Set(), ubbWho: new Set(), died: 0 },      // cosa ha fatto la squadra in questo turno
+    bbs: 0, ubbs: 0,   // BB e UBB usate in questa battaglia
+    lsOff: 0,          // turni in cui le abilità leader sono annullate
+    lines: null,       // data/story/battle/lines.json: le frasi dei boss nelle lingue del sito
     chests: [], chestsOpened: 0
 };
 const MS_IMG = '../img/Battle img/';
@@ -10198,7 +10301,6 @@ const MT = {
     next: { it: 'Continua', en: 'Continue', es: 'Continuar', fr: 'Continuer', 'zh-CN': '继续', ja: '次へ' },
     itemsBtn: { it: 'Oggetti', en: 'Items', es: 'Objetos', fr: 'Objets', 'zh-CN': '道具', ja: 'アイテム' },
     battleN: { it: 'BATTAGLIA {n}/{t}', en: 'BATTLE {n}/{t}', es: 'BATALLA {n}/{t}', fr: 'COMBAT {n}/{t}', 'zh-CN': '战斗 {n}/{t}', ja: 'バトル {n}/{t}' },
-    capture: { it: 'CATTURA!', en: 'CAPTURE!', es: '¡CAPTURA!', fr: 'CAPTURE !', 'zh-CN': '捕获！', ja: 'ゲット！' },
     immune: { it: 'IMMUNE', en: 'IMMUNE', es: 'INMUNE', fr: 'IMMUNISÉ', 'zh-CN': '免疫', ja: '無効' },
     estimated: { it: 'Nemici della regione (dati stimati)', en: 'Regional foes (estimated data)', es: 'Enemigos de la región (datos estimados)', fr: 'Ennemis de la région (données estimées)', 'zh-CN': '地区敌人（估算数据）', ja: '地域の敵（推定データ）' },
     real: { it: 'Nemici e comportamento del gioco originale', en: 'Foes and behaviour from the original game', es: 'Enemigos y comportamiento del juego original', fr: 'Ennemis et comportement du jeu original', 'zh-CN': '原版游戏的敌人与行为', ja: '原作ゲームの敵と行動' }
@@ -10209,7 +10311,10 @@ function msTr() {
     const tr = (MS.story && MS.story.tr) || {};
     return tr[lang()] || {};
 }
-const msTrName = s => { const t = msTr(); return (t.n && t.n[s]) || s; };
+const msTrName = s => {
+    const t = msTr(), x = MS.lines && MS.lines[s], k = ['it', 'es', 'fr', 'zh-CN', 'ja'].indexOf(lang());
+    return (t.n && t.n[s]) || (x && k >= 0 && x[k]) || s;
+};
 const msMissionName = () => { const t = msTr(); return (t.m && t.m[MS.m.id]) || MS.m.name; };
 const msDungeonName = () => { const t = msTr(); return (t.d && t.d[MS.d.id]) || MS.d.name; };
 
@@ -10228,7 +10333,8 @@ function msMonsterUnit(def) {
         const names = {};
         ['it', 'en', 'es', 'fr', 'zh-CN', 'ja'].forEach(l => {
             const t = ((MS.story && MS.story.tr) || {})[l] || {};
-            names[l] = (t.n && t.n[def.n]) || def.n;
+            const x = MS.lines && MS.lines[def.n], k = ['it', 'es', 'fr', 'zh-CN', 'ja'].indexOf(l);
+            names[l] = (t.n && t.n[def.n]) || (x && k >= 0 && x[k]) || def.n;
         });
         u = { id, realId: null, monster: def.mon, name: def.n, names, element: 'Element ' + def.el, image: '', animations: {}, stats: {}, skills: {} };
         unitById.set(id, u);
@@ -10236,20 +10342,37 @@ function msMonsterUnit(def) {
     return u;
 }
 
-function msMakeEnemy(def, i, n) {
+// due boss giganti insieme: uno davanti e uno dietro, che si vedano tutti e due (dx = spostato dal bordo sinistro)
+const MS_BOSS_SPOTS = {
+    '0030+0031': [{ x: 0.36, y: 0.84 }, { x: 0.18, y: 0.64 }],
+    '0052+0051': [{ x: 0.2, y: 0.82 }, { x: 0.3, y: 0.6, dx: 0.14 }],
+    '0079+0080': [{ x: 0.17, y: 0.72 }, { x: 0.37, y: 0.82 }]
+};
+function msMakeEnemy(def, i, n, defs) {
     const u = def.u ? unitById.get(String(def.u)) : (def.mon ? msMonsterUnit(def) : null);
     if (!u) return null;
     const e = createActor(u, true);
-    if (u.monster) e.noFlip = true;
     e.el = def.el || elementKey(u);
     e.maxHp = Math.max(1, def.hp || 1000);
     e.hp = e.maxHp;
     e.def = def.def || 0;
     e.md = def;
-    e.ms = { acts: 0, actTurn: 0, skTurn: false, last: {}, uses: {}, usedTurn: {}, lastSk: -1, lastSkTurn: -9, lastSkName: '', buf: null, mit: null, bar: 0, regen: null };
+    e.ms = {
+        acts: 0, actTurn: 0, skTurn: false, last: {}, uses: {}, usedTurn: {}, at: {}, log: {}, done: {}, under: {}, forced: 0, n: 1, stop: false,
+        bufs: [], mits: [], bar: 0, regen: null, refl: null, els: [], idol: def.idol || 0, life: 1, life2: null, ubb2: 0,
+        got: 0, gotEl: {}, back: {}, hits: 0, hp0: 100, sealHit: new Set(), bbs: {}, ubb0: 0, t0: 0, mark: null, order: null, tier: 0
+    };
+    const st = def.start;
+    if (st && st.mit) e.ms.mits.push({ key: '/', n: st.mit[0], t: st.mit[1], e: null, x: null });
+    if (st && st.buf) e.ms.bufs.push(Object.assign({ name: 'start' }, st.buf));
+    if (def.barrier) msBarrierUp(e);
+    if (def.aim) e.aim = def.aim;
+    if (def.aura) e.wrap.classList.add('is-aura-' + def.aura);
     e.dead = false;
     e.ko = false;
-    e.spot = enemySpot(i, n);
+    e.spot = def.part ? Object.assign({}, ENEMY_SINGLE) : enemySpot(i, n);
+    const pair = MS_BOSS_SPOTS[defs.map(d => d.mon || '-').join('+')];
+    if (pair && pair[i]) e.spot = pair[i];
     if (def.boss) e.wrap.classList.add('is-boss');
     $('sceneUnits').appendChild(e.wrap);
     return e;
@@ -10260,7 +10383,7 @@ function msSetEnemies(defs) {
     enemies = [];
     const list = defs.slice(0, 6);
     list.forEach((d, i) => {
-        const e = msMakeEnemy(d, i, list.length);
+        const e = msMakeEnemy(d, i, list.length, list);
         if (e) enemies.push(e);
     });
     enemies.forEach(enemyEnter);
@@ -10268,6 +10391,190 @@ function msSetEnemies(defs) {
     infoIdx = 0;
     updateTargetInfo();
     layoutScene();
+}
+
+// scritte delle fasi, nelle lingue del sito
+const MF = {
+    endured: { it: 'RESISTE!', en: 'ENDURED!', es: '¡RESISTE!', fr: 'RÉSISTE !', 'zh-CN': '撑住了！', ja: '耐えた！' },
+    kores: { it: 'RESISTENZA KO', en: 'KO RESIST', es: 'RESISTENCIA KO', fr: 'RÉSISTANCE KO', 'zh-CN': 'KO抗性', ja: 'KO耐性' },
+    nobuff: { it: 'EFFETTI ✕', en: 'BUFFS ✕', es: 'EFECTOS ✕', fr: 'EFFETS ✕', 'zh-CN': '增益 ✕', ja: '強化 ✕' },
+    invul: { it: 'INVULNERABILE', en: 'INVULNERABLE', es: 'INVULNERABLE', fr: 'INVULNÉRABLE', 'zh-CN': '无敌', ja: '無敵' },
+    refl: { it: 'RIFLESSO', en: 'REFLECT', es: 'REFLEJO', fr: 'RENVOI', 'zh-CN': '反射', ja: '反射' },
+    bar: { it: 'SCUDO', en: 'BARRIER', es: 'ESCUDO', fr: 'BOUCLIER', 'zh-CN': '护盾', ja: 'バリア' },
+    nobar: { it: 'SCUDO ✕', en: 'BARRIER ✕', es: 'ESCUDO ✕', fr: 'BOUCLIER ✕', 'zh-CN': '护盾 ✕', ja: 'バリア ✕' },
+    els: { it: 'ELEMENTI', en: 'ELEMENTS', es: 'ELEMENTOS', fr: 'ÉLÉMENTS', 'zh-CN': '属性', ja: '属性' },
+    nolead: { it: 'LEADER ✕', en: 'LEADER ✕', es: 'LÍDER ✕', fr: 'CHEF ✕', 'zh-CN': '队长技能 ✕', ja: 'リーダー ✕' },
+    mark: { it: 'MARCHIO', en: 'MARKED', es: 'MARCA', fr: 'MARQUE', 'zh-CN': '标记', ja: '刻印' },
+    revived: { it: 'RIANIMATA!', en: 'REVIVED!', es: '¡REANIMADA!', fr: 'RANIMÉE !', 'zh-CN': '复活！', ja: '復活！' },
+    // elenco degli effetti (tieni premuto sul nemico o sull'unità)
+    lCut: { it: 'Danni subiti −{v}%', en: 'Damage taken −{v}%', es: 'Daño recibido −{v}%', fr: 'Dégâts subis −{v} %', 'zh-CN': '受到的伤害 −{v}%', ja: '被ダメージ −{v}%' },
+    lCutEl: { it: 'Danni di questi elementi −{v}%: {e}', en: 'Damage from these elements −{v}%: {e}', es: 'Daño de estos elementos −{v}%: {e}', fr: 'Dégâts de ces éléments −{v} % : {e}', 'zh-CN': '来自这些属性的伤害 −{v}%：{e}', ja: 'この属性のダメージ −{v}%：{e}' },
+    lCutNot: { it: 'Danni −{v}%, tranne da: {e}', en: 'Damage −{v}%, except from: {e}', es: 'Daño −{v}%, salvo de: {e}', fr: 'Dégâts −{v} %, sauf de : {e}', 'zh-CN': '伤害 −{v}%，以下属性除外：{e}', ja: 'ダメージ −{v}%（除く：{e}）' },
+    lKo: { it: 'Resiste al KO con 1 PS', en: 'Survives a KO with 1 HP', es: 'Resiste el KO con 1 PS', fr: 'Résiste au KO avec 1 PV', 'zh-CN': '以1点HP撑过KO', ja: 'KOをHP1で耐える' },
+    lRefl: { it: 'Riflette il {v}% dei danni a chi lo colpisce', en: 'Reflects {v}% of damage to attackers', es: 'Refleja el {v}% del daño a quien lo golpea', fr: 'Renvoie {v} % des dégâts à l’attaquant', 'zh-CN': '将{v}%的伤害反射给攻击者', ja: '受けたダメージの{v}%を反射' },
+    lRegen: { it: 'Si cura a ogni turno', en: 'Heals every turn', es: 'Se cura cada turno', fr: 'Se soigne à chaque tour', 'zh-CN': '每回合恢复HP', ja: '毎ターンHP回復' },
+    lHits: { it: 'Attacchi normali con più colpi', en: 'Normal attacks hit more times', es: 'Ataques normales con más golpes', fr: 'Attaques normales avec plus de coups', 'zh-CN': '普通攻击次数增加', ja: '通常攻撃のヒット数増加' },
+    lIgn: { it: 'Ignora la DEF della squadra', en: 'Ignores the squad’s DEF', es: 'Ignora la DEF del equipo', fr: 'Ignore la DEF de l’équipe', 'zh-CN': '无视队伍的防御力', ja: 'パーティの防御力を無視' },
+    lEls: { it: 'Elementi aggiunti all’attacco: {e}', en: 'Elements added to its attacks: {e}', es: 'Elementos añadidos al ataque: {e}', fr: 'Éléments ajoutés à l’attaque : {e}', 'zh-CN': '攻击附加属性：{e}', ja: '攻撃に追加された属性：{e}' },
+    lSoft: { it: 'Corpo molle: ogni colpo fa al massimo {v} danni, usa il Veleno', en: 'Soft body: each hit deals {v} damage at most, use Poison', es: 'Cuerpo blando: cada golpe hace {v} de daño como máximo, usa Veneno', fr: 'Corps mou : chaque coup fait {v} dégâts au maximum, utilise le Poison', 'zh-CN': '软化身体：每次攻击最多造成{v}点伤害，请使用中毒', ja: '軟化した体：1ヒット最大{v}ダメージ。毒を使おう' },
+    lTier: { it: 'Protetto da tutto: attacca con {n} unità e metti le altre in difesa', en: 'Fully protected: attack with {n} units and guard with the others', es: 'Protegido de todo: ataca con {n} unidades y pon las demás en guardia', fr: 'Protégé contre tout : attaque avec {n} unités et mets les autres en garde', 'zh-CN': '完全防护：用{n}名单位攻击，其余单位防御', ja: '完全防御：{n}体で攻撃し、残りはガード' },
+    lNext: { it: 'Dopo questa ha un’altra forma', en: 'Has another form after this one', es: 'Después de esta tiene otra forma', fr: 'A une autre forme après celle-ci', 'zh-CN': '此形态之后还有另一形态', ja: 'この後に別の形態がある' },
+    lLead: { it: 'Abilità leader annullate', en: 'Leader Skills disabled', es: 'Habilidades de líder anuladas', fr: 'Compétences de chef annulées', 'zh-CN': '队长技能无效', ja: 'リーダースキル無効' },
+    lSlow: { it: 'La barra BB si riempie più piano (−{v}%)', en: 'BB gauge fills slower (−{v}%)', es: 'La barra BB se llena más lento (−{v}%)', fr: 'La jauge BB se remplit moins vite (−{v} %)', 'zh-CN': 'BB槽增长变慢（−{v}%）', ja: 'BBゲージ増加量 −{v}%' },
+    lLeak: { it: 'La barra BB si svuota a ogni turno', en: 'BB gauge drains every turn', es: 'La barra BB se vacía cada turno', fr: 'La jauge BB se vide à chaque tour', 'zh-CN': 'BB槽每回合减少', ja: '毎ターンBBゲージ減少' }
+};
+// effetti di un boss e quelli che i boss lasciano sulla squadra, per l'elenco degli effetti
+const MS_EL = {
+    fire: { it: 'Fuoco', en: 'Fire', es: 'Fuego', fr: 'Feu', 'zh-CN': '火', ja: '炎' }, water: { it: 'Acqua', en: 'Water', es: 'Agua', fr: 'Eau', 'zh-CN': '水', ja: '水' },
+    earth: { it: 'Terra', en: 'Earth', es: 'Tierra', fr: 'Terre', 'zh-CN': '土', ja: '樹' }, thunder: { it: 'Tuono', en: 'Thunder', es: 'Trueno', fr: 'Tonnerre', 'zh-CN': '雷', ja: '雷' },
+    light: { it: 'Luce', en: 'Light', es: 'Luz', fr: 'Lumière', 'zh-CN': '光', ja: '光' }, dark: { it: 'Oscurità', en: 'Dark', es: 'Oscuridad', fr: 'Ténèbres', 'zh-CN': '暗', ja: '闇' }
+};
+const msEls = l => l.map(e => tx(MS_EL[e] || {})).join(', ');
+function msFoeList(e) {
+    const out = [], m = e.ms;
+    if (!m) return out;
+    const up = { atk: STAT_UP.atk, def: STAT_UP.def, crit: ['a', 6, 0] };
+    ['atk', 'def', 'crit'].forEach(s => { const v = Math.round(msBuf(e, s)); if (v > 0) out.push({ ic: up[s], text: `${s === 'crit' ? 'CRT' : s.toUpperCase()} +${v}%`, fixed: true, turns: blTurns(Math.max(...m.bufs.filter(b => b[s]).map(b => b.t))) }); });
+    m.mits.forEach(y => out.push(y.key === 'tier' ? { ic: ['a', 13, 4], text: m.tier ? tx(MF.lTier, { n: m.tier }) : tx(MF.lCut, { v: 100 }), fixed: true }
+        : { ic: y.e ? ['a', 3 + elIdx(y.e[0]), 3] : ['a', 13, 4], text: y.e ? tx(MF.lCutEl, { v: y.n, e: msEls(y.e) }) : y.x ? tx(MF.lCutNot, { v: y.n, e: msEls(y.x) }) : tx(MF.lCut, { v: y.n }), fixed: true, turns: blTurns(y.t) }));
+    if (m.soft) out.push({ ic: ['a', 13, 4], text: tx(MF.lSoft, { v: m.soft }), fixed: true });
+    if (m.bar > 0) out.push({ ic: ['a', 7, 11], text: tx(BLT.barrier, { v: fmt(Math.round(m.bar)) }), fixed: true });
+    if (m.idol > 0) out.push({ ic: ['a', 11, 0], text: tx(MF.lKo) + (m.idol > 1 ? ' ×' + m.idol : ''), fixed: true });
+    if (m.refl) out.push({ ic: ['a', 7, 6], text: tx(MF.lRefl, { v: m.refl.n }), fixed: true, turns: blTurns(m.refl.t) });
+    if (m.regen) out.push({ ic: ['a', 7, 0], text: tx(MF.lRegen), fixed: true, turns: blTurns(m.regen.t) });
+    if (msBuf(e, 'xh') > 0) out.push({ ic: ['a', 6, 4], text: tx(MF.lHits), fixed: true });
+    if (msBuf(e, 'ign') > 0) out.push({ ic: ['a', 4, 4], text: tx(MF.lIgn), fixed: true });
+    if (m.els.length) out.push({ ic: ['a', 7 + elIdx(m.els[0]), 4], text: tx(MF.lEls, { e: msEls(m.els) }), fixed: true });
+    if (msNextForms(e)) out.push({ ic: null, text: tx(MF.lNext), fixed: true });
+    return out;
+}
+function msUnitList(a, j) {
+    const out = [];
+    if (!MS.on) return out;
+    if (msLeaderOff(j)) out.push({ ic: null, text: tx(MF.lLead), fixed: true, turns: blTurns(Math.max(MS.lsOff, a.lsOff || 0)) });
+    if (a.slow) out.push({ ic: null, text: tx(MF.lSlow, { v: a.slow.v }), fixed: true, turns: blTurns(a.slow.t) });
+    if (a.leak) out.push({ ic: null, text: tx(MF.lLeak), fixed: true, turns: blTurns(a.leak.t) });
+    if (a.sting) out.push({ ic: ['a', 5, 6], text: tx(BLT.dot), fixed: true, turns: blTurns(a.sting.t) });
+    return out;
+}
+
+/* ---------- forme, resistenza al KO, aiutanti ----------
+   Come nel gioco: quando la vita della prima forma arriva a 0 il boss si illumina, sparisce e al suo posto compare la forma dopo,
+   con la vita piena. La squadra tiene vita, barre BB ed effetti; WIN!! arriva solo quando anche l'ultima forma è sconfitta.
+   Chi ha la "resistenza al KO" resta in piedi con 1 PS e poi si cura o cambia comportamento */
+// resta in campo anche con la vita a 0? (resistenza KO, un'altra forma dopo questa)
+function msHolds(e) {
+    if (!e.ms) return false;
+    const cut = e.synFx && e.synFx.noko;               // sinergia che toglie la resistenza al KO
+    return (e.ms.idol > 0 && !cut) || msNextForms(e);
+}
+const msNextForms = e => !!(e.md.next && e.md.next.length);
+
+// luci del cambio di forma: la vecchia si scioglie in scintille che salgono, poi un lampo e i raggi da cui esce la nuova
+const MS_FORM_OUT = 950, MS_FORM_IN = 900;
+const MS_FORM_COL = { fire: [1, 0.55, 0.3], water: [0.45, 0.75, 1], earth: [0.6, 1, 0.5], thunder: [1, 0.92, 0.4], light: [1, 0.95, 0.72], dark: [0.82, 0.55, 1] };
+function msFormLight(e, el, flash) {
+    const stage = battleStage();
+    if (!stage) return;
+    const b = enemyBody(e), G = stage.W / 640, t0 = gameNow(), col = MS_FORM_COL[el] || MS_FORM_COL.light;
+    const x = Math.max(stage.W * 0.12, b.x), y = Math.max(stage.H * 0.3, b.y), up = Math.min(stage.H * 0.5, b.up);
+    const dot = msLight('dot'), ray = msLight('ray');
+    const motes = Array.from({ length: flash ? 26 : 34 }, () => ({ x: msRand(-0.5, 0.5), y: msRand(-0.45, 0.5), d: msRand(0, 0.45), s: msRand(9, 24), v: msRand(0.5, 1.1) }));
+    const life = flash ? MS_FORM_IN : MS_FORM_OUT + 150;
+    stage.add({
+        l: 'front', draw(L, now) {
+            const p = (now - t0) / life;
+            if (p >= 1) return false;
+            if (flash) {
+                const q = Math.min(1, p / 0.28), out = 1 - msSmooth((p - 0.3) / 0.7);
+                const s = up * (0.7 + 1.7 * msSmooth(q));
+                msQuad(L, dot, x, y, s, s, 0, 0, 0, 64, 64, col, 0.85 * out, true);
+                msQuad(L, dot, x, y, s * 0.55, s * 0.55, 0, 0, 0, 64, 64, MS_WHITE, 0.9 * out, true);
+                for (let k = 0; k < 9; k++) {
+                    const a = k / 9 * Math.PI * 2 + p * 0.8, h = up * (0.75 + 0.35 * Math.sin(k * 2.3)) * msSmooth(q);
+                    msQuad(L, ray, x + Math.sin(a) * h * 0.5, y - Math.cos(a) * h * 0.5, 34 * G, h, a, 0, 0, 64, 256, col, 0.5 * out, true);
+                }
+            }
+            motes.forEach(m => {
+                const q = (p - m.d) / (1 - m.d);
+                if (q <= 0) return;
+                const al = Math.sin(Math.min(1, q) * Math.PI), s = m.s * G * (1 - 0.4 * q);
+                msQuad(L, dot, x + m.x * up * (flash ? 1.5 * q + 0.5 : 1.1), y + m.y * up - q * m.v * up * 0.7, s, s, 0, 0, 0, 64, 64, col, al, true);
+            });
+            return true;
+        }
+    });
+}
+const msFade = (e, keys, ms) => { if (e.wrap.animate) e.wrap.animate(keys, { duration: ms / speed, easing: 'ease-in-out', fill: 'backwards' }); };
+
+// una forma lascia il posto a quella dopo (o a più nemici insieme)
+async function msTransform(e) {
+    const defs = e.md.next.map(msDef), k = enemies.indexOf(e);
+    const news = defs.map((d, i) => msMakeEnemy(d, i, defs.length, defs)).filter(Boolean);
+    news.forEach(x => { x.wrap.style.opacity = '0'; x.ms.t0 = MS.bturn; x.ms.wait = MS.bturn; x.ms.bbs = { a: MS.bbs, b: MS.bbs, c: MS.bbs }; x.ms.ubb0 = MS.ubbs; });
+    if (targetIdx === k) targetIdx = -1;
+    placeTargetMark();
+    msFormLight(e, e.el, false);
+    msFade(e, [{ opacity: 1, filter: 'brightness(1) saturate(1)' }, { opacity: 1, filter: 'brightness(2.1) saturate(0.6)', offset: 0.5 }, { opacity: 0, filter: 'brightness(3) saturate(0.2)' }], MS_FORM_OUT);
+    await wait(MS_FORM_OUT - 40);
+    e.dead = true;
+    e.wrap.classList.add('is-dead');
+    e.wrap.style.opacity = '0';
+    if (groundCrystals.length) await collectCrystals();
+    await Promise.race([Promise.all(news.map(x => x.idle.ready)), waitReal(4000)]);
+    removeActor(e);
+    enemies.splice(k, 1, ...news);
+    if (news.some(x => x.md.boss)) msBanner(news.map(x => msTrName(x.md.n)).join(' · '), true);
+    layoutScene();
+    news.forEach(x => {
+        msFormLight(x, x.el, true);
+        x.wrap.style.opacity = '';
+        msFade(x, [{ opacity: 0, filter: 'brightness(3) saturate(0.2)' }, { opacity: 0.9, filter: 'brightness(2.4) saturate(0.6)', offset: 0.35 }, { opacity: 1, filter: 'brightness(1) saturate(1)' }], MS_FORM_IN);
+    });
+    infoIdx = k;
+    updateTargetInfo();
+    await wait(MS_FORM_IN + 350);
+}
+
+// aiutanti chiamati in battaglia: attaccano dal turno dopo
+const MS_HELP_SPOTS = [{ x: 0.37, y: 0.63 }, { x: 0.33, y: 0.9 }, { x: 0.43, y: 0.78 }, { x: 0.21, y: 0.93 }, { x: 0.25, y: 0.6 }];
+async function msSummon(e, list) {
+    const used = enemies.filter(x => !x.dead && x !== e).map(x => x.spot);
+    const free = MS_HELP_SPOTS.filter(s => !used.some(u => Math.hypot(u.x - s.x, u.y - s.y) < 0.09));
+    const news = list.map(msDef).slice(0, 5).map((d, i) => {
+        const x = msMakeEnemy(d, i, 6, [d]);
+        if (!x) return null;
+        x.spot = Object.assign({}, free[i % free.length] || MS_HELP_SPOTS[i]);
+        x.ms.t0 = MS.bturn;
+        x.ms.wait = MS.bturn;
+        enemies.push(x);
+        return x;
+    }).filter(Boolean);
+    layoutScene();
+    news.forEach((x, k) => enemyEnter(x, k));
+    updateTargetInfo();
+    await wait(ENTER_GAP * news.length + Math.max(ENTER_DASH, ENTER_TELEPORT) + 200);
+}
+
+// fine del turno: chi resiste al KO torna a 1 PS, chi ha un'altra forma si trasforma. true = è arrivata una forma nuova
+async function msPhases() {
+    const held = enemies.filter(e => !e.dead && e.ms && e.ko && e.ms.idol > 0 && !(e.synFx && e.synFx.noko));
+    held.forEach(e => {
+        e.ms.idol -= 1;
+        e.ms.life += 1;
+        if (e.ms.life2 == null) { e.ms.life2 = MS.bturn - 1; e.ms.ubb2 = MS.ubbs; }
+        e.ms.savedAt = MS.bturn;
+        e.ko = false;
+        e.hp = 1;
+        e.wrap.classList.remove('is-ko');
+        e.ms.hp0 = msHpPct(e);
+        msFormLight(e, e.el, true);
+        floatOnEnemy(e, tx(MF.endured), 'is-buff');
+    });
+    if (held.length) { updateTargetInfo(); await wait(750); }
+    const go = enemies.filter(e => !e.dead && e.ms && msNextForms(e) && (e.ko || (e.md.nextAt && msHpPct(e) < e.md.nextAt)));
+    for (const e of go) await msTransform(e);
+    return go.length > 0;
 }
 
 /* ---------- comportamento dei nemici (IA) ---------- */
@@ -10300,43 +10607,101 @@ function msChooseReal(e) {
     return { a: 'atk' };
 }
 
-// condizioni dei nostri dati ("quando": turni, vita, dopo un'altra abilità...)
+/* ---------- fasi dei boss ----------
+   Copioni dei boss (data/story/battle/land-<id>.json, campo "t"):
+   sk = abilità, ognuna con "w" (quando: basta un gruppo di condizioni tutte vere); senza "w" si usano a caso.
+   Un nemico può avere: next = le forme che arrivano quando la sua vita finisce (o scende sotto nextAt %), idol = quante volte
+   resiste al KO con 1 PS (poi si cura con le sue abilità e comincia la "vita" seguente: condizione "life") */
+const MS_ONCE = ['hpUnder', 'hpOver', 'life', 'gone', 'anyGone', 'alone', 'first', 'used', 'unused', 'before', 'nuke', 'ubbs', 'no'];
+const MS_FORCED_MAX = 3;            // abilità "obbligate" (soglie e turni) al massimo nello stesso turno: le altre al turno dopo
+const msPhaseTurn = e => MS.bturn - (e.ms.t0 || 0);      // turno di questa forma (la prima è 1)
+const msGone = (e, n) => { const x = enemies.filter(y => y !== e && y.md && y.md.n === n); return x.length > 0 && x.every(y => y.dead || y.ko); };
+const msUnitsUp = () => actors.map((a, i) => (a && !a.dead ? i : -1)).filter(i => i >= 0);
+
+function msTrue(e, c, i) {
+    const t = msPhaseTurn(e), m = e.ms, n = c[1], now = MS.now;
+    switch (c[0]) {
+        case 'hpUnder': return msHpPct(e) <= n;
+        case 'hpOver': return msHpPct(e) >= n;
+        case 'every': return n > 0 && t % n === 0;
+        case 'turn': return t === n;
+        case 'turnEvery': return t === n || (t > n && c[2] > 0 && (t - n) % c[2] === 0);
+        case 'before': return t < n;
+        case 'from': return t >= n;
+        case 'max': return (m.uses['s' + i] || 0) < n;
+        case 'next': return m.at[i - 1] === MS.bturn - 1;
+        case 'after': return m.log[n] === MS.bturn - (c[2] == null ? 1 : c[2]);
+        case 'used': return m.log[n] != null;
+        case 'unused': return m.log[n] == null;
+        case 'even': return t % 2 === 0;
+        case 'odd': return t % 2 === 1;
+        case 'life': return m.life === n;
+        case 'from2': return m.life >= 2;
+        case 'lt': return m.life2 != null && MS.bturn - m.life2 === n;          // turni dalla prima volta che ha resistito al KO
+        case 'ltf': return m.life2 != null && MS.bturn - m.life2 >= n;
+        case 'lubb': return m.life2 != null && MS.ubbs - m.ubb2 >= n;           // UBB usate da allora
+        case 'since': return m.under[n] != null && MS.bturn - m.under[n] === c[2];
+        case 'sinceEvery': return m.under[n] != null && (MS.bturn - m.under[n]) % c[2] === 0;
+        case 'gone': return msGone(e, n);
+        case 'anyGone': return c.slice(1).some(x => msGone(e, x));
+        case 'goneEvery': return msGone(e, n) && (m.goneAt == null ? (m.goneAt = MS.bturn, false) : (MS.bturn - m.goneAt) % c[2] === 0);
+        case 'alone': return enemies.every(x => x === e || x.dead || x.ko);
+        case 'bb': return now.bb >= n;
+        case 'bb0': return now.bb > 0 && msUnitsUp().every(j => now.who.has(j));      // tutta la squadra ha usato una BB
+        case 'bbsum': return MS.bbs - (m.bbs[c[2] || 'a'] || 0) >= n;                 // BB usate in tutto, da quando l'ha fatto l'ultima volta
+        case 'ubb': return now.ubb >= (n || 1);
+        case 'ubbs': return MS.ubbs - (m.ubb0 || 0) >= n;
+        case 'guard': { const u = msUnitsUp(); return u.length > 0 && u.every(j => actors[j].guarding); }
+        case 'guard0': return msUnitsUp().some(j => actors[j].guarding);
+        case 'hit': case 'hit0': return m.got > 0;
+        case 'dealt': return m.got >= e.maxHp * n / 100;
+        case 'el': return (m.gotEl[n] || 0) >= e.maxHp * (c[2] || 3) / 100;
+        case 'ail': return !!e.ails[n];
+        case 'markAil': { const a = actors[m.mark]; return !a || a.dead || !!a.ails[n]; }      // l'unità presa di mira ha lo stato alterato
+        case 'ifStatus': return actors.some(a => a && !a.dead && a.ails && a.ails[n]);
+        case 'died': return now.died > 0;
+        case 'first': return m.hits > 0;
+        case 'els': return m.els.length >= n;
+        case 'hasel': return m.els.includes(n);
+        case 'noel': return !m.els.includes(n);
+        case 'sealhit': return m.sealHit.size > 0;
+        case 'unitDown': return actors.some(a => a && !a.dead && a.debuffs.some(d => d.stat === n));
+        case 'nuke': return m.hp0 > n && msHpPct(e) < c[2];
+        case 'order': return !!m.order && m.order.t < MS.bturn && !!actors[m.order.j] && !actors[m.order.j].dead && !now.who.has(m.order.j);      // l'unità marchiata non ha usato la BB
+        case 'no': return !msTrue(e, n, i);
+        case 'phase': return true;
+        default: return false;
+    }
+}
+const msAll = (e, g, i) => g.every(c => msTrue(e, c, i));
+// quale gruppo di condizioni è vero adesso (-1 = nessuno). "Sotto il 50%" e simili valgono una volta sola
 function msWhen(e, s, i) {
-    const t = MS.bturn;
-    return (s.w || []).some(g => g.every(c => {
-        switch (c[0]) {
-            case 'hpUnder': return msHpPct(e) <= c[1];
-            case 'hpOver': return msHpPct(e) >= c[1];
-            case 'every': return c[1] > 0 && t % c[1] === 0;
-            case 'turn': return t === c[1];
-            case 'turnEvery': return t === c[1] || (t > c[1] && c[2] > 0 && (t - c[1]) % c[2] === 0);
-            case 'max': return (e.ms.uses['s' + i] || 0) < c[1];
-            case 'next': return e.ms.lastSk === i - 1 && e.ms.lastSkTurn === t - 1;
-            case 'after': return e.ms.lastSkName === c[1] && e.ms.lastSkTurn === t - 1;
-            case 'even': return t % 2 === 0;
-            case 'odd': return t % 2 === 1;
-            case 'phase': return true;
-            case 'ifStatus': return actors.some(a => a && !a.dead && a.ails && a.ails[c[1]]);
-            default: return false;
-        }
-    }));
+    return (s.w || []).findIndex((g, k) => {
+        const once = g.every(c => MS_ONCE.includes(c[0]));
+        return !(once && e.ms.done[i + ':' + k]) && msAll(e, g, i);
+    });
 }
 function msChooseOurs(e) {
-    const sks = e.md.sk || [];
-    if (!e.ms.skTurn) {
+    const sks = e.md.sk || [], m = e.ms;
+    if (m.forced < (e.md.maxf || MS_FORCED_MAX)) {
         for (let i = 0; i < sks.length; i++) {
             const s = sks[i];
-            if (!s.w || e.ms.usedTurn['s' + i] === MS.bturn) continue;
-            const onlyHp = s.w.every(g => g.every(c => c[0] === 'hpUnder' || c[0] === 'hpOver'));
-            if (onlyHp && (e.ms.uses['s' + i] || 0) >= 1) continue;      // "sotto il 50%": una volta sola
-            if (msWhen(e, s, i)) return { a: 'sk', s: i, k: 's' + i };
+            if (!s.w || m.usedTurn['s' + i] === MS.bturn) continue;
+            const g = msWhen(e, s, i);
+            if (g < 0) continue;
+            m.done[i + ':' + g] = 1;
+            s.w[g].forEach(c => { if (c[0] === 'bbsum') m.bbs[c[2] || 'a'] = MS.bbs; });
+            m.forced += 1;
+            return { a: 'sk', s: i, k: 's' + i, f: 1 };
         }
-        // abilità senza condizioni: ogni tanto (mai quelle che sconfiggono tutti)
-        const free = sks.map((s, i) => i).filter(i => !sks[i].w && !sks[i].ko);
-        if (free.length && Math.random() < 0.3) {
-            const i = free[Math.floor(Math.random() * free.length)];
-            if (!sks[i].idle || Math.random() < 0.35) return { a: 'sk', s: i, k: 's' + i };
-        }
+    }
+    if (m.stop || (e.md.calm && !m.hits)) return { a: 'end' };       // calm = non attacca finché non viene colpito
+    if (m.actTurn >= m.n) return { a: 'end' };
+    // abilità senza condizioni: a caso tra quelle possibili adesso ("f" = quando si possono usare), mai la stessa due volte nel turno
+    const free = sks.map((s, i) => i).filter(i => !sks[i].w && !(sks[i].f && !msAll(e, sks[i].f, i)) && m.usedTurn['s' + i] !== MS.bturn);
+    if (free.length && Math.random() < (e.md.sp || (m.skTurn ? 0.3 : 0.5))) {
+        const i = free[Math.floor(Math.random() * free.length)];
+        return { a: 'sk', s: i, k: 's' + i };
     }
     return { a: 'atk' };
 }
@@ -10379,41 +10744,112 @@ function msPickUnit(e, cond) {
 }
 
 /* ---------- forza dei nemici ---------- */
+// aumenti dei nemici: ognuno con i suoi turni; la stessa abilità si rinnova, abilità diverse si sommano
+const msBuf = (e, k) => ((e.ms && e.ms.bufs) || []).reduce((s, b) => s + (b[k] || 0), 0);
+function msAddBuf(x, name, b) {
+    x.ms.bufs = x.ms.bufs.filter(y => y.name !== name);
+    x.ms.bufs.push(Object.assign({}, b, { name, t: (b.t || 3) + 1 }));
+}
 function msAtkMult(e) {
-    let p = 0;
-    const b = e.ms && e.ms.buf;
-    if (b && b.atk) p += b.atk;
+    let p = msBuf(e, 'atk');
     const pas = (e.md && e.md.pas) || {};
     if (pas.ab && msHpPct(e) < pas.ab[0]) p += pas.ab[1];
     if (pas.ft && MS.bturn <= pas.ft[0]) p += pas.ft[1] || 0;
+    if (pas.abx && (pas.abx[0] === 'any' ? enemyHasAil(e) : e.ails[pas.abx[0]])) p += pas.abx[1];      // si arrabbia se ha uno stato alterato
     return Math.max(0.1, 1 + p / 100);
 }
 function msDefUp(e) {
-    let p = 0;
-    const b = e.ms && e.ms.buf;
-    if (b && b.def) p += b.def;
+    let p = msBuf(e, 'def');
     const pas = (e.md && e.md.pas) || {};
     if (pas.ft && MS.bturn <= pas.ft[0]) p += pas.ft[2] || 0;
+    if (pas.ab && pas.ab[2] && msHpPct(e) < pas.ab[0]) p += pas.ab[2];
     return p;
 }
-// danni che i nemici prendono: riduzioni, resistenze, scudo
-function msDmgToEnemy(e, dmg, el) {
+// quanto danno passa ora (0-100): riduzioni di tutti gli elementi, solo di alcuni (e), di tutti tranne alcuni (x)
+function msCut(e, el) {
+    let keep = 1;
+    (e.ms.mits || []).forEach(m => {
+        if (m.e && !m.e.includes(el)) return;
+        if (m.x && m.x.includes(el)) return;
+        keep *= Math.max(0, 1 - Math.min(100, m.n) / 100);
+    });
+    return keep;
+}
+// danni che i nemici prendono: riduzioni, resistenze, scudo; i = posto dell'unità che colpisce (per il riflesso)
+function msDmgToEnemy(e, dmg, el, i) {
     if (!e.ms) return dmg;
-    if (e.ms.mit && e.ms.mit.t > 0) dmg *= Math.max(0, 1 - Math.min(100, e.ms.mit.n) / 100);
+    const m = e.ms;
+    dmg *= msCut(e, el);
     const pas = e.md.pas || {};
     if (pas.drc && Math.random() * 100 < pas.drc[0]) dmg *= Math.max(0, 1 - pas.drc[1] / 100);
     if (pas.er && el && pas.er[el]) dmg *= Math.max(0, 1 - pas.er[el] / 100);
-    if (e.ms.bar > 0) {
-        const took = Math.min(e.ms.bar, dmg);
-        e.ms.bar -= took;
+    if (m.bar > 0) {
+        const took = Math.min(m.bar, dmg);
+        m.bar -= took;
         dmg -= took;
     }
-    return Math.max(1, Math.round(dmg));
+    dmg = Math.max(1, Math.round(dmg));
+    if (m.soft) dmg = Math.min(dmg, 1 + Math.floor(Math.random() * m.soft));      // corpo molle: ogni colpo fa pochissimo, serve il veleno
+    m.hits += 1;
+    if (m.seal && m.seal === el && i != null) m.sealHit.add(i);
+    m.got += dmg;
+    if (el) m.gotEl[el] = (m.gotEl[el] || 0) + dmg;
+    if (m.refl && m.refl.t > 0 && i != null && actors[i] && !actors[i].dead) {
+        // riflesso: chi colpisce si fa male da solo (al massimo tre quarti della sua vita in un turno)
+        const a = actors[i], left = a.maxHp * 0.75 - (m.back[i] || 0), d = Math.round(Math.min(left, dmg * m.refl.n / 100));
+        if (d > 0) { m.back[i] = (m.back[i] || 0) + d; hurtUnit(i, d, { small: tx(MF.refl) }); }
+    }
+    return dmg;
 }
 // stati alterati che il nemico non prende
 function msResists(e, ail) {
     const r = e && e.md && e.md.res;
     return !!(r && r[ail] && Math.random() * 100 < r[ail]);
+}
+
+/* ---------- la squadra vista dai boss: BB usate, abilità leader annullate, danni a ogni turno ---------- */
+const msFreshTurn = () => ({ bb: 0, ubb: 0, who: new Set(), ubbWho: new Set(), died: 0 });
+function msNoteBurst(i, kind) {
+    MS.now.bb += 1;
+    MS.now.who.add(i);
+    MS.bbs += 1;
+    if (kind === 'ubb') { MS.now.ubb += 1; MS.ubbs += 1; MS.now.ubbWho.add(i); }
+}
+// "annulla le abilità leader": per tutta la squadra o per una sola unità
+const msLeaderOff = j => MS.on && (MS.lsOff > 0 || (actors[j] && actors[j].lsOff > 0));
+// toglie i potenziamenti (non quelli fissi: abilità leader, extra, sfere)
+function msStrip(j) {
+    const a = actors[j];
+    if (!a || a.dead) return;
+    const had = a.buffs.length || a.shield;
+    a.buffs = [];
+    a.shield = null;
+    a.trig = {};
+    refreshMaxHp(j);
+    updateCardHp(j);
+    if (had) floatOnUnit(j, tx(MF.nobuff), 'is-debuff');
+}
+// inizio di un nuovo turno: quello che i boss hanno lasciato sulla squadra
+function msTeamTurn() {
+    MS.now = msFreshTurn();
+    if (MS.lsOff > 0) { MS.lsOff -= 1; if (!MS.lsOff) actors.forEach((a, j) => { if (a && !a.dead) refreshMaxHp(j); }); }
+    actors.forEach((a, j) => {
+        if (!a) return;
+        if (a.lsOff > 0) { a.lsOff -= 1; if (!a.lsOff) refreshMaxHp(j); }
+        if (a.slow) { a.slow.t -= 1; if (a.slow.t <= 0) a.slow = null; }
+        if (a.leak) {
+            if (!a.dead && a.gauge && !synGuard(j, 'drain')) { a.gauge *= 1 - a.leak.v / 100; updateCardGauge(j); floatOnUnit(j, 'BB↓', 'is-debuff'); }
+            a.leak.t -= 1;
+            if (a.leak.t <= 0) a.leak = null;
+        }
+        if (a.sting) {
+            const s = a.sting;
+            s.t -= 1;
+            if (s.t <= 0) a.sting = null;
+            if (!a.dead) hurtUnit(j, Math.max(1, Math.round(s.d * Math.max(0, 1 - fxSum(activeFx(j), 'dotred') / 100))), { poison: true, small: 'DOT' });
+        }
+    });
+    enemies.forEach(e => { if (e.ms) { e.ms.got = 0; e.ms.gotEl = {}; e.ms.back = {}; e.ms.sealHit = new Set(); e.ms.hp0 = msHpPct(e); } });
 }
 
 // uno stato alterato su un'unità (se non è immune)
@@ -10439,13 +10875,18 @@ function msHitUnit(e, j, k, hits, sk, touched) {
     if (e.dead || e.ko) return j;
     const a = actors[j];
     if (!a || a.dead) return j;
-    e.cur = { sk, k, hits };
+    if (sk && sk.wipe0 && !touched.has(j)) msStrip(j);
+    e.cur = { sk, k, hits, base: touched.base || (touched.base = new Map()) };
     const before = a.hp;
     const nj = enemyHit(e, j, hits);
     e.cur = null;
     const b = actors[nj];
     if (!b || b.dead) return nj;
     const pas = e.md.pas || {};
+    if (sk && sk.drain) {
+        const got = synHeal(e, Math.round(Math.max(0, before - b.hp) * (sk.drain[0] + Math.random() * Math.max(0, sk.drain[1] - sk.drain[0])) / 100));
+        if (got > 0) { e.hp = Math.min(e.maxHp, e.hp + got); floatOnEnemy(e, '+' + fmt(got), 'is-heal'); }
+    }
     if (pas.dr && Math.random() * 100 < pas.dr[0]) {
         const took = Math.max(0, before - b.hp);
         const heal = synHeal(e, Math.round(took * (pas.dr[1] + Math.random() * Math.max(0, pas.dr[2] - pas.dr[1])) / 100));
@@ -10453,22 +10894,10 @@ function msHitUnit(e, j, k, hits, sk, touched) {
     }
     if (!touched.has(nj)) {
         touched.add(nj);
-        const ails = sk ? (sk.ail || {}) : (pas.ail || {});
-        Object.keys(ails).forEach(x => msInflict(nj, x, ails[x]));
-        if (sk && sk.down) {
-            const [stat, v, turns] = sk.down;
-            const act = activeFx(nj);
-            if (act.some(({ f }) => f.k === 'nodebuff' && (!f.stats || !f.stats.length || f.stats.includes(stat)))) floatOnUnit(nj, tx(MT.immune), 'is-buff', stat.toUpperCase() + '↓ ✕');
-            else {
-                b.debuffs = b.debuffs.filter(d => d.stat !== stat);
-                b.debuffs.push({ stat, v, turns: turns + 1 });
-                floatOnUnit(nj, stat.toUpperCase() + '↓', 'is-debuff');
-            }
-        }
-        if (sk && sk.bbd && b.gauge && !synGuard(nj, 'drain')) {
-            b.gauge = Math.max(0, b.gauge * (1 - sk.bbd / 100));
-            updateCardGauge(nj);
-            floatOnUnit(nj, 'BB↓', 'is-debuff');
+        if (sk) msTouch(e, nj, sk);
+        else {
+            Object.keys(pas.ail || {}).forEach(x => msInflict(nj, x, pas.ail[x]));
+            if (pas.wp && Math.random() * 100 < pas.wp) msStrip(nj);
         }
     }
     renderEffectsSoon();
@@ -10478,8 +10907,9 @@ function msHitUnit(e, j, k, hits, sk, touched) {
 // attacco normale o abilità che fa danni
 async function msStrike(e, sk, tcond) {
     if (e.dead || e.ko || e.busy) return;
-    let ti = msPickUnit(e, tcond || (sk && sk.tc));
+    let ti = sk && !tcond ? msAim(e, sk) : msPickUnit(e, tcond);
     if (ti < 0) return;
+    const down = sk && sk.flip ? actors.map((a, j) => (a && a.dead ? j : -1)).filter(j => j >= 0) : null;      // chi era già a terra (Great Life Conversion)
     e.busy = true;
     const mode = sk ? (sk.t || 'all') : 'one';
     const atk = await Promise.race([ensureAtk(e), waitReal(3000).then(() => null)]);
@@ -10492,19 +10922,17 @@ async function msStrike(e, sk, tcond) {
     e.wrap.classList.add('is-busy');
     layoutScene();
     if (sk) {
-        msBanner(msTrName(sk.n) || sk.n);
+        if (sk.n) msBanner(msSkillName(sk));
         e.wrap.classList.add('is-casting');
         await wait(350);
     }
     await goToSpot(e, move, still, away);
     let dur = UNKNOWN_ATK_TIME / speed;
-    if (e.u.monster) {
-        // i mostri della Storia hanno solo la mossa ferma: uno scatto in avanti al posto dell'attacco
-        e.wrap.classList.add('is-lunge');
-        dur = 0.9 / speed;
-    } else if (atk && !e.removed) {
+    if (atk && !e.removed) {
         e.wrap.classList.add('is-attacking');
         dur = await playMedia(atk);
+        // i boss hanno mosse corte (meno di un secondo): finita la mossa tornano alla posa ferma, che si muove
+        if (e.u.monster) battleTimeout(() => e.wrap.classList.remove('is-attacking'), dur * 1000);
     }
     const hits = sk ? Math.max(1, sk.h || 1) : (e.u.monster ? 1 + Math.floor(Math.random() * 2) : burstInfo(e.u, 'atk').hits);
     const touched = new Set();
@@ -10515,7 +10943,8 @@ async function msStrike(e, sk, tcond) {
         at(() => {
             if (e.dead || e.ko) return;
             if (mode === 'all') {
-                actors.forEach((a, j) => { if (a && !a.dead) msHitUnit(e, j, k, hits, sk, touched); });
+                const only = sk && sk.byel ? [...e.ms.sealHit] : sk && sk.pos;
+                actors.forEach((a, j) => { if (a && !a.dead && (!only || only.includes(j)) && !(down && fxAny(activeFx(j), 'stealth'))) msHitUnit(e, j, k, hits, sk, touched); });
             } else if (mode === 'rnd') {
                 const j = msPickUnit(e, '');
                 if (j >= 0) msHitUnit(e, j, k, hits, sk, touched);
@@ -10526,7 +10955,8 @@ async function msStrike(e, sk, tcond) {
     }
     await waitReal(dur * 1000);
     if (run && run.hitFrames.length) await wait(run.left(Math.max(...run.hitFrames) + 8));
-    e.wrap.classList.remove('is-attacking', 'is-casting', 'is-lunge');
+    e.wrap.classList.remove('is-attacking', 'is-casting');
+    if (down) down.forEach(j => msReviveOne(j, sk.rev));
     endAtkHold(e);
     if (atk && atk.video) atk.el.pause();
     if (move === 1) await animateTo(e.wrap, { transform: away }, { transform: still }, MOVE_BACK, 'ease-in-out');
@@ -10542,46 +10972,154 @@ async function msStrike(e, sk, tcond) {
 
 // abilità: danni e/o effetti (cure, potenziamenti, scudo, riduzione dei danni...)
 async function msSkill(e, sk, ch) {
-    const deals = sk.h || sk.fix || sk.hpd || sk.ko;
-    if (sk.idle && !deals) {
-        // "si prepara..." / "trema...": solo la scritta, è l'avviso di quello che arriva
-        msBanner(msTrName(sk.n) || sk.n, true);
-        e.wrap.classList.add('is-casting');
-        await wait(900);
+    const deals = sk.h || sk.fix || sk.hpd || sk.kill || sk.hp1;
+    const name = msSkillName(sk);
+    if (!deals) {
+        if (name) msBanner(name, !!sk.idle && !sk.noidle);
+        if (name || sk.sum) e.wrap.classList.add('is-casting');
+        await wait(!name && !sk.sum ? 60 : sk.idle ? 900 : 700);
         e.wrap.classList.remove('is-casting');
-        return;
-    }
-    if (deals) await msStrike(e, sk, ch && ch.t);
-    else {
-        msBanner(msTrName(sk.n) || sk.n);
-        e.wrap.classList.add('is-casting');
-        await wait(700);
-        e.wrap.classList.remove('is-casting');
-    }
-    if (e.dead || e.ko) return;
-    const allies = msAlive();
-    const healTo = e.md.ai ? allies : [e];
-    if (sk.heal) {
-        const v = Math.round(sk.heal[0] + Math.random() * Math.max(0, sk.heal[1] - sk.heal[0]));
-        healTo.forEach(x => { const n = synHeal(x, v); x.hp = Math.min(x.maxHp, x.hp + n); floatOnEnemy(x, '+' + fmt(n), 'is-heal'); });
-    }
+    } else await msStrike(e, sk, ch && ch.t);
+    if (e.dead || (e.ko && !sk.self && !sk.end)) return;
+    if (actors.every(x => !x || x.dead) && !sk.rev) return;          // squadra a terra: niente altro
+    const allies = msAlive(), m = e.ms;
+    const team = sk.all || e.md.ai ? allies : [e];
+    const range = v => (Array.isArray(v) ? v[0] + Math.random() * Math.max(0, v[1] - v[0]) : v);
+    const healBy = (x, v) => { const n = synHeal(x, Math.round(v)); x.hp = Math.min(x.maxHp, x.hp + n); floatOnEnemy(x, '+' + fmt(n), 'is-heal'); };
+    if (sk.swipe) { m.bufs = []; m.mits = []; m.regen = null; m.refl = null; m.bar = 0; m.els = []; m.ign = 0; floatOnEnemy(e, tx(MF.nobuff), 'is-debuff'); }
+    if (sk.noidol) m.idol = 0;
+    if (sk.mhp) { e.maxHp = sk.mhp; healBy(e, sk.mhp); }
+    if (sk.healp) healBy(e, Math.max(0, e.maxHp * sk.healp / 100 - (e.hp > 1 ? 0 : e.hp)));
+    if (sk.heal) (sk.to ? allies.filter(x => x.md.n === sk.to) : team).forEach(x => healBy(x, range(sk.heal)));
     if (sk.regen) {
-        const v = Math.round(sk.regen[0] + Math.random() * Math.max(0, sk.regen[1] - sk.regen[0]));
-        healTo.forEach(x => { x.ms.regen = { v, t: sk.regen[2] || 3 }; floatOnEnemy(x, 'HP↑', 'is-buff'); });
+        const v = Math.round(range(sk.regen));
+        team.forEach(x => { x.ms.regen = { v, t: sk.regen[2] || 3 }; floatOnEnemy(x, 'HP↑', 'is-buff'); });
     }
-    if (sk.buf) {
-        const who = e.md.ai ? allies : [e];
-        who.forEach(x => {
-            x.ms.buf = { atk: sk.buf.atk || 0, def: sk.buf.def || 0, crit: sk.buf.crit || 0, t: (sk.buf.t || 3) + 1 };
-            floatOnEnemy(x, ['atk', 'def', 'crit'].filter(s => sk.buf[s]).map(s => (s === 'crit' ? 'CRT' : s.toUpperCase()) + '↑').join(' '), 'is-buff');
-        });
-    }
-    if (sk.mit) { e.ms.mit = { n: sk.mit[0], t: sk.mit[1] + 1 }; floatOnEnemy(e, 'DMG↓', 'is-buff'); }
-    if (sk.bar) { e.ms.bar = sk.bar; floatOnEnemy(e, 'BARRIER', 'is-buff'); }
-    if (sk.cure) { allies.forEach(x => { x.ails = {}; }); }
+    if (sk.buf) team.forEach(x => {
+        msAddBuf(x, sk.n, sk.buf);
+        const up = ['atk', 'def', 'crit'].filter(s => sk.buf[s]).map(s => (s === 'crit' ? 'CRT' : s.toUpperCase()) + (sk.buf[s] > 0 ? '↑' : '↓')).join(' ');
+        if (up) floatOnEnemy(x, up, 'is-buff');
+    });
+    if (sk.xh) team.forEach(x => { msAddBuf(x, sk.n + '+', { xh: sk.xh[0], t: sk.xh[1] }); floatOnEnemy(x, 'HIT↑', 'is-buff'); });
+    if (sk.ignb) team.forEach(x => { msAddBuf(x, sk.n + '!', { ign: 1, t: sk.ignb }); floatOnEnemy(x, 'DEF ✕', 'is-buff'); });
+    if (sk.mit) (Array.isArray(sk.mit[0]) ? sk.mit : [sk.mit]).forEach(([n, t, only, but]) => team.forEach(x => {
+        const key = (only || []).join() + '/' + (but || []).join();
+        x.ms.mits = x.ms.mits.filter(y => y.key !== key);
+        x.ms.mits.push({ key, n, t: t + 1, e: only || null, x: but || null });
+        floatOnEnemy(x, n >= 100 && !only && !but ? tx(MF.invul) : 'DMG↓', 'is-buff');
+    }));
+    if (sk.refl) { m.refl = { n: sk.refl[0], t: sk.refl[1] + 1 }; floatOnEnemy(e, tx(MF.refl), 'is-buff'); }
+    if (sk.bar) { m.bar = sk.bar; floatOnEnemy(e, tx(MF.bar), 'is-buff'); }
+    if (sk.idol) { m.idol = Math.max(m.idol, sk.idol); floatOnEnemy(e, tx(MF.kores), 'is-buff'); }
+    if (sk.cure) team.forEach(x => { x.ails = {}; });
+    if (sk.inj) e.ails[sk.inj] = 3;
+    if (sk.els) { sk.els.forEach(x => { if (!m.els.includes(x)) m.els.push(x); }); floatOnEnemy(e, tx(MF.els) + ' +' + sk.els.length, 'is-buff'); }
     if (sk.sel && ELEMENTS.includes(sk.sel)) { e.el = sk.sel; updateTargetInfo(); }
-    if (sk.self) defeatEnemy(e);
+    if (sk.ls && sk.t !== 'one') { MS.lsOff = sk.ls + 1; msUnitsUp().forEach(j => { refreshMaxHp(j); floatOnUnit(j, tx(MF.nolead), 'is-debuff'); }); }
+    if (!deals) {
+        // effetti sulla squadra senza danni: su tutti, su uno o sui posti scritti
+        const list = sk.t === 'one' ? [msAim(e, sk)].filter(j => j >= 0) : msSpots(sk) || msUnitsUp();
+        list.filter(j => !sk.used || MS.now.who.has(j) || actors[j].guarding).forEach(j => msTouch(e, j, sk));
+    }
+    if (sk.rev && !sk.flip) msReviveAll(sk.rev);
+    if (sk.guts) msUnitsUp().forEach(j => { giveBuff(j, { k: 'ko', v: 100, once: true, times: 1, dur: sk.guts, who: 'all' }, 'ms', j); floatOnUnit(j, tx(MF.kores), 'is-buff'); });
+    if (sk.fill && sk.t !== 'one') msUnitsUp().forEach(j => { fillGauge(j, 999); floatOnUnit(j, 'BB MAX', 'is-buff'); });
+    if (sk.od) { addOd(num(sk.od)); updateOd(); }
+    if (sk.seal) { m.seal = sk.seal; m.sealHit = new Set(); }
+    if (sk.tier) { m.tier = sk.tier; msBarrierUp(e); }
+    if (sk.low) e.hp = 1;
+    if (sk.soft) { m.soft = sk.soft; floatOnEnemy(e, 'DMG↓', 'is-buff'); }
+    if (sk.sum) await msSummon(e, sk.sum);
+    if (sk.end) { e.ms.idol = 0; e.md = Object.assign({}, e.md, { next: null }); defeatEnemy(e); enemies.forEach(x => { if (!x.dead && !x.ko) { x.ms.idol = 0; defeatEnemy(x); } }); }
+    if (sk.self) { e.ms.idol = 0; defeatEnemy(e); }
+    updateTargetInfo();
     renderEffectsSoon();
+}
+
+// nome dell'abilità: le frasi che avvisano di quello che sta per succedere sono nella lingua del sito (battle/lines.json)
+function msSkillName(sk) {
+    if (!sk.n && sk.sum) return sk.sum.map(k => msTrName(MS.data.e[k].n)).join(' · ');
+    const t = MS.lines && MS.lines[sk.n], k = ['it', 'es', 'fr', 'zh-CN', 'ja'].indexOf(lang());
+    return (t && k >= 0 && t[k]) || msTrName(sk.n) || sk.n;
+}
+// a chi mira un'abilità su una sola unità
+function msAim(e, sk) {
+    const up = msUnitsUp(), one = list => (list.length ? list[Math.floor(Math.random() * list.length)] : -1), m = e.ms;
+    if (sk.marked && m.mark != null && up.includes(m.mark)) return m.mark;
+    if (sk.pos) return one(sk.pos.filter(j => up.includes(j)));
+    if (sk.ubbt) { const j = one(up.filter(k => MS.now.ubbWho.has(k))); if (j >= 0) return j; }
+    if (sk.tc === 'down') { const j = one(up.filter(k => actors[k].debuffs.length)); if (j >= 0) return j; }
+    if (sk.tc === 'curse') { const j = one(up.filter(k => actors[k].ails.curse)); if (j >= 0) return j; }
+    return msPickUnit(e, sk.tc || '');
+}
+// posti della squadra colpiti da un'abilità ("la fila in alto", "in basso a destra"...)
+const msSpots = sk => (sk.pos ? sk.pos.filter(j => actors[j] && !actors[j].dead) : null);
+// scudo che protegge da tutto e cade solo se attacca il numero giusto di unità (le altre in difesa)
+function msBarrierUp(e) {
+    e.ms.mits = e.ms.mits.filter(y => y.key !== 'tier');
+    e.ms.mits.push({ key: 'tier', n: 100, t: 999, e: null, x: null });
+}
+function msBarrierTest(e) {
+    if (!e.md.barrier || !e.ms.tier) return;
+    const n = msUnitsUp().filter(j => acted.has(j) && !actors[j].guarding).length;
+    if (n !== e.ms.tier) return;
+    e.ms.mits = e.ms.mits.filter(y => y.key !== 'tier');
+    floatOnEnemy(e, tx(MF.nobar), 'is-debuff');
+}
+
+// effetti che un'abilità lascia su un'unità (una volta sola per abilità)
+function msTouch(e, j, sk) {
+    const b = actors[j];
+    if (!b || b.dead) return;
+    if (sk.wipe && !sk.wipe0 && Math.random() * 100 < sk.wipe) msStrip(j);
+    Object.keys(sk.ail || {}).forEach(x => msInflict(j, x, sk.ail[x]));
+    (sk.down ? (Array.isArray(sk.down[0]) ? sk.down : [sk.down]) : []).forEach(([stat, v, turns, p]) => {
+        if (p && Math.random() * 100 >= p) return;
+        if (activeFx(j).some(({ f }) => f.k === 'nodebuff' && (!f.stats || !f.stats.length || f.stats.includes(stat)))) { floatOnUnit(j, tx(MT.immune), 'is-buff', stat.toUpperCase() + '↓ ✕'); return; }
+        b.debuffs = b.debuffs.filter(d => d.stat !== stat);
+        b.debuffs.push({ stat, v: Math.min(90, v), turns: turns + 1 });
+        floatOnUnit(j, stat.toUpperCase() + '↓', 'is-debuff');
+    });
+    if ((sk.bbd || sk.bcd) && b.gauge && !synGuard(j, 'drain') && !(sk.bbp && Math.random() * 100 >= sk.bbp)) {
+        b.gauge = Math.max(0, sk.bcd ? b.gauge - sk.bcd : b.gauge * (1 - sk.bbd / 100));
+        if (b.ubbMode && b.gauge < gaugeMax(b)) b.ubbMode = false;
+        updateCardGauge(j);
+        updateOd();
+        floatOnUnit(j, 'BB↓', 'is-debuff');
+    }
+    if (sk.dot && Math.random() * 100 < (sk.dot[2] || 100)) { b.sting = { d: Math.max(1, e.md.atk * sk.dot[0] / 100), t: sk.dot[1] }; floatOnUnit(j, 'DOT', 'is-ail'); }
+    if (sk.slow) { b.slow = { v: sk.slow[0], t: sk.slow[1] + 1 }; floatOnUnit(j, 'BC↓', 'is-debuff'); }
+    if (sk.leak) { b.leak = { v: sk.leak[0], t: sk.leak[1] }; floatOnUnit(j, 'BB↓', 'is-debuff'); }
+    if (sk.ls && sk.t === 'one') { b.lsOff = sk.ls + 1; refreshMaxHp(j); floatOnUnit(j, tx(MF.nolead), 'is-debuff'); }
+    if (sk.fill && sk.t === 'one') { fillGauge(j, 999); floatOnUnit(j, 'BB MAX', 'is-buff'); }
+    if (sk.flipbb && gaugeMax(b)) {                      // barra piena: la svuota; se no la riempie
+        const full = b.gauge >= gaugeMax(b);
+        if (!full) { fillGauge(j, 999); floatOnUnit(j, 'BB MAX', 'is-buff'); }
+        else if (!synGuard(j, 'drain')) { b.gauge = 0; b.ubbMode = false; updateCardGauge(j); updateOd(); floatOnUnit(j, 'BB↓', 'is-debuff'); }
+    }
+    if (sk.mark) e.ms.mark = j;
+    if (sk.order) e.ms.order = { j, t: MS.bturn };
+    if (sk.mark || sk.order) floatOnUnit(j, tx(MF.mark), 'is-ail');
+    updateBadges();
+}
+
+// tutta la squadra torna in piedi (abilità di alcuni boss: "rianima tutti i nemici")
+function msReviveAll(pct) {
+    if (MS.over) return;
+    actors.forEach((x, j) => msReviveOne(j, pct));
+}
+function msReviveOne(j, pct) {
+    const x = actors[j];
+        if (!x || !x.dead || MS.over) return;
+        fxInit(x);
+        x.dead = false;
+        x.maxHp = Math.max(1, unitFinal(j).final.hp);
+        x.hp = Math.max(1, Math.round(x.maxHp * pct / 100));
+        x.wrap.classList.remove('is-dead');
+        updateCardHp(j);
+        updateCardGauge(j);
+        setCardState(j);
+        floatOnUnit(j, tx(MF.revived), 'is-heal');
 }
 
 // nome dell'abilità del nemico (striscia rossa in alto, come le BB delle unità)
@@ -10594,16 +11132,20 @@ function msBanner(text, warn) {
     msBanner.timer = setTimeout(() => box.classList.remove('is-enemy', 'is-warn'), 1800);
 }
 
-// il turno di un nemico: da 1 a più azioni (come nel gioco)
+// il turno di un nemico: da 1 a più azioni (come nel gioco); le abilità legate a turni e soglie di vita si aggiungono
 async function msEnemyActs(e) {
     if (e.dead || e.ko) return;
+    const m = e.ms;
+    if (m.wait === MS.bturn) return;                    // appena arrivato in campo: attacca dal turno dopo
+    msBarrierTest(e);
+    if (m.order && m.order.t < MS.bturn - 1) m.order = null;
+    (e.md.sk || []).forEach(s => (s.w || []).forEach(g => g.forEach(c => { if (/^since/.test(c[0]) && m.under[c[1]] == null && msHpPct(e) <= c[1]) m.under[c[1]] = MS.bturn; })));
     if (e.ails.paralysis) { floatOnEnemy(e, ailName('paralysis'), 'is-ail'); return; }
     const act = e.md.act || [1, 1];
     const lo = act[0] || 1, hi = Math.max(lo, act[1] || lo);
     const n = lo + Math.floor(Math.random() * (hi - lo + 1));
-    e.ms.skTurn = false;
-    e.ms.actTurn = 0;
-    for (let k = 0; k < n; k++) {
+    Object.assign(m, { skTurn: false, actTurn: 0, forced: 0, stop: false, n });
+    for (let k = 0; e.md.w ? k < 12 : k < n; k++) {
         if (e.dead || e.ko || MS.over || actors.every(x => !x || x.dead)) break;
         await battleGo();
         const ch = e.md.w ? msChooseOurs(e) : msChooseReal(e);
@@ -10611,20 +11153,20 @@ async function msEnemyActs(e) {
         const sk = ch.a === 'sk' ? (e.md.sk || [])[ch.s] : null;
         if (ch.a === 'wait') { /* aspetta */ }
         else if (sk) {
-            e.ms.skTurn = true;
-            e.ms.lastSk = ch.s;
-            e.ms.lastSkTurn = MS.bturn;
-            e.ms.lastSkName = sk.n;
-            if (ch.k != null) e.ms.usedTurn[ch.k] = MS.bturn;
+            m.skTurn = true;
+            m.at[ch.s] = MS.bturn;
+            m.log[sk.n] = MS.bturn;
+            if (ch.k != null) m.usedTurn[ch.k] = MS.bturn;
+            if (sk.idle && !sk.go) m.stop = true;       // "si prepara...": in questo turno non fa altro
             await msSkill(e, sk, ch);
         } else {
             await msStrike(e, null, ch.t);
         }
-        e.ms.actTurn += 1;
-        e.ms.acts += 1;
+        if (!ch.f) m.actTurn += 1;
+        m.acts += 1;
         if (ch.k != null) {
-            e.ms.last[ch.k] = e.ms.acts;
-            e.ms.uses[ch.k] = (e.ms.uses[ch.k] || 0) + 1;
+            m.last[ch.k] = m.acts;
+            m.uses[ch.k] = (m.uses[ch.k] || 0) + 1;
         }
         await wait(120);
     }
@@ -10636,7 +11178,7 @@ function msEnemyTurnStart() {
         const pas = e.md.pas || {};
         let heal = 0;
         if (pas.th) heal += pas.th[0] + Math.random() * Math.max(0, pas.th[1] - pas.th[0]);
-        if (e.ms.regen && e.ms.regen.t > 0) heal += e.ms.regen.v;
+        if (e.ms.regen && e.ms.regen.t > 0) heal += e.ms.regen.v * (pas.sickHeal && e.ails.sick ? 0.01 : 1);
         heal = synHeal(e, Math.round(heal));
         if (heal > 0 && e.hp < e.maxHp) {
             e.hp = Math.min(e.maxHp, e.hp + heal);
@@ -10649,10 +11191,11 @@ function msEnemyTurnStart() {
 function msEnemyTick() {
     enemies.forEach(e => {
         if (!e.ms) return;
-        ['buf', 'mit', 'regen'].forEach(k => {
+        ['regen', 'refl'].forEach(k => {
             const x = e.ms[k];
             if (x) { x.t -= 1; if (x.t <= 0) e.ms[k] = null; }
         });
+        ['bufs', 'mits'].forEach(k => { e.ms[k].forEach(x => { x.t -= 1; }); e.ms[k] = e.ms[k].filter(x => x.t > 0); });
     });
 }
 
@@ -10664,109 +11207,503 @@ async function msEnemyTurn() {
     msEnemyTick();
 }
 
-/* ---------- cose lasciate dai nemici sconfitti: zel, karma, oggetti, catture, forzieri ---------- */
-function msDrop(e) {
-    if (!e.md || e.dropped) return;
-    e.dropped = true;
-    const mdr = (MS.m && MS.data.m[MS.m.id] && MS.data.m[MS.m.id].dr) || {};
-    const dr = e.md.dr || {};
-    const z = dr.z || mdr.z || 0, k = dr.k || mdr.k || 0;
-    const zel = z ? Math.round(z * (0.5 + Math.random() * 0.5)) : 0;
-    const karma = k ? Math.round(k * (0.5 + Math.random() * 0.5)) : 0;
-    let delay = 0;
-    const pop = (text, cls) => { later(() => floatOnEnemy(e, text, cls), delay); delay += 260; };
-    if (zel) { MS.zel += zel; pop('+' + fmt(zel) + ' Zel', 'is-zel'); }
-    if (karma) { MS.karma += karma; pop('+' + fmt(karma) + ' Karma', 'is-karma'); }
-    (dr.i || mdr.i || []).forEach(([idx, pct]) => {
-        if (Math.random() * 100 < pct) {
-            MS.items[idx] = (MS.items[idx] || 0) + 1;
-            const it = MS.data.it[idx] || ['?'];
-            pop(msTrName(it[0]), 'is-item');
-        }
-    });
-    const uid = e.md.u;
-    const capPct = typeof dr.c === 'number' ? dr.c : ((mdr.c || []).includes(String(uid)) ? 8 : 0);
-    if (uid && capPct && !e.md.boss && Math.random() * 100 < capPct) {
-        MS.caps[uid] = (MS.caps[uid] || 0) + 1;
-        pop(tx(MT.capture), 'is-capture');
-    }
-    // forziere: cade a terra, si apre toccandolo dopo la vittoria (WIN!!)
-    const tb = dr.tb || mdr.tb;
-    if (tb && Math.random() * 100 < tb[0]) msSpawnChest(e, tb, mdr);
-    msHud();
+/* ---------- cose che escono dai nemici e dagli scrigni ----------
+   Come nel gioco: zel, karma e oggetti saltano fuori dai nemici MENTRE vengono colpiti (il resto quando sono sconfitti),
+   restano a terra in mezzo ai cristalli e, finito il turno della squadra, zel e karma volano ai contatori in alto.
+   Disegni e animazioni originali in img/Battle img/Drop (60 scatti al secondo, i tempi sono quelli dei file del gioco) */
+const MS_DROP_DIR = MS_IMG + 'Drop/', MS_GET_DIR = MS_IMG + 'Unit Get/';
+const msPics = new Map();
+function msPic(src) {
+    let img = msPics.get(src);
+    if (!img) { img = new Image(); img.src = src; msPics.set(src, img); }
+    return img;
 }
-
-/* ---------- forzieri ---------- */
-const MS_CHEST_SVG = `<svg class="ms-chest-svg" viewBox="0 0 48 40" aria-hidden="true">
-    <path class="ms-chest-lid" d="M5 17 Q5 5 24 5 Q43 5 43 17 Z" fill="#9a5a1c" stroke="#3b1e05" stroke-width="1.5"/>
-    <path class="ms-chest-lid" d="M21 5.3 h6 v11.7 h-6 Z M8 9 h3 v8 h-3 Z M37 9 h3 v8 h-3 Z" fill="#e9c356" stroke="#6b4a07" stroke-width="0.8"/>
-    <rect x="5" y="17" width="38" height="20" rx="1.5" fill="#b8702a" stroke="#3b1e05" stroke-width="1.5"/>
-    <path d="M5 21 h38 M5 33 h38" stroke="#6b3a0c" stroke-width="1.2"/>
-    <path d="M21 17 h6 v20 h-6 Z" fill="#e9c356" stroke="#6b4a07" stroke-width="0.8"/>
-    <rect x="21.5" y="19" width="5" height="6" rx="1" fill="#fff3b0" stroke="#6b4a07" stroke-width="0.8"/>
-</svg>`;
-const MS_HAND_SVG = `<svg class="ms-hand-svg" viewBox="0 0 24 30" aria-hidden="true">
-    <path d="M9 2 q2-1.5 3.5 0 v11 l1-0.5 q1.8-0.6 2.6 0.8 l0.4 0.6 q1.8-0.8 2.7 0.8 q1.9-0.5 2.6 1.3 v6 q0 5-4 7 h-7 q-3-1-5-5 l-3-5 q-0.8-1.8 0.8-2.6 q1.4-0.5 2.6 0.9 l1.3 1.6 Z" fill="#fff" stroke="#222" stroke-width="1.3" stroke-linejoin="round"/>
-</svg>`;
-
-function msSpawnChest(e, tb, mdr) {
-    const box = $('sceneDrops');
-    if (!box) return;
-    const el = document.createElement('div');
-    el.className = 'ms-chest notranslate';
-    el.innerHTML = `<span class="ms-chest-tap"><b>${esc(tx(MT.tap))}</b>${MS_HAND_SVG}</span>${MS_CHEST_SVG}<span class="ms-chest-beam"></span>`;
-    const x = Math.max(0.06, Math.min(0.6, e.spot.x + (Math.random() - 0.5) * 0.08));
-    const y = Math.max(0.55, Math.min(0.9, e.spot.y + (Math.random() - 0.3) * 0.06));
-    el.style.left = `${(x * 100).toFixed(2)}%`;
-    el.style.top = `${(y * 100).toFixed(2)}%`;
-    box.appendChild(el);
-    // cosa c'è dentro: un oggetto, zel o karma
-    let content;
-    const itemPool = tb[1] >= 0 ? [tb[1]] : (mdr.i || []).map(x2 => x2[0]);
-    const r = Math.random();
-    if (itemPool.length && r < 0.45) content = { t: 'i', v: itemPool[Math.floor(Math.random() * itemPool.length)] };
-    else if (tb[3] && r < 0.7) content = { t: 'k', v: tb[3] };
-    else content = { t: 'z', v: tb[2] || 100 };
-    const c = { el, content, opened: false, x, y };
-    el.addEventListener('click', ev => { ev.stopPropagation(); msOpenChest(c); });
-    el.addEventListener('pointerdown', ev => ev.stopPropagation());
-    MS.chests.push(c);
+// fr = [disegno, scatti] uno dopo l'altro; sc = grandezza sul campo
+const MS_COINS = {
+    z: { src: MS_DROP_DIR + 'drop_zel.png', fr: [[0, 10], [1, 10], [2, 10]], sc: 0.95 },
+    k: { src: MS_DROP_DIR + 'drop_karma.png', fr: [[0, 50], [1, 10], [2, 10], [1, 10]], sc: 0.95 }
+};
+const MS_ITEM_SIZE = 58;                  // oggetti: grandezza in pixel del gioco
+const MS_COINS_MAX = 4, MS_COINS_BOSS = 10;       // quante monete al massimo lascia un nemico (o un boss)
+const MS_FLY = 620;                       // millisecondi: zel e karma volano ai contatori
+const msRand = (a, b) => a + Math.random() * (b - a);
+const msMix = (a, b, p) => a + (b - a) * p;
+const msSmooth = p => (p <= 0 ? 0 : p >= 1 ? 1 : p * p * (3 - 2 * p));
+function msCell(fr, ms) {
+    let t = (Math.max(0, ms) * 60 / 1000) % fr.reduce((s, x) => s + x[1], 0);
+    for (const [n, k] of fr) { if (t < k) return n; t -= k; }
+    return fr[0][0];
 }
+// un disegno intero o un pezzo, centrato in (x, y), con grandezza e rotazione
+function msQuad(L, img, x, y, w, h, rot, sx, sy, sw, sh, col, al, add) {
+    const co = Math.cos(rot || 0), si = Math.sin(rot || 0), kx = w / sw, ky = h / sh;
+    L.quad(img, co * kx, si * kx, -si * ky, co * ky, x - co * w / 2 + si * h / 2, y - si * w / 2 - co * h / 2, sx, sy, sw, sh, col[0], col[1], col[2], al, !!add);
+}
+const MS_WHITE = [1, 1, 1];
+const msItemOf = idx => (MS.data && MS.data.it[idx]) || ['?', ''];
+// nome dell'oggetto nella lingua del sito (data/story/battle/items.json: italiano, spagnolo, francese, cinese, giapponese)
+const msItemName = idx => {
+    const n = msItemOf(idx)[0], t = MS.itemTr && MS.itemTr[n], k = ['it', 'es', 'fr', 'zh-CN', 'ja'].indexOf(lang());
+    return (t && k >= 0 && t[k]) || msTrName(n);
+};
 
-function msChestFloat(c, text, cls) {
-    const W = $('teamScene').clientWidth, H = $('teamScene').clientHeight;
+// scritta che sale dal campo (nome di un oggetto)
+let msNames = [];
+function msFloatAt(x, y, text, cls) {
+    // nomi vicini nello stesso momento: uno sopra l'altro, non uno sull'altro
+    const now = gameNow(), step = $('teamScene').clientWidth / 640 * 21;
+    msNames = msNames.filter(n => now - n.t < 1200);
+    while (msNames.some(n => Math.abs(n.x - x) < step * 6 && Math.abs(n.y - y) < step * 0.95)) y -= step;
+    msNames.push({ x, y, t: now });
     const d = document.createElement('div');
     d.className = 'dmg notranslate ' + (cls || '');
     d.textContent = text;
-    d.style.left = `${(c.x * W).toFixed(1)}px`;
-    d.style.top = `${(c.y * H - H * 0.12).toFixed(1)}px`;
+    d.style.left = `${x.toFixed(1)}px`;
+    d.style.top = `${y.toFixed(1)}px`;
     $('sceneFx').appendChild(d);
     d.addEventListener('animationend', () => d.remove(), { once: true });
-    setTimeout(() => d.remove(), 2200);
+    setTimeout(() => d.remove(), 2600);
 }
 
-function msOpenChest(c) {
-    if (c.opened) return;
-    c.opened = true;
-    c.el.classList.remove('is-tap');
-    c.el.classList.add('is-open', 'is-' + c.content.t);
-    const v = c.content.v;
-    if (c.content.t === 'i') {
-        MS.items[v] = (MS.items[v] || 0) + 1;
-        const it = MS.data.it[v] || ['?'];
-        msChestFloat(c, msTrName(it[0]), 'is-item');
-    } else if (c.content.t === 'k') {
-        MS.karma += v;
-        msChestFloat(c, '+' + fmt(v) + ' Karma', 'is-karma');
-    } else {
-        MS.zel += v;
-        msChestFloat(c, '+' + fmt(v) + ' Zel', 'is-zel');
+// il contatore in alto che riceve zel, karma o unità: dove sta rispetto al campo
+function msCounterSpot(cls) {
+    const stage = battleStage(), ic = document.querySelector(`#msHead .ms-ic.${cls}`);
+    if (!stage || !ic) return { x: stage ? stage.W * 0.1 : 0, y: -20 };
+    const r = ic.getBoundingClientRect(), s = $('teamScene').getBoundingClientRect();
+    return { x: r.left + r.width / 2 - s.left, y: Math.min(-r.height * 0.6, r.top + r.height / 2 - s.top) };
+}
+function msCounterPop(sel) {
+    const el = document.querySelector(sel), now = performance.now();
+    if (!el || !el.animate || now - (+el.dataset.pop || 0) < 110) return;
+    el.dataset.pop = now;
+    el.animate([{ transform: 'scale(1.16)', filter: 'brightness(1.7)' }, { transform: 'none', filter: 'none' }], { duration: 230 / speed, easing: 'ease-out' });
+}
+
+// scrigni, monete e oggetti si disegnano sempre SOPRA ai cristalli a terra, così si vedono
+let msGround = [], msGroundId = 0;
+function msRaise() {
+    const stage = battleStage(), my = ++msGroundId;
+    if (stage) stage.add({
+        l: 'front', draw(L, now, dt) {
+            if (my !== msGroundId) return false;         // ce n'è uno più nuovo, disegnato dopo
+            let still = true;
+            const list = msGround;
+            msGround = [];
+            const left = list.filter(d => { const r = d(L, now, dt); if (r !== 'still' && r !== false) still = false; return r !== false; });
+            msGround = left.concat(msGround);
+            return msGround.length ? (still ? 'still' : true) : false;
+        }
+    });
+}
+function msPut(draw) { msGround.push(draw); msRaise(); }
+
+/* una moneta, una sfera di karma o un oggetto: salta da "from", cade in "land" e resta lì.
+   kind: z = zel, k = karma, i = oggetto; v = quanto vale (o quale oggetto) */
+function msPiece(kind, v, from, land, o) {
+    o = o || {};
+    const c = { kind, v, land, pos: { x: from.x, y: from.y }, fly: null, fade: 0 };
+    let given = false;
+    const give = () => {
+        if (given) return;
+        given = true;
+        if (kind === 'i') { MS.items[v] = (MS.items[v] || 0) + 1; msCounterPop('#msFoot .ms-bag'); }
+        else if (kind === 'k') { MS.karma += v; msCounterPop('#msHead .ms-count.is-k'); }
+        else { MS.zel += v; msCounterPop('#msHead .ms-count.is-z'); }
+        msHud();
+    };
+    const stage = battleStage();
+    c.give = give;
+    c.flyNow = done => { give(); done(); };
+    if (!stage) return c;
+    const G = stage.W / 640, H = stage.H, item = kind === 'i', spr = MS_COINS[kind];
+    const img = msPic(item ? MS_STORY_IMG.item + msItemOf(v)[1] : spr.src);
+    const size = (item ? MS_ITEM_SIZE : 32 * spr.sc) * G;
+    const t0 = gameNow() + (o.late || 0), dur = 700 * msRand(0.92, 1.12), look = Math.random() * 1000;
+    const peak = Math.min(from.y, land.y) - (o.up || msRand(0.06, 0.15) * H), mid = msMix(from.x, land.x, 0.5);
+    const turn = item ? (land.x < from.x ? -1 : 1) * Math.PI * 2 : 0;
+    // fine del turno: zel e karma volano ai contatori, gli oggetti finiscono nella borsa (Oggetti)
+    c.flyNow = done => {
+        const p0 = { x: c.pos.x, y: c.pos.y }, start = gameNow() + msRand(0, 260);
+        if (item) {
+            c.fly = { t0: start, dur: 520, p0, p1: { x: p0.x, y: p0.y - 0.05 * H }, p2: { x: p0.x, y: p0.y - 0.1 * H }, item: true, done: () => { give(); done(); } };
+            msFloatAt(p0.x, p0.y - size * 0.5, msItemName(v), 'is-item');
+        } else {
+            const to = msCounterSpot(kind === 'k' ? 'is-karma' : 'is-zel');
+            c.fly = { t0: start, dur: MS_FLY * msRand(0.9, 1.25), p0, p1: { x: p0.x + msRand(-0.12, 0.14) * stage.W, y: p0.y - msRand(0.2, 0.42) * H }, p2: to, done: () => { give(); done(); } };
+        }
+        stage.wake();
+    };
+    c.vanish = () => { c.fade = gameNow(); stage.wake(); };
+    msPut((L, now) => {
+        let x = land.x, y = land.y, sc = 1, al = 1, rot = 0, still = false;
+        if (c.fly) {
+            const f = c.fly, p = (now - f.t0) / f.dur;
+            if (p >= 1) { f.done(); return false; }
+            const q = p <= 0 ? 0 : f.item ? 1 - (1 - p) * (1 - p) : 0.35 * p + 0.65 * p * p, r = 1 - q;
+            x = r * r * f.p0.x + 2 * r * q * f.p1.x + q * q * f.p2.x;
+            y = r * r * f.p0.y + 2 * r * q * f.p1.y + q * q * f.p2.y;
+            if (f.item) al = 1 - Math.max(0, q - 0.35) / 0.65;
+        } else {
+            const p = (now - t0) / dur;
+            if (p < 0) return true;
+            if (p < 0.32) { const q = msSmooth(p / 0.32); x = msMix(from.x, mid, q); y = msMix(from.y, peak, q); sc = 0.45 + 0.55 * q; al = Math.min(1, q * 2); }
+            else if (p < 0.68) { const q = (p - 0.32) / 0.36; x = msMix(mid, land.x, q); y = msMix(peak, land.y, q * q); }
+            else if (p < 1) { const q = Math.abs(1 - (p - 0.68) / 0.16); y = land.y - 0.022 * H * (1 - q * q); }
+            else still = !c.fade;
+            rot = turn * Math.min(1, p / 0.68);
+            c.pos.x = x; c.pos.y = y;
+            if (c.fade) { al *= 1 - (now - c.fade) / 300; if (al <= 0) return false; }
+        }
+        if (img.naturalWidth) {
+            const cw = item ? img.naturalWidth : 32, ch = img.naturalHeight, s = size * sc;
+            msQuad(L, img, x, y - size * 0.32, s, s * ch / cw, rot, item ? 0 : msCell(spr.fr, now + look) * 32, 0, cw, ch, MS_WHITE, al);
+        }
+        return still ? 'still' : true;
+    });
+    return c;
+}
+
+// cosa lascia un nemico, diviso in monete: ognuna esce quando ha perso una certa parte della vita ("at")
+const msDr = () => (MS.m && MS.data.m[MS.m.id] && MS.data.m[MS.m.id].dr) || {};
+function msSplit(v, n) {
+    const out = [];
+    for (let k = n; k > 0; k--) { const x = Math.round(v / k); out.push(x); v -= x; }
+    return out.filter(x => x > 0);
+}
+function msLootPlan(e) {
+    if (e.loot) return e.loot;
+    const mdr = msDr(), dr = e.md.dr || {}, most = e.md.boss ? MS_COINS_BOSS : MS_COINS_MAX;
+    const z = dr.z || mdr.z || Math.round(((mdr.tb || [])[2] || 0) * 0.25), k = dr.k || mdr.k || Math.round(z * 0.65);
+    const L = [], at = () => msRand(0.12, 1);
+    [['z', z], ['k', k]].forEach(([kind, v]) => {
+        const tot = v ? Math.max(1, Math.round(v * msRand(0.5, 1))) : 0;
+        if (tot) msSplit(tot, Math.min(most, Math.max(1, Math.round(tot / 3)))).forEach(x => L.push({ kind, v: x, at: at() }));
+    });
+    (dr.i || mdr.i || []).forEach(([idx, pct]) => { if (Math.random() * 100 < pct) L.push({ kind: 'i', v: idx, at: at() }); });
+    e.loot = L.sort((a, b) => a.at - b.at);
+    return e.loot;
+}
+function msLootOut(e, x, late) {
+    const stage = battleStage();
+    if (!stage) { msPiece(x.kind, x.v, { x: 0, y: 0 }, { x: 0, y: 0 }).give(); return; }
+    const b = enemyBody(e), W = stage.W, H = stage.H;
+    const land = { x: Math.max(W * 0.03, Math.min(W * 0.6, b.x + msRand(-0.14, 0.15) * W)), y: Math.min(H * 0.93, (groundY(e) + msRand(0, 0.075)) * H) };
+    groundCrystals.push(msPiece(x.kind, x.v, { x: b.x, y: b.y }, land, { late }));
+}
+// a ogni colpo: escono le cose della parte di vita appena persa
+function msLootHit(e) {
+    if (!e.md || e.dropped) return;
+    const L = msLootPlan(e), lost = 1 - e.hp / e.maxHp;
+    for (let n = 0; L.length && L[0].at <= lost; n++) msLootOut(e, L.shift(), n * 45);
+}
+
+// nemico sconfitto: lascia tutto il resto, si vede se è catturato e se c'è lo scrigno
+function msDrop(e) {
+    if (!e.md || e.dropped) return;
+    msLootPlan(e).splice(0).forEach((x, n) => msLootOut(e, x, n * 45));
+    e.dropped = true;
+    const mdr = msDr(), dr = e.md.dr || {}, uid = e.md.u;
+    const capPct = typeof dr.c === 'number' ? dr.c : ((mdr.c || []).includes(String(uid)) ? 8 : 0);
+    if (uid && capPct && !e.md.boss && Math.random() * 100 < capPct) {
+        MS.caps[uid] = (MS.caps[uid] || 0) + 1;       // il contatore sale quando la luce ci arriva
+        e.captured = uid;
     }
-    MS.chestsOpened += 1;
-    msHud();
+    const tb = dr.tb || mdr.tb;
+    if (tb && Math.random() * 100 < tb[0]) msSpawnChest(e, tb, mdr);
 }
 
-/* ---------- barra in alto (zel, karma, forzieri) e in basso (Oggetti, Menu), come nel gioco ---------- */
+/* ---------- unità catturata ----------
+   dove c'era il nemico girano delle luci che si stringono, poi un lampo e la scritta del gioco (BattleUnitGetText):
+   fino a 2 stelle grigia, 3 stelle oro, 4 stelle rossa, da 5 stelle in su arcobaleno; alla fine una luce va al cavaliere in alto */
+const MS_GET = [
+    null,
+    { star: 1, n: 26, col: () => [0.72, 0.9, 1] },
+    { star: 1, n: 32, col: () => [1, 0.84, 0.3] },
+    { star: 2, n: 38, col: k => (k % 3 ? [1, 0.32, 0.18] : [1, 0.75, 0.3]) },
+    { star: 2, n: 48, col: (k, t) => msHue(k / 48 + t * 0.35) }
+];
+const MS_SWIRL = 1050, MS_GET_TIME = 1417, MS_ORB = 520;      // millisecondi: luci che girano, scritta (34 scatti a 24 al secondo), volo al contatore
+function msHue(h) {
+    const f = n => { const k = (n + h * 6) % 6; return 0.14 + 0.86 * Math.max(0, Math.min(1, Math.min(k, 4 - k))); };
+    return [f(5), f(3), f(1)];
+}
+function msTier(id) {
+    const u = unitById.get(String(id)), r = u ? (isOmni(u) ? 8 : num(u.rarity)) : 1;
+    return r >= 5 ? 4 : r === 4 ? 3 : r === 3 ? 2 : 1;
+}
+const msGetPic = tier => msPic(`${MS_GET_DIR}unit_get_${tier}_${{ 'zh-CN': 'zh' }[lang()] || lang()}.webp`);
+// tela con una luce tonda e una con un raggio (si disegnano una volta sola)
+const msLights = {};
+function msLight(kind) {
+    if (msLights[kind]) return msLights[kind];
+    const cv = document.createElement('canvas'), ray = kind === 'ray';
+    cv.width = 64; cv.height = ray ? 256 : 64;
+    const c = cv.getContext('2d'), d = c.createImageData(cv.width, cv.height);
+    for (let y = 0; y < cv.height; y++) for (let x = 0; x < 64; x++) {
+        let a;
+        if (ray) {
+            const t = 1 - y / 255, half = 5 + 25 * t, e = half - Math.abs(x - 31.5);      // stretto in basso, largo in alto
+            a = Math.max(0, Math.min(1, e / (2 + 5 * t))) * Math.pow(1 - t, 1.15);
+        } else {
+            const r = Math.hypot(x - 31.5, y - 31.5) / 31.5;
+            a = r >= 1 ? 0 : Math.pow(1 - r, 2.2) * 0.75 + (r < 0.3 ? Math.pow(1 - r / 0.3, 1.2) * 0.6 : 0);
+        }
+        const o = (y * cv.width + x) * 4;
+        d.data[o] = d.data[o + 1] = d.data[o + 2] = 255;
+        d.data[o + 3] = Math.min(255, a * 255);
+    }
+    c.putImageData(d, 0, 0);
+    msLights[kind] = cv;
+    return cv;
+}
+// grandezza della scritta a ogni scatto (dal file del gioco): arriva grande, rimbalza, si ferma e sparisce
+const MS_GET_KEYS = [[0, 1.5], [2, 1.28], [4, 1.11], [6, 1.2], [8, 1.11], [10, 1]];
+function msGetScale(f) {
+    for (let k = 1; k < MS_GET_KEYS.length; k++) {
+        const [f0, s0] = MS_GET_KEYS[k - 1], [f1, s1] = MS_GET_KEYS[k];
+        if (f < f1) return msMix(s0, s1, (f - f0) / (f1 - f0));
+    }
+    return 1;
+}
+function msCapture(e, late, textY) {
+    const stage = battleStage();
+    if (!stage) { MS.capsSeen += 1; msHud(); return Promise.resolve(); }
+    const tier = msTier(e.captured), T = MS_GET[tier], G = stage.W / 640, b = enemyBody(e), foot = e.spot.y * stage.H;
+    const glow = msLight('glow'), star = msPic(`${MS_GET_DIR}unit_get_star_${T.star}.webp`), pic = msGetPic(tier);
+    const t0 = gameNow() + late, up = Math.max(74 * G, Math.min(160 * G, b.up * 1.15)), R = Math.max(62, Math.min(110, up / G * 0.72)) * G;
+    const cy = foot - up * 0.45;
+    // luci: girano intorno al corpo salendo, poi si stringono al centro
+    const dots = Array.from({ length: T.n }, (_, k) => ({ k, a: msRand(0, Math.PI * 2), w: msRand(6.2, 9.6), r: msRand(0.75, 1.25), h: msRand(0, 1), v: msRand(0.25, 0.7), s: msRand(15, 30), d: msRand(0, 260), st: k % 5 === 0 }));
+    const swirl = back => (L, now) => {
+        const t = now - t0;
+        if (t < 0) return true;
+        if (t >= MS_SWIRL) return false;
+        for (const q of dots) {
+            for (let g = 0; g < 6; g++) {            // la scia
+                const u = t - q.d - g * 24;
+                if (u <= 0) break;
+                const life = u / (MS_SWIRL - q.d), a = q.a + q.w * u / 1000 * (1 + life * 0.8);
+                if ((Math.sin(a) < 0) !== back) continue;
+                const close = 1 - msSmooth((life - 0.62) / 0.38), rr = R * q.r * close * (1.12 - 0.12 * life);
+                const lift = (q.h + q.v * life) % 1, y0 = foot - up * lift;
+                const x = b.x + Math.cos(a) * rr, y = msMix(cy, y0 + Math.sin(a) * rr * 0.3, close);
+                const al = Math.min(1, u / 160) * (1 - g * 0.165) * (back ? 0.65 : 1), s = q.s * G * (1 - g * 0.12) * (0.8 + 0.35 * Math.sin(u / 60 + q.k));
+                const col = T.col(q.k, t / 1000);
+                if (q.st && !g && star.naturalWidth) msQuad(L, star, x, y, s * 2.4, s * 2.4, 0, 0, 0, star.naturalWidth, star.naturalHeight, col, al, true);
+                // sotto il colore pieno (sull'erba le sole luci diventano gialle), sopra la luce
+                msQuad(L, glow, x, y, s * 1.7, s * 1.7, 0, 0, 0, 64, 64, col, al * 0.9, false);
+                if (!g) msQuad(L, glow, x, y, s, s, 0, 0, 0, 64, 64, col, al, true);
+            }
+        }
+        return true;
+    };
+    stage.add({ l: 'back', draw: swirl(true) });
+    stage.add({ l: 'front', draw: swirl(false) });
+    // il nemico diventa luce
+    if (e.wrap.animate) e.wrap.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(3.2) saturate(0.3)' }], { duration: 420 / speed, delay: late / speed, fill: 'both', easing: 'ease-in' });
+
+    // lampo, scritta e stelline
+    const tt = t0 + MS_SWIRL - 60, stars = Array.from({ length: 13 }, (_, k) => ({ x: msRand(-0.48, 0.48), y: msRand(-0.4, 0.42), f: 9 + k * 0.85, s: msRand(26, 78) }));
+    stage.add({
+        l: 'top', draw(L, now) {
+            const t = now - tt;
+            if (t < 0) return true;
+            const f = t * 24 / 1000;
+            if (f >= 33) return false;
+            if (t < 380) {
+                const q = t / 380, col = T.col(3, q), s = (60 + 170 * q) * G;
+                msQuad(L, glow, b.x, cy, s, s, 0, 0, 0, 64, 64, col, 1 - q, true);
+                if (star.naturalWidth) msQuad(L, star, b.x, cy, s * 1.15, s * 1.15, q * 0.5, 0, 0, star.naturalWidth, star.naturalHeight, MS_WHITE, (1 - q) * 0.9, true);
+            }
+            const iw = pic.naturalWidth, ih = pic.naturalHeight;
+            if (!iw) return true;
+            // grandezze del gioco: la scritta normale è a misura piena, le altre sono disegnate grandi il doppio
+            const own = ih < 70 && tier > 1 ? 1.15 : tier === 1 ? (ih < 60 ? 1.15 : 1) : 0.5;
+            const w = Math.min(iw * own, tier === 1 ? 330 : 440) * G, h = w * ih / iw, sc = msGetScale(f), al = f < 28 ? 1 : Math.max(0, 1 - (f - 28) / 4);
+            const x = Math.max(w * 0.56 + 6 * G, Math.min(stage.W - w * 0.56 - 6 * G, b.x)), y = Math.max(h * 0.7, textY);
+            msQuad(L, pic, x, y, w * sc, h * sc, 0, 0, 0, iw, ih, MS_WHITE, al);
+            if (star.naturalWidth) for (const q of stars) {
+                const p = (f - q.f) / 9;
+                if (p <= 0 || p >= 1) continue;
+                const s = q.s * G * (p < 0.45 ? p / 0.45 : (1 - p) / 0.55);
+                msQuad(L, star, x + q.x * w, y + q.y * h, s, s, 0, 0, 0, star.naturalWidth, star.naturalHeight, MS_WHITE, al, true);
+            }
+            return true;
+        }
+    });
+
+    // la luce vola al cavaliere in alto: solo adesso il contatore sale
+    const ot = tt + 28 * 1000 / 24;
+    let seen = false;
+    const arrive = () => { if (seen) return; seen = true; MS.capsSeen += 1; msHud(); };
+    const to = msCounterSpot('is-cap'), from = { x: b.x, y: cy };
+    stage.add({
+        l: 'front', draw(L, now) {
+            const t = now - tt;
+            if (t < 0) return true;
+            const p = (now - ot) / MS_ORB;
+            if (p >= 1) { arrive(); return false; }
+            const at = q => { const r = 1 - q, mx = msMix(from.x, to.x, 0.25), my = from.y - 0.3 * stage.H; return { x: r * r * from.x + 2 * r * q * mx + q * q * to.x, y: r * r * from.y + 2 * r * q * my + q * q * to.y }; };
+            const beat = 1 + 0.12 * Math.sin(now / 70), grow = Math.min(1, t / 200);
+            for (let g = 6; g >= 0; g--) {
+                const q = Math.max(0, p - g * 0.045);
+                if (g && p <= 0) continue;
+                const o = at(q * q * 0.6 + q * 0.4), s = 34 * G * grow * beat * (1 - g * 0.11);
+                msQuad(L, glow, o.x, o.y, s, s, 0, 0, 0, 64, 64, T.col(g * 6, now / 1000), g ? 0.5 - g * 0.06 : 1, true);
+                if (!g) msQuad(L, glow, o.x, o.y, s * 0.55, s * 0.55, 0, 0, 0, 64, 64, MS_WHITE, 0.9, true);
+            }
+            return true;
+        }
+    });
+    later(arrive, late + MS_SWIRL + MS_GET_TIME + MS_ORB + 300);       // per sicurezza (pagina nascosta)
+    return wait(late + MS_SWIRL + 1120);
+}
+// fine del turno: i nemici sconfitti spariscono; catture e cose rimaste a terra
+async function msAfterDeaths(ko) {
+    const jobs = [wait(ENEMY_DEATH_TIME)], G = $('teamScene').clientWidth / 640, used = [];
+    ko.filter(e => e.captured && !e.capShown).forEach((e, k) => {
+        e.capShown = true;
+        let y = enemyBody(e).y - 6 * G;                  // le scritte di più catture non si coprono
+        for (let n = 0; n < 8 && used.some(v => Math.abs(v - y) < 50 * G); n++) y -= 52 * G;
+        if (y < 40 * G) { y = 40 * G; while (used.some(v => Math.abs(v - y) < 50 * G)) y += 52 * G; }
+        used.push(y);
+        jobs.push(msCapture(e, k * 240, y));
+    });
+    if (groundCrystals.length) jobs.push(wait(720).then(() => collectCrystals()));
+    await Promise.all(jobs);
+}
+
+/* ---------- scrigni ----------
+   lo scrigno del gioco (treasure_box): cade dove c'era il nemico, dopo WIN!! si tocca; dentro c'è una cosa a caso
+   tra zel, karma, cristalli (di battaglia e di cura) e oggetti */
+const MS_CHEST = MS_DROP_DIR + 'treasure_box.png';
+const MS_CHEST_SCALE = 0.92, MS_CHEST_SHAKE = [0, 1, 0, -1];      // trema: 100 scatti ferma, poi 5 scatti per posizione
+const MS_BEAM = Array.from({ length: 9 }, (_, k) => ({ a: (k - 4) * 0.135, w: 0.8 + (k * 7 % 5) * 0.16, h: 0.78 + (k * 5 % 4) * 0.09, s: 0.7 + (k * 3 % 4) * 0.25 }));
+
+function msChestContent(tb, mdr) {
+    let pool = tb[1] >= 0 ? [tb[1]] : (mdr.i || []).map(x => x[0]);
+    if (!pool.length) pool = MS.data.it.map((it, k) => (it[1] ? k : -1)).filter(k => k >= 0);
+    const zel = tb[2] || 100, karma = tb[3] || Math.round(zel * 0.65), r = Math.random();
+    if (pool.length && r < 0.34) return { t: 'i', v: pool[Math.floor(Math.random() * pool.length)] };
+    if (r < 0.58) return { t: 'z', v: zel };
+    if (r < 0.8) return { t: 'k', v: karma };
+    return { t: 'c', v: 14 };
+}
+function msSpawnChest(e, tb, mdr) {
+    const box = $('sceneDrops'), stage = battleStage();
+    if (!box) return;
+    let x = Math.max(0.08, Math.min(0.55, e.spot.x + msRand(-0.04, 0.04)));
+    const y = Math.max(0.56, Math.min(0.9, groundY(e) + msRand(-0.01, 0.03)));
+    if (MS.chests.some(c => !c.gone && Math.hypot(c.x - x, c.y - y) < 0.1)) x += x > 0.3 ? -0.12 : 0.12;
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'ms-chest notranslate';
+    el.innerHTML = `<span class="ms-chest-tap"><b>${esc(tx(MT.tap))}</b><img src="${MS_DROP_DIR}touch_finger.png" alt="" draggable="false"></span>`;
+    el.setAttribute('aria-label', tx(MT.tap));
+    el.tabIndex = -1;
+    el.style.left = `${(x * 100).toFixed(2)}%`;
+    el.style.top = `${(y * 100).toFixed(2)}%`;
+    box.appendChild(el);
+    const c = { el, x, y, content: msChestContent(tb, mdr), t0: gameNow(), tap: 0, openAt: 0, fade: 0, opened: false, gone: false, done: null };
+    el.addEventListener('click', ev => { ev.stopPropagation(); msOpenChest(c); });
+    el.addEventListener('pointerdown', ev => ev.stopPropagation());
+    MS.chests.push(c);
+    if (!stage) return;
+    const img = msPic(MS_CHEST), from = enemyBody(e).y;
+    c.draw = (L, now) => {
+        if (c.gone) return false;
+        const G = stage.W / 640, k = MS_CHEST_SCALE * G, H = stage.H;
+        let px = c.x * stage.W, py = c.y * H, al = 1, sc = 1, still = false;
+        const part = cell => { if (img.naturalWidth) L.quad(img, k * sc, 0, 0, k * sc, px - 56 * k * sc, py - 60 * k * sc, cell * 102, 0, 102, 80, 1, 1, 1, al, false); };
+        if (c.fade) { al = 1 - (now - c.fade) / 380; if (al <= 0) { c.gone = true; return false; } }
+        const p = (now - c.t0) / 720;
+        if (p < 0.32) { const q = msSmooth(p / 0.32); py = msMix(from, Math.min(from, py) - 0.1 * H, q); sc = 0.5 + 0.5 * q; al *= Math.min(1, q * 2); }
+        else if (p < 0.68) { const q = (p - 0.32) / 0.36; py = msMix(Math.min(from, py) - 0.1 * H, py, q * q); }
+        else if (p < 1) { const q = Math.abs(1 - (p - 0.68) / 0.16); py -= 0.025 * H * (1 - q * q); }
+        else still = !c.openAt && !c.fade;
+        const t = c.openAt ? now - c.openAt : -1;
+        if (t < 167) {
+            if (c.tap && !c.openAt) { const n = Math.floor((now - c.tap) * 60 / 1000) % 120; if (n >= 100) px += MS_CHEST_SHAKE[Math.floor((n - 100) / 5)] * G * 1.5; }
+            part(0);
+            return still ? 'still' : true;
+        }
+        part(2);
+        // la luce che esce: verde, poi gialla, poi arancione, come nel gioco
+        const u = t - 167, on = Math.min(1, u / 260) * (u < 850 ? 1 : Math.max(0, 1 - (u - 850) / 430));
+        if (on > 0) {
+            const q = Math.min(1, u / 1150), grow = 0.3 + 0.7 * msSmooth(u / 480), ox = px + 4 * k, oy = py - 27 * k, ray = msLight('ray');
+            MS_BEAM.forEach((r, n) => {
+                const m = Math.max(0, Math.min(1, q * 1.25 - 0.06 * (n % 4)));
+                const col = m < 0.5 ? [msMix(0.42, 1, m * 2), 1, msMix(0.72, 0.4, m * 2)] : [1, msMix(1, 0.5, m * 2 - 1), msMix(0.4, 0.2, m * 2 - 1)];
+                const a = r.a + 0.05 * Math.sin(now / 260 * r.s + n), w = 46 * r.w * G * (0.7 + 0.3 * grow), h = 165 * r.h * G * grow;
+                msQuad(L, ray, ox + Math.sin(a) * h / 2, oy - Math.cos(a) * h / 2, w, h, a, 0, 0, 64, 256, col, on * 0.36, true);
+            });
+            msQuad(L, msLight('glow'), ox, oy, 78 * G, 34 * G, 0, 0, 0, 64, 64, [0.9, 1, 0.9], on * 0.95, true);
+        }
+        part(1);
+        return true;
+    };
+    c.front = L => {               // il davanti dello scrigno copre quello che sta uscendo
+        const k = MS_CHEST_SCALE * stage.W / 640;
+        if (img.naturalWidth) L.quad(img, k, 0, 0, k, c.x * stage.W - 56 * k, c.y * stage.H - 60 * k, 102, 0, 102, 80, 1, 1, 1, 1, false);
+    };
+    msPut(c.draw);
+}
+
+// si apre: quello che c'è dentro salta fuori e si vede sul campo. Finisce quando è stato raccolto
+function msOpenChest(c) {
+    if (c.opened) return c.done;
+    c.opened = true;
+    c.openAt = gameNow();
+    c.el.classList.remove('is-tap');
+    MS.chestsOpened += 1;
+    const stage = battleStage(), { t, v } = c.content;
+    if (stage) stage.wake();
+    c.done = (async () => {
+        if (!stage) {
+            if (t === 'c') actors.forEach((a, i) => { if (a && !a.dead) msCrystalGift(i, 'bc'); });
+            else msPiece(t, v, { x: 0, y: 0 }, { x: 0, y: 0 }).give();
+            return;
+        }
+        await wait(230);
+        const W = stage.W, H = stage.H, G = W / 640, from = { x: c.x * W + 2 * G, y: c.y * H - 20 * G }, foot = c.y * H;
+        const spread = (near, far, n) => { const s = n % 2 ? 1 : -1, x = from.x + s * msRand(near, far) * G; return { x: Math.max(20 * G, Math.min(W * 0.62, x)), y: Math.min(H * 0.94, foot + msRand(-14, 26) * G) }; };
+        const list = [], flights = [];
+        if (t === 'i') {
+            const side = c.x > 0.22 ? -1 : 1;
+            const land = { x: Math.max(26 * G, from.x + side * msRand(52, 66) * G), y: Math.min(H * 0.94, foot + msRand(2, 14) * G) };
+            c.item = msPiece('i', v, from, land, { up: 62 * G });
+            c.item.give();
+            later(() => msFloatAt(land.x, land.y - 40 * G, msItemName(v), 'is-item'), 620);
+        } else if (t === 'c') {
+            const alive = actors.map((a, i) => (a && !a.dead ? i : -1)).filter(i => i >= 0);
+            for (let n = 0; n < v && alive.length; n++) {
+                const kind = n % 7 < 5 ? 'bc' : 'hc', to = alive[n % alive.length];
+                list.push(spawnCrystal(kind, null, to, () => msCrystalGift(to, kind), { from, land: spread(40, 104, n), put: msPut }));
+            }
+        } else msSplit(v, Math.min(9, Math.max(5, Math.round(v / 60)))).forEach((x, n) => list.push(msPiece(t, x, from, spread(40, 108, n), { late: n * 40 })));
+        const t1 = gameNow();
+        msPut((L, now) => { if (now - t1 > 210) return false; c.front(L); return true; });
+        await wait(1050);
+        if (list.length) flights.push(collectCrystals(list));
+        c.fade = gameNow() + 160;
+        stage.wake();
+        await Promise.all(flights);
+        await wait(t === 'i' ? 650 : 60);
+    })();
+    if (MS.onChest) MS.onChest();         // era l'ultimo? la missione va avanti da sola
+    return c.done;
+}
+// cristallo uscito da uno scrigno: di battaglia riempie la barra BB, di cura ridà vita
+function msCrystalGift(i, kind) {
+    const a = actors[i];
+    if (!a || a.dead) return;
+    if (kind === 'bc') { fillGauge(i, 1); return; }
+    const act = activeFx(i);
+    healUnit(i, unitFinal(i, act).final.rec * HC_HEAL * (1 + fxSum(act, 'hceff') / 100));
+}
+
+/* ---------- barra in alto (zel, karma, unità catturate) e in basso (Oggetti, Menu), come nel gioco ---------- */
 function msEl(html, cls, host) {
     const d = document.createElement('div');
     d.className = cls;
@@ -10783,8 +11720,8 @@ function msHud() {
         head = document.createElement('div');
         head.id = 'msHead';
         head.className = 'ms-head notranslate';
-        head.innerHTML = `<span class="ms-count"><i class="ms-ic is-zel"></i><b class="ms-zel"></b></span>
-            <span class="ms-count"><i class="ms-ic is-karma"></i><b class="ms-karma"></b></span>
+        head.innerHTML = `<span class="ms-count is-z"><i class="ms-ic is-zel"></i><b class="ms-zel"></b></span>
+            <span class="ms-count is-k"><i class="ms-ic is-karma"></i><b class="ms-karma"></b></span>
             <span class="ms-count is-caps"><i class="ms-ic is-cap"></i><b class="ms-caps"></b></span>`;
         wrap.insertBefore(head, $('bfScreen'));
         const foot = document.createElement('div');
@@ -10799,7 +11736,7 @@ function msHud() {
     head.querySelector('.ms-zel').textContent = MS_PAD(MS.zel);
     head.querySelector('.ms-karma').textContent = MS_PAD(MS.karma);
     // unità catturate: il cavaliere della grafica di battaglia (img/Battle img/battle_ui.png)
-    const caps = Object.values(MS.caps).reduce((t, v) => t + v, 0);
+    const caps = MS.capsSeen;
     const capEl = head.querySelector('.ms-caps');
     const capTxt = 'x' + String(caps).padStart(2, '0');
     if (capEl.textContent && capEl.textContent !== capTxt) {
@@ -10820,33 +11757,34 @@ async function msWin() {
     box.remove();
 }
 
-// dopo la vittoria: forzieri da toccare e "Continua" (con AUTO si raccoglie tutto da solo).
-// Senza forzieri niente "Continua": si va avanti subito, come nel gioco.
+// dopo la vittoria: scrigni da toccare (con AUTO si aprono tutti da soli). Aperto l'ultimo la missione va avanti da sola;
+// "Continua" serve solo a chi non vuole toccarli: li apre tutti insieme. Senza scrigni si va avanti subito, come nel gioco.
 function msCollect() {
     if (!MS.chests.length) return Promise.resolve();
     return new Promise(resolve => {
-        const closed = MS.chests.filter(c => !c.opened);
-        closed.forEach(c => c.el.classList.add('is-tap'));
+        const now = gameNow(), stage = battleStage();
+        MS.chests.filter(c => !c.opened).forEach(c => { c.el.classList.add('is-tap'); c.el.tabIndex = 0; c.tap = now; });
+        if (stage) stage.wake();
         $('bfScreen').classList.add('is-collect');
         const btn = msEl(`<button type="button" class="ms-continue notranslate">${esc(tx(MT.next))}</button>`, 'ms-continue-wrap');
         let done = false;
-        const finish = () => {
+        const finish = async () => {
             if (done) return;
             done = true;
-            MS.chests.forEach(c => { if (!c.opened) msOpenChest(c); });
+            MS.onChest = null;
             btn.remove();
-            $('bfScreen').classList.remove('is-collect');
-            const old = MS.chests;
+            const list = MS.chests;
+            await Promise.all(list.map((c, k) => (c.opened ? c.done : wait(k * 160).then(() => msOpenChest(c)))));
+            list.forEach(c => { c.el.remove(); if (!c.fade) c.fade = gameNow(); if (c.item && c.item.vanish) c.item.vanish(); });
+            if (stage) stage.wake();
             MS.chests = [];
-            setTimeout(() => old.forEach(c => c.el.remove()), 400);
-            old.forEach(c => c.el.classList.add('is-gone'));
+            await wait(320);
+            $('bfScreen').classList.remove('is-collect');
             resolve();
         };
         btn.querySelector('button').addEventListener('click', finish);
-        if (autoOn) {
-            closed.forEach((c, k) => setTimeout(() => { if (!done) msOpenChest(c); }, 350 + k * 300));
-            setTimeout(finish, 900 + closed.length * 300);
-        }
+        MS.onChest = () => { if (MS.chests.every(c => c.opened)) finish(); };
+        if (autoOn) setTimeout(finish, 450);
     });
 }
 
@@ -10962,6 +11900,8 @@ async function msStartBattle(i, first) {
     MS.busy = true;
     MS.idx = i;
     MS.bturn = 1;
+    MS.bbs = MS.ubbs = MS.lsOff = 0;
+    MS.now = msFreshTurn();
     const vs = MS.plan[i] || [[]];
     const comp = vs[Math.floor(Math.random() * vs.length)] || [];
     const defs = comp.map(msDef);
@@ -10975,14 +11915,42 @@ async function msStartBattle(i, first) {
     } else await msTransition(i);
     if (defs.some(d => d.boss)) await msWarning();
     msSetEnemies(defs);
+    msPreloadForms(defs);
     await wait(ENTER_GAP * defs.length + Math.max(ENTER_DASH, ENTER_TELEPORT));
     MS.busy = false;
     dbbDrawSoon();
     if (autoOn && phase === 'player') later(() => attackAll(true), 300);
 }
 
-// tutti i nemici sconfitti: WIN!!, forzieri e Continua, poi la battaglia dopo (o la fine)
+// battaglia finita: come nel gioco spariscono SUBITO (prima di WIN!!) tutti gli effetti presi in quella battaglia, buoni e cattivi:
+// aumenti delle BB, stati alterati, riduzioni, scudi, furtività, effetti "quando..." e sinergie del Dual Brave Burst.
+// Restano la vita, la barra BB, l'OVERDRIVE e le abilità fisse (leader, extra, sfere), che valgono in ogni battaglia
+function msClearEffects() {
+    dbbResetTeam();
+    MS.lsOff = 0;
+    actors.forEach((a, j) => {
+        if (!a) return;
+        a.buffs = [];
+        a.debuffs = [];
+        a.ails = {};
+        a.trig = {};
+        a.shield = null;
+        a.slow = a.leak = a.sting = null;
+        a.lsOff = 0;
+        a.stack = -1;            // gli aumenti "a ogni turno" ricominciano dal primo turno della nuova battaglia
+        if (!a.dead) refreshMaxHp(j);
+        updateCardHp(j);
+        updateCardGauge(j);
+        setCardState(j);
+    });
+    showStealth();
+    updateBadges();
+    renderEffectsSoon();
+}
+
+// tutti i nemici sconfitti: WIN!!, scrigni e Continua, poi la battaglia dopo (o la fine)
 async function msAfterWave() {
+    msClearEffects();
     await wait(250);
     await msWin();
     await msCollect();
@@ -11044,7 +12012,7 @@ function msRewardsHtml(sofar) {
     const items = Object.keys(MS.items).map(idx => {
         const it = MS.data.it[idx] || ['?', ''];
         const img = it[1] ? `<img src="${MS_STORY_IMG.item}${esc(it[1])}" alt="" onerror="this.remove()">` : '';
-        return `<span class="ms-reward-icon">${img}<span class="notranslate">${esc(msTrName(it[0]))}</span><b>×${MS.items[idx]}</b></span>`;
+        return `<span class="ms-reward-icon">${img}<span class="notranslate">${esc(msItemName(idx))}</span><b>×${MS.items[idx]}</b></span>`;
     }).join('');
     const caps = Object.keys(MS.caps).map(id => {
         const u = unitById.get(String(id));
@@ -11099,6 +12067,7 @@ function msDefeat() {
         MS.over = false;
         reviveTeam();
         actors.forEach((a, i) => { if (a) { fillGauge(i, 9999); updateCardGauge(i); setCardState(i); } });
+        checkTurnEnd();
     });
     o.querySelector('[data-a="retry"]').addEventListener('click', msRetry);
     o.querySelector('[data-a="back"]').addEventListener('click', msExit);
@@ -11179,7 +12148,9 @@ function msLoad() {
         if (MS.d && MS.d.bg) msField(MS_STORY_IMG.bg + MS.d.bg);
     });
     const data = json(`../data/story/battle/land-${L}.json`).then(d => { MS.data = d; });
-    msLoading = Promise.all([story, data]);
+    const names = json('../data/story/battle/items.json').then(d => { MS.itemTr = d; });
+    const lines = json('../data/story/battle/lines.json').then(d => { MS.lines = d; });
+    msLoading = Promise.all([story, data, names, lines]);
     return msLoading;
 }
 // il campo di battaglia della missione (sfondo del dungeon e barre)
@@ -11191,6 +12162,29 @@ function msField(bg) {
     startSceneFx(bg);
     msHud();
     sizeScreen();
+}
+
+// disegni che servono in battaglia: si scaricano prima
+function msPreload() {
+    [MS_CHEST, MS_COINS.z.src, MS_COINS.k.src, MS_DROP_DIR + 'touch_finger.png', MS_GET_DIR + 'unit_get_star_1.webp', MS_GET_DIR + 'unit_get_star_2.webp'].forEach(msPic);
+    const tiers = new Set(), items = new Set(), dr = msDr();
+    (MS.plan || []).flat(2).forEach(k => {
+        const e = MS.data.e[k], d = (e && e.dr) || {};
+        if (e && e.u && (d.c || (dr.c || []).includes(String(e.u)))) tiers.add(msTier(e.u));
+        (d.i || []).forEach(x => items.add(x[0]));
+    });
+    (dr.i || []).forEach(x => items.add(x[0]));
+    tiers.forEach(msGetPic);
+    items.forEach(i => { const f = msItemOf(i)[1]; if (f) msPic(MS_STORY_IMG.item + f); });
+}
+
+// le forme e gli aiutanti che arriveranno in questa battaglia: i disegni si scaricano subito, così il cambio non aspetta
+function msPreloadForms(defs) {
+    defs.forEach(d => {
+        const more = (d.next || []).concat(...(d.sk || []).map(s => s.sum || [])).map(msDef);
+        more.forEach(x => { if (x.mon) GameSprite.loadMonster(x.mon); else if (x.u && /^\d+$/.test(x.u) && GameSprite.hasNow(String(x.u)) !== false) GameSprite.load(String(x.u)); });
+        msPreloadForms(more);
+    });
 }
 
 async function missionStart() {
@@ -11205,6 +12199,7 @@ async function missionStart() {
     }
     MS.plan = plan.b;
     MS.n = plan.b.length;
+    msPreload();
     document.title = `${msMissionName()} - Brave Frontier Library`;
     if (!team.slots.some(Boolean)) await msNoTeam();
     msField(MS.d.bg ? MS_STORY_IMG.bg + MS.d.bg : (team.bg || arenaBackgrounds[0]));
@@ -11422,10 +12417,15 @@ function initEvents() {
         if (b) { openPicker(+b.dataset.slot); return; }
         const r = $('teamScene').getBoundingClientRect();
         const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        if (enemies.some(en => en.aim)) {
+            const who = actorAt(e.clientX, e.clientY);
+            setTarget(who && who.kind === 'enemy' ? who.i : -1);
+            return;
+        }
         let best = -1, dist = 0.2;
         enemies.forEach((en, i) => {
             if (en.dead) return;
-            const d = Math.hypot(x - en.spot.x, (y - (en.spot.y - 0.08)) * 0.7);
+            const d = Math.hypot(x - en.spot.x, (y - (groundY(en) - 0.08)) * 0.7);
             if (d < dist) { dist = d; best = i; }
         });
         setTarget(best);   // nessun nemico vicino al clic: il mirino si toglie

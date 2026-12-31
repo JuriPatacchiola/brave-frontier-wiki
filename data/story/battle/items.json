@@ -1,0 +1,730 @@
+{
+"Blue Drop":[
+"Goccia blu",
+"Gota azul",
+"Goutte bleue",
+"蓝色水滴",
+"青い雫"
+],
+"Don Nut":[
+"Noce di Don",
+"Nuez don",
+"Noix de don",
+"东之果",
+"ドンの実"
+],
+"Green Grass":[
+"Erba verde",
+"Hierba verde",
+"Herbe verte",
+"绿草",
+"緑の草"
+],
+"Green Drop":[
+"Goccia verde",
+"Gota verde",
+"Goutte verte",
+"绿色水滴",
+"緑の雫"
+],
+"Green Claw":[
+"Artig. verde",
+"Garra verde",
+"Griffe verte",
+"绿兽之爪",
+"緑獣の爪"
+],
+"Thunder Eye":[
+"Biliatuono",
+"Ojo de rayo",
+"Œil foudre",
+"雷神之眼",
+"雷神の眼"
+],
+"Green Pelt":[
+"Pelle verde",
+"Cuero verde",
+"Peau verte",
+"翠透之皮",
+"翠透の皮"
+],
+"Green Bone":[
+"Osso verde",
+"Hueso verde",
+"Os vert",
+"绿兽之骨",
+"緑獣の骨"
+],
+"Light Eye":[
+"Bilialuce",
+"Ojo fotónico",
+"Œil lumière",
+"光神之眼",
+"光神の眼"
+],
+"Fire Eye":[
+"Biliafuoco",
+"Ojo ígneo",
+"Œil de feu",
+"炎神之眼",
+"炎神の眼"
+],
+"Green Fang":[
+"Zanna verde",
+"Canino verde",
+"Croc vert",
+"绿兽之牙",
+"緑獣の牙"
+],
+"Theo Feather":[
+"Piuma Theo",
+"Pluma theo",
+"Plume de thô",
+"提欧之羽",
+"テオの羽"
+],
+"Koka Nut":[
+"Noce di Koka",
+"Nuez koka",
+"Noix de koka",
+"可卡之果",
+"コカの実"
+],
+"Red Grass":[
+"Erba rossa",
+"Hierba roja",
+"Herbe rouge",
+"红草",
+"赤い草"
+],
+"Buru Nut":[
+"Noce di Buru",
+"Nuez buru",
+"Noix de buru",
+"布鲁之果",
+"ビウの実"
+],
+"Water Eye":[
+"Biliacqua",
+"Ojo acuático",
+"Œil d'eau",
+"水神之眼",
+"水神の眼"
+],
+"Hoku Nut":[
+"Noce di Hoku",
+"Nuez hoku",
+"Noix de hoku",
+"霍克之果",
+"ホクの実"
+],
+"Green Bug":[
+"Ins. verde",
+"Bicho verde",
+"Cocci vert",
+"绿瓢虫",
+"緑瓢虫"
+],
+"Bara Nut":[
+"Noce di Bara",
+"Nuez bara",
+"Noix de bara",
+"帕拉之果",
+"パラの実"
+],
+"Suzu Nut":[
+"Noce di Suzu",
+"Nuez suzu",
+"Noix de suzu",
+"铃之果",
+"スズの実"
+],
+"Dark Eye":[
+"Biliatenebra",
+"Ojo oscuro",
+"Œil ténèbres",
+"暗神之眼",
+"闇神の眼"
+],
+"Blue Stone":[
+"Sasso blu",
+"Roca azul",
+"Rok bleu",
+"苍刚石",
+"蒼剛石"
+],
+"Blue Claw":[
+"Artiglio blu",
+"Garra azul",
+"Griffe bleue",
+"青兽之爪",
+"青獣の爪"
+],
+"Blue Pelt":[
+"Pelle blu",
+"Cuero cian",
+"Peau bleue",
+"绀碧之皮",
+"紺碧の皮"
+],
+"Red Stone":[
+"Sasso rosso",
+"Roca roja",
+"Rok rouge",
+"红爱石",
+"紅愛石"
+],
+"Hard Bone":[
+"Osso forte",
+"Hueso duro",
+"Os dur",
+"坚硬之骨",
+"硬い骨"
+],
+"Spirit Stone":[
+"Pietra spirito",
+"Piedra espiritual",
+"Rok esprit",
+"精灵石",
+"精霊石"
+],
+"Lynn Feather":[
+"Piuma Lynn",
+"Pluma lynn",
+"Plume de lyn",
+"琳之羽",
+"リンの羽"
+],
+"Purple Drop":[
+"Goccia viola",
+"Gota morada",
+"Goutte pourpre",
+"紫色水滴",
+"紫の雫"
+],
+"Guardian Eye":[
+"Guardialite",
+"Ojo protector",
+"Œil Gardien",
+"波壁之眼",
+"波壁の眼"
+],
+"Blue Grass":[
+"Erba blu",
+"Hierba azul",
+"Herbe bleue",
+"蓝草",
+"青い草"
+],
+"Yomi Feather":[
+"Piuma Yomi",
+"Pluma yomi",
+"Plume de yôm",
+"黄泉之羽",
+"ヨミの羽"
+],
+"Blood Pelt":[
+"Pelle sangue",
+"Cuero rubí",
+"Peau de sang",
+"豪朱之皮",
+"豪朱の皮"
+],
+"Red Drop":[
+"Goccia rossa",
+"Gota roja",
+"Goutte rouge",
+"红色水滴",
+"赤い雫"
+],
+"Red Pelt":[
+"Pelle rossa",
+"Cuero rojo",
+"Peau rouge",
+"绯粹之皮",
+"緋粋の皮"
+],
+"Red Claw":[
+"Artig. rosso",
+"Garra roja",
+"Griffe rouge",
+"赤兽之爪",
+"赤獣の爪"
+],
+"Karma Stone":[
+"Sasso Karma",
+"Roca de karma",
+"Rok de karma",
+"业绩石",
+"蹟業石"
+],
+"Fujin's Eye":[
+"Pietra Fujin",
+"Ojo de Fujin",
+"Œil de Fujin",
+"风神之眼",
+"風神の眼"
+],
+"God Stone":[
+"Sasso Deus",
+"Roca divina",
+"Rok divin",
+"神石",
+"神石"
+],
+"Gospel Stone":[
+"Sasso Gospel",
+"Roca del evangelio",
+"Rok évangile",
+"福音石",
+"福音石"
+],
+"Divine Light":[
+"Luce divina",
+"Luz divina",
+"Lumière divine",
+"神圣之光",
+"神々しい光"
+],
+"Prized Stone":[
+"Sasso Pregio",
+"Roca valiosa",
+"Rok précieux",
+"至宝石",
+"至宝石"
+],
+"Red Bone":[
+"Osso rosso",
+"Hueso rojo",
+"Os rouge",
+"赤兽之骨",
+"赤獣の骨"
+],
+"Azure Pelt":[
+"Pelle azzurra",
+"Cuero azur",
+"Peau azur",
+"豪碧之皮",
+"豪碧の皮"
+],
+"Red Fang":[
+"Zanna rossa",
+"Canino rojo",
+"Croc rouge",
+"赤兽之牙",
+"赤獣の牙"
+],
+"Rhau Feather":[
+"Piuma Rhau",
+"Pluma rhau",
+"Plume de rhô",
+"拉乌之羽",
+"ラウの羽"
+],
+"Angel Tear":[
+"Angelacrima",
+"Lágrima de ángel",
+"Larme d'ange",
+"天使之泪",
+"天使の涙"
+],
+"Hollow Rock":[
+"Sasso Cavum",
+"Roca hueca",
+"Rok percé",
+"虚空岩",
+"虚空岩"
+],
+"Red Bug":[
+"Ins. rosso",
+"Bicho rojo",
+"Cocci rouge",
+"赤瓢虫",
+"赤瓢虫"
+],
+"Earth Eye":[
+"Biliaterra",
+"Ojo pétreo",
+"Œil de terre",
+"树神之眼",
+"樹神の眼"
+],
+"Worn Fang":[
+"Zanna usata",
+"Canino roto",
+"Croc émoussé",
+"蚀罪之牙",
+"蝕罪の牙"
+],
+"Fate Stone":[
+"Sasso Fatum",
+"Roca del destino",
+"Rok du destin",
+"命运石",
+"運命石"
+],
+"Paladin Stone":[
+"Sasso Nobile",
+"Roca de paladín",
+"Rok paladin",
+"圣骑石",
+"聖騎石"
+],
+"Light Claw":[
+"Artigli-luce",
+"Garra clara",
+"Griffe lumière",
+"透光爪",
+"透光爪"
+],
+"Wolf Fang":[
+"Zanna-lupo",
+"Diente lobezno",
+"Croc de loup",
+"冥狼牙",
+"冥狼牙"
+],
+"Hades Claw":[
+"Inferartiglio",
+"Garra Hades",
+"Griffe Hadès",
+"冥兽之爪",
+"冥獣の爪"
+],
+"Crypt Fang":[
+"Zanna cripta",
+"Colmillo cripta",
+"Croc crypte",
+"幽狱之牙",
+"幽獄の牙"
+],
+"Abyss Stone":[
+"Pietrabisso",
+"Roca abismal",
+"Rok abysse",
+"暗珠石",
+"闇珠石"
+],
+"Comet Bug":[
+"Ins. cometa",
+"Bicho cometa",
+"Cocci comète",
+"银彗甲虫",
+"銀彗甲虫"
+],
+"Rhoa Feather":[
+"Piuma Rhoa",
+"Pluma rhoa",
+"Plume de rhâ",
+"罗亚之羽",
+"ロアの羽"
+],
+"Silver Pelt":[
+"Pelle argento",
+"Cuero plateado",
+"Peau argent",
+"银丽之皮",
+"銀麗の皮"
+],
+"Phantom Feather":[
+"Piuma fantasma",
+"Pluma fantasma",
+"Plume fantôme",
+"幻鸟圣邪羽",
+"幻鳥の聖邪羽"
+],
+"Heavenly Eye":[
+"Cielgemma",
+"Ojo divino",
+"Œil céleste",
+"统神天眼",
+"統神の天眼"
+],
+"Empty Sphere":[
+"Sfera vuota",
+"Esfera vacía",
+"Sphère vide",
+"虚空玉",
+"虚空玉"
+],
+"Wicked Stone":[
+"Malapietra",
+"Roca perversa",
+"Rok mauvais",
+"破邪石",
+"破邪石"
+],
+"Giant Claw":[
+"Megartiglio",
+"Garra gigante",
+"Super griffe",
+"巨兽之爪",
+"巨獣の爪"
+],
+"Giant Pelt":[
+"Pelle ferina",
+"Garra de cuero",
+"Peau de bête",
+"巨兽之皮",
+"巨獣の皮"
+],
+"Blood Bone":[
+"Osso sangue",
+"Hueso rojo",
+"Os de sang",
+"血晶骨",
+"血晶骨"
+],
+"Tidal Eye":[
+"Biliamarea",
+"Ojo de marea",
+"Œil marin",
+"波迅魔眼",
+"波迅の魔眼"
+],
+"Demon Claw":[
+"Demonartiglio",
+"Garra demoniaca",
+"Griffe démon",
+"鬼兽之爪",
+"鬼獣の爪"
+],
+"Spring Stone":[
+"Fontepietra",
+"Roca de manantial",
+"Rok source",
+"泉透石",
+"泉透石"
+],
+"Forge Stone":[
+"Forgiapietra",
+"Roca de forja",
+"Rok forge",
+"业焰石",
+"業焔石"
+],
+"Memory Stone":[
+"Memopietra",
+"Roca memoriosa",
+"Rok mémoire",
+"英散石",
+"英散石"
+],
+"Musa Feather":[
+"Piuma Musa",
+"Pluma musa",
+"Plume de mûz",
+"穆萨之羽",
+"ムサの羽"
+],
+"Yellow Pelt":[
+"Pelle gialla",
+"Cuero amarillo",
+"Peau jaune",
+"辉黄之皮",
+"輝黄の皮"
+],
+"Golden Fang":[
+"Zanna dorata",
+"Colmillo dorado",
+"Croc d'or",
+"黄帝之牙",
+"黄帝の牙"
+],
+"Yellow Bone":[
+"Osso giallo",
+"Hueso amarillo",
+"Os jaune",
+"黄琥骨",
+"黄琥骨"
+],
+"Golden Bug":[
+"Ins. dorato",
+"Bicho dorado",
+"Cocci or",
+"金甲虫",
+"金甲虫"
+],
+"Heth Feather":[
+"Piuma Heth",
+"Pluma heth",
+"Plume de hêt",
+"赫斯之羽",
+"ヘスの羽"
+],
+"Gold Drop":[
+"Goccia d'oro",
+"Gota de oro",
+"Goutte d'or",
+"金色水滴",
+"金の雫"
+],
+"Yellow Grass":[
+"Erba gialla",
+"Hierba amarilla",
+"Herbe jaune",
+"黄草",
+"黄色い草"
+],
+"Silver Drop":[
+"Gocciargento",
+"Gota de plata",
+"Goutte d'argent",
+"银色水滴",
+"銀の雫"
+],
+"Demon Eye":[
+"Demonbilia",
+"Ojo de demonio",
+"Œil démon",
+"魔银清眼",
+"魔銀の清眼"
+],
+"Forever Bone":[
+"Osso eterno",
+"Hueso eterno",
+"Os éternel",
+"久远银骨",
+"久遠銀骨"
+],
+"Sky Fang":[
+"Zanna cielo",
+"Colmillo celestial",
+"Croc ciel",
+"苍穹之牙",
+"蒼穹の牙"
+],
+"Dream Stone":[
+"Pietra sogno",
+"Piedra onírica",
+"Rok rêve",
+"梦回石",
+"夢廻石"
+],
+"Brute Pelt":[
+"Pelle bestia",
+"Piel salvaje",
+"Peau de brute",
+"蛮兽之皮",
+"蛮獣の皮"
+],
+"Brute Claw":[
+"Art. bestia",
+"Garra brutal",
+"Griffe brutale",
+"蛮兽之爪",
+"蛮獣の爪"
+],
+"Glowing Bug":[
+"Ins. viola",
+"Bicho brillante",
+"Cocci mauve",
+"紫磷甲虫",
+"紫燐甲虫"
+],
+"Rouge Stone":[
+"Pietra rossa",
+"Piedra rojiza",
+"Pierre rouge",
+"红楼石",
+"紅楼石"
+],
+"Purple Bone":[
+"Osso viola",
+"Hueso morado",
+"Os mauve",
+"紫夜骨",
+"紫夜骨"
+],
+"Seph Feather":[
+"Piuma Seph",
+"Pluma seph",
+"Plume de sep",
+"赛夫之羽",
+"セフの羽"
+],
+"Grief Eye":[
+"Occhio pena",
+"Ojo de dolor",
+"Œil triste",
+"亡怨锐眼",
+"亡怨の鋭眼"
+],
+"Purple Fang":[
+"Zanna viola",
+"Canino lila",
+"Croc pourpre",
+"紫皇之牙",
+"紫皇の牙"
+],
+"Mimic Bug":[
+"Insetto mimo",
+"Bicho mímico",
+"Imitacocci",
+"奇彩虫",
+"奇彩虫"
+],
+"Riff Feather":[
+"Piuma Riff",
+"Pluma Riff",
+"Plume de rif",
+"里夫之羽",
+"リフの羽"
+],
+"Holy Light":[
+"Luce sacra",
+"Luz sagrada",
+"Lumière sacrée",
+"圣光",
+"聖なる光"
+],
+"Zealot Eye":[
+"Occhio del fanatico",
+"Ojo fanático",
+"Œil fanatique",
+"妄执之瞳",
+"妄執の瞳"
+],
+"Ogre Shard":[
+"Scheggia dell'ogre",
+"Astilla ogra",
+"Fragment d'ogre",
+"霸鬼石",
+"覇鬼石"
+],
+"Burst Bone":[
+"Osso esplosivo",
+"Bomba ósea",
+"Éclat d'os",
+"暴爆之骨",
+"暴爆の骨"
+],
+"Mammoth Pelt":[
+"Pelle di mammut",
+"Piel de mamut",
+"Peau de mammouth",
+"豪兽之皮",
+"豪獣の皮"
+],
+"Prison Talon":[
+"Prigiogrinfia",
+"Garraprisión",
+"Serre emprisonnée",
+"狱兽之爪",
+"獄獣の爪"
+],
+"Zeta Feather":[
+"Piuma Zeta",
+"Pluma Zeta",
+"Plume Zeta",
+"泽塔之羽",
+"ゼタの羽"
+],
+"Pair Fang":[
+"Duezanne",
+"Colmillo par",
+"Croc féroce",
+"破双之牙",
+"破双の牙"
+]
+}
